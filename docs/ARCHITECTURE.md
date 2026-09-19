@@ -100,12 +100,20 @@ bounded authenticated previews, project references and revision-safe saves.
 W1-5 local acceptance passed with timing evidence and final regression.
 `video_workbench/timeline/intervals.py` now provides verified internal integer
 interval math. W2-1 connects frozen schema-1 video clips to project persistence
-and preserves tracks during shell save-as; source-range editing UI is pending.
+and preserves tracks during shell save-as.
 Audio/schema-2/export additions were explicitly approved on 2026-09-19 in
 the WB-2 contract extension; implementation/acceptance remain separate.
+W2-2 implements schema-2 mixed picture/audio persistence. The
+[W2-3 packet](VIDEO-WORKBENCH-W2-3-EDITOR-RENDER.md) adds auxiliary editing,
+explicit Save As conversion and reference replacement plus a private
+original-source render compiler/executor. Cumulative integer frame/sample
+boundaries prevent per-clip rounding drift; original common A/V origins are
+preserved. The renderer uses existing bounded workers/reservations and verifies
+complete decode, output shape/timing and input integrity. It does not yet grant
+derived-asset access or implement durable export jobs/publication.
 Public task reads stay nonterminal while
 an owned worker finalizes cleanup; durable outcomes still support crash recovery.
-Timeline editing UI/final-export/online-edit modules remain planned. Existing generation
+User-facing final-export/online-edit modules remain planned. Existing generation
 routes and transports remain unchanged.
 
 ## Future Message Channel Architecture

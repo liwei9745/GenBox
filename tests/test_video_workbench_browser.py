@@ -235,7 +235,31 @@ def test_save_as_keeps_api_created_video_segments(wb, conflicting):
     page.locator(".wb-asset").click()
     expect(page.locator("#wbAddAsset")).to_be_enabled()
     page.locator("#wbAddAsset").click()
-    identity = save(page, "Source segment project")
+    # Keep this legacy journey explicitly on schema 1. New UI projects use
+    # schema 2 so they can host still/audio clips; this case verifies that
+    # schema-1 save-as remains compatible for older callers.
+    asset = api(page, url, "/assets")["items"][0]
+    doc = api(page, url, "/projects", "post", {
+        "title": "Source segment project", "output_profile": {
+            "profile_id": "landscape_1080p_30",
+            "canvas": {"width": 1920, "height": 1080},
+            "fps": {"num": 30, "den": 1}, "fit_mode": "contain",
+        }, "schema_version": 1,
+    })
+    doc["asset_refs"] = [{
+        "asset_id": asset["asset_id"], "kind": "video",
+        "digest": asset["content_sha256"],
+    }]
+    doc = api(page, url, "/projects/" + doc["project_id"], "put", {
+        "expected_revision": doc["revision"], "document": doc,
+    })
+    identity = doc["project_id"]
+    page.locator("#wbOpen").click()
+    page.locator("#wbOpenID").fill(identity)
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator("dialog button", has_text="打开工程").click()
+    expect(page.locator("#wbProjectID")).to_have_text(identity, timeout=15000)
+    expect(page.locator("#wbRevision")).to_have_text(str(doc["revision"]), timeout=15000)
     doc = api(page, url, "/projects/" + identity)
     doc["tracks"][0]["clips"] = [{
         "clip_id": "clip_browser_synthetic", "asset_id": doc["asset_refs"][0]["asset_id"],

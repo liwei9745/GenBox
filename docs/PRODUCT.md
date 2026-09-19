@@ -15,11 +15,12 @@ delivery tools. See the
 
 The [Video Workbench PRD](VIDEO-WORKBENCH-PRD.md) owns requirements VW-01
 through VW-13 and first-release/deferred scope. WB-1 asset, project and UI
-foundations passed WB-1 local acceptance. WB-2 interval math and frozen
-video-clip project persistence are implemented; source-range editing UI is pending.
-AI understanding/editing, candidate comparison and auxiliary timeline/export
-remain planned, not delivered. Existing extension-center goals and acceptance
-remain unchanged.
+foundations passed WB-1 local acceptance. WB-2 now implements versioned
+mixed-media persistence, auxiliary source-range editing and private
+original-source rendering with synthetic local evidence. User-facing export
+jobs, recovery and library publication are not connected yet.
+AI understanding/editing and candidate comparison remain planned, not delivered.
+Existing extension-center goals and acceptance remain unchanged.
 
 ## Background
 

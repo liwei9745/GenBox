@@ -1,4 +1,4 @@
-/* Independent WB-1 asset/project shell. No provider or timeline operations. */
+/* Independent asset/project workspace and bounded auxiliary source preparation. */
 (function () {
   'use strict';
   var API = '/api/video-workbench';
@@ -23,6 +23,8 @@
   var active = false, mounted = false, generation = 0, selection = 0, listing = 0, connecting = false;
   var project = null, refs = [], dirty = false, saving = false, conflict = false, importing = false;
   var assets = [], nextCursor = null, selected = null, unavailable = new Map(), jobs = new Map();
+  var tracks = emptyTracks(), clipSelection = null, previewClip = null;
+  var undoStack = [], redoStack = [], lastDraft = null, draftEpoch = 0, editing = false;
   var rememberedJobs = readIDs('jobs', /^job_[0-9a-f]{64}$/);
   var latestProject = readIDs('project', /^prj_[0-9a-f]{32}$/)[0] || '';
 
@@ -52,6 +54,44 @@
     try { localStorage.setItem(STORAGE + key, JSON.stringify(safeIDs)); } catch (_) { /* Storage may be unavailable. */ }
   }
   function requestID() { return 'req_' + crypto.randomUUID().replace(/-/g, ''); }
+  function emptyTracks() { return [{ track_id: 'trk_picture', kind: 'picture', clips: [] }, { track_id: 'trk_audio', kind: 'audio', clips: [] }]; }
+  function seconds(value) { return String(Math.floor(value / 1000000)) + (value % 1000000 ? '.' + String(value % 1000000).padStart(6, '0').replace(/0+$/, '') : ''); }
+  function microseconds(value) {
+    if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,6})?$/.test(value)) throw new Error('时间需为非负秒数，最多六位小数。');
+    var parts = value.split('.'), result = Number(parts[0]) * 1000000 + Number((parts[1] || '').padEnd(6, '0'));
+    if (!Number.isSafeInteger(result)) throw new Error('时间超出有效范围。');
+    return result;
+  }
+  function clipID() { return 'clip_' + crypto.randomUUID().replace(/-/g, ''); }
+  function schemaVersion() { return project ? project.schema_version : 2; }
+  function draftContent() {
+    return structuredClone({ tracks: tracks, refs: refs, title: byId('wbProjectTitle').value, profile: byId('wbProfile').value });
+  }
+  function resetHistory() { undoStack = []; redoStack = []; lastDraft = draftContent(); draftEpoch++; clipSelection = null; }
+  function recordChange() {
+    var next = draftContent();
+    if (lastDraft && JSON.stringify(lastDraft) === JSON.stringify(next)) return;
+    if (lastDraft) { undoStack.push(lastDraft); if (undoStack.length > 100) undoStack.shift(); }
+    redoStack = []; lastDraft = next; draftEpoch++; dirty = true;
+  }
+  function restoreHistory(redo) {
+    if (saving || editing) return;
+    var from = redo ? redoStack : undoStack, to = redo ? undoStack : redoStack;
+    if (!from.length) return;
+    to.push(draftContent());
+    var value = from.pop();
+    tracks = value.tracks; refs = value.refs;
+    byId('wbProjectTitle').value = value.title; byId('wbProfile').value = value.profile;
+    lastDraft = draftContent(); draftEpoch++; dirty = true;
+    if (!findClip(clipSelection)) clipSelection = null;
+    clearPreview(); renderProject(); renderReferences(); renderTimeline();
+    refreshClipPreview();
+  }
+  function refreshClipPreview() {
+    var found = findClip(clipSelection);
+    if (found) selectAsset(found.clip.asset_id, false, found.clip.clip_id);
+    else if (selected) selectAsset(selected.asset_id);
+  }
   function message(error) { return ERRORS[error.code] || '操作未完成，请检查后重试。'; }
   function failure(code, status) { var error = new Error(code); error.code = code; error.status = status; return error; }
   function size(bytes) { return bytes < 1048576 ? Math.ceil(bytes / 1024) + ' KB' : (bytes / 1048576).toFixed(1) + ' MB'; }
@@ -145,6 +185,7 @@
             <button type="button" id="wbNew" class="wb-button">新建</button>
             <button type="button" id="wbOpen" class="wb-button">打开</button>
             <button type="button" id="wbSaveAs" class="wb-button">另存为</button>
+            <button type="button" id="wbUpgrade" class="wb-button" hidden>另存新版</button>
             <button type="button" id="wbSave" class="wb-button wb-primary">保存</button>
           </div>
         </header>
@@ -179,6 +220,17 @@
             <dl class="wb-project-details"><dt>工程 ID</dt><dd id="wbProjectID">未保存</dd><dt>版本</dt><dd id="wbRevision">—</dd></dl>
           </aside>
         </div>
+        <section class="wb-timeline" aria-label="片段准备">
+          <div class="wb-section-heading"><h2>片段准备 <span id="wbTimelineSummary">0 秒</span></h2>
+            <div class="wb-timeline-actions">
+              <button type="button" id="wbUndo" class="wb-icon-button" title="撤销" aria-label="撤销">↶</button>
+              <button type="button" id="wbRedo" class="wb-icon-button" title="重做" aria-label="重做">↷</button>
+              <button type="button" id="wbAddClip" class="wb-button" disabled>添加片段</button>
+            </div>
+          </div>
+          <div id="wbTracks" class="wb-tracks"></div>
+          <div id="wbClipInspector" class="wb-clip-inspector" hidden></div>
+        </section>
         <section class="wb-project-assets" aria-label="工程素材">
           <div class="wb-section-heading"><h2>工程素材 <span id="wbRefCount">0</span></h2><span class="wb-muted" id="wbProjectSummary">尚未添加素材</span></div>
           <div id="wbReferences" class="wb-reference-list"></div>
@@ -194,6 +246,10 @@
     byId('wbOpen').addEventListener('click', openProjectDialog);
     byId('wbSave').addEventListener('click', function () { saveProject(false); });
     byId('wbSaveAs').addEventListener('click', function () { saveProject(true); });
+    byId('wbUpgrade').addEventListener('click', function () { saveProject(true, true); });
+    byId('wbUndo').addEventListener('click', function () { restoreHistory(false); });
+    byId('wbRedo').addEventListener('click', function () { restoreHistory(true); });
+    byId('wbAddClip').addEventListener('click', function () { if (selected) openClipEditor(null, selected.asset_id); });
     byId('wbConflictSaveAs').addEventListener('click', function () { saveProject(true); });
     byId('wbReload').addEventListener('click', function () {
       if (project && window.confirm('放弃未保存草稿，重新载入服务器版本？')) loadProject(project.project_id);
@@ -234,55 +290,77 @@
       if (dirty || saving || importing) { event.preventDefault(); event.returnValue = ''; }
     });
     mounted = true;
-    renderReferences(); renderProject();
+    resetHistory(); renderReferences(); renderProject(); renderTimeline();
   }
   function switchPanel(name) {
     root.querySelector('.wb-workspace').dataset.panel = name;
     root.querySelectorAll('button[data-panel]').forEach(function (node) { node.setAttribute('aria-pressed', String(node.dataset.panel === name)); });
   }
-  function changed() { if (!saving) { dirty = true; renderProject(); } }
+  function changed() { if (!saving && !editing) { recordChange(); renderProject(); } }
   function renderProject() {
     byId('wbSaveState').textContent = saving ? '正在保存…' : conflict ? '保存冲突 · 草稿保留' : dirty ? '有未保存更改' : project ? '已保存' : '尚未保存';
     byId('wbSaveState').classList.toggle('is-dirty', dirty);
     byId('wbProjectID').textContent = project ? project.project_id : '未保存';
     byId('wbRevision').textContent = project ? String(project.revision) : '—';
-    ['wbSave', 'wbSaveAs', 'wbNew', 'wbOpen', 'wbProjectTitle', 'wbProfile', 'wbReload', 'wbConflictSaveAs'].forEach(function (id) { byId(id).disabled = saving; });
+    ['wbSave', 'wbSaveAs', 'wbUpgrade', 'wbNew', 'wbOpen', 'wbProjectTitle', 'wbProfile', 'wbReload', 'wbConflictSaveAs'].forEach(function (id) { byId(id).disabled = saving || editing; });
+    byId('wbUpgrade').hidden = schemaVersion() !== 1;
     byId('wbConflict').hidden = !conflict;
     renderAddState();
+    renderTimeline();
   }
   function renderAddState() {
     var exists = selected && refs.some(function (ref) { return ref.asset_id === selected.asset_id; });
-    byId('wbAddAsset').disabled = saving || !selected || selected.state !== 'ready' || !!exists || unavailable.has(selected.asset_id);
+    byId('wbAddAsset').disabled = saving || editing || !selected || selected.state !== 'ready' || !!exists || unavailable.has(selected.asset_id);
     byId('wbAddAsset').textContent = exists ? '已在工程中' : '加入工程';
+    byId('wbAddClip').disabled = saving || editing || !selected || selected.state !== 'ready' || unavailable.has(selected.asset_id) || (schemaVersion() === 1 && selected.kind !== 'video');
+    root.querySelectorAll('.wb-relink').forEach(function (node) { node.disabled = !canRelink(node.dataset.assetId); });
+  }
+  function canRelink(id) {
+    return !saving && !editing && selected && selected.state === 'ready' &&
+      selected.asset_id !== id && !unavailable.has(selected.asset_id);
   }
   function newProject() {
-    if (saving || (dirty && !window.confirm('放弃未保存草稿并新建工程？'))) return;
-    project = null; refs = []; dirty = false; conflict = false; unavailable.clear();
+    if (saving || editing || (dirty && !window.confirm('放弃未保存草稿并新建工程？'))) return;
+    project = null; refs = []; tracks = emptyTracks(); dirty = false; conflict = false; unavailable.clear();
     selection++; selected = null; clearPreview(); renderDetails();
     latestProject = ''; remember('project', []);
     byId('wbProjectTitle').value = '未命名工程'; byId('wbProfile').value = 'landscape_1080p_30';
+    resetHistory();
     renderAssets();
     renderReferences(); renderProject(); announce('');
   }
   function rememberProject() {
     latestProject = project.project_id; remember('project', [latestProject]);
   }
-  async function saveProject(asCopy) {
-    if (saving) return;
+  async function saveProject(asCopy, upgrade) {
+    if (saving || editing) return;
     var title = byId('wbProjectTitle').value.trim();
     if (!title || title.length > 200 || /[\u0000-\u001f\u007f]/.test(title)) { announce('请输入有效工程名称（1–200 字）。', true); return; }
     saving = true; renderProject(); renderReferences();
     var target = project, wantedRefs = structuredClone(refs), wantedProfile = profile(byId('wbProfile').value);
-    var wantedTracks = project ? structuredClone(project.tracks) : null;
+    var wantedTracks = structuredClone(tracks), epoch = generation, wantedVersion = upgrade ? 2 : schemaVersion();
     try {
+      if (upgrade) {
+        var verified = new Map();
+        for (var ref of wantedRefs) verified.set(ref.asset_id, await verifiedAsset(ref.asset_id, wantedRefs));
+        wantedTracks.forEach(function (track) { track.clips.forEach(function (clip) {
+          var asset = verified.get(clip.asset_id);
+          clip.audio = audioSettings(asset);
+        }); });
+        validateTimeline(wantedTracks, wantedRefs, verified, emptyTracks(), 2);
+      }
+      if (!active || epoch !== generation) throw failure('conflict');
       if (!target || asCopy) {
-        target = await json('/projects', { method: 'POST', json: { title: title, output_profile: wantedProfile, schema_version: project ? project.schema_version : 1 } });
+        target = await json('/projects', { method: 'POST', json: { title: title, output_profile: wantedProfile, schema_version: wantedVersion } });
+        if (asCopy && (!active || epoch !== generation)) throw failure('conflict');
         if (!asCopy) { project = target; rememberProject(); }
       }
-      var document = Object.assign({}, target, { title: title, output_profile: wantedProfile, asset_refs: wantedRefs, tracks: wantedTracks || target.tracks });
+      var document = Object.assign({}, target, { title: title, output_profile: wantedProfile, asset_refs: wantedRefs, tracks: wantedTracks });
       var saved = await json('/projects/' + target.project_id, { method: 'PUT', json: { expected_revision: target.revision, document: document } });
-      project = saved; refs = structuredClone(saved.asset_refs); dirty = false; conflict = false; rememberProject();
+      if (asCopy && (!active || epoch !== generation)) throw failure('conflict');
+      project = saved; refs = structuredClone(saved.asset_refs); tracks = structuredClone(saved.tracks); dirty = false; conflict = false; rememberProject();
       byId('wbProjectTitle').value = saved.title;
+      if (upgrade) resetHistory(); else lastDraft = draftContent();
       announce(asCopy ? '工程已另存。' : '工程已保存。');
     } catch (error) {
       dirty = true;
@@ -291,12 +369,13 @@
     } finally { saving = false; renderProject(); renderReferences(); }
   }
   async function loadProject(id) {
-    if (saving) return;
+    if (saving || editing) return;
     saving = true; renderProject();
     try {
       var loaded = await json('/projects/' + id);
-      project = loaded; refs = structuredClone(loaded.asset_refs); dirty = false; conflict = false; rememberProject();
+      project = loaded; refs = structuredClone(loaded.asset_refs); tracks = structuredClone(loaded.tracks); dirty = false; conflict = false; rememberProject();
       byId('wbProjectTitle').value = loaded.title; byId('wbProfile').value = loaded.output_profile.profile_id;
+      resetHistory();
       selection++; selected = null; clearPreview(); renderDetails(); unavailable.clear();
       renderAssets(); renderReferences(); announce('工程已载入。');
       checkReferences(loaded.project_id, loaded.revision);
@@ -317,7 +396,7 @@
         if (error.code === 'auth_required') { report(error); return; }
         unavailable.set(ref.asset_id, error.code === 'not_found' ? '素材缺失' : '暂不可用');
       }
-      if (project && project.project_id === projectID && project.revision === revision) { renderReferences(); renderAddState(); }
+      if (project && project.project_id === projectID && project.revision === revision) { renderReferences(); renderAddState(); renderTimeline(); }
     }
   }
   function renderReferences() {
@@ -332,22 +411,305 @@
       choose.title = '预览 ' + ref.asset_id;
       item.append(choose);
       if (unavailable.has(ref.asset_id)) item.append(element('span', 'wb-missing', unavailable.get(ref.asset_id)));
+      var replace = button('⇄', function () { openRelink(ref.asset_id); }, 'wb-icon-button wb-relink');
+      replace.dataset.assetId = ref.asset_id; replace.title = '用当前所选素材替换此引用';
+      replace.setAttribute('aria-label', '替换工程素材 ' + ref.asset_id); replace.disabled = !canRelink(ref.asset_id);
+      item.append(replace);
       var remove = button('×', function () {
-        if (saving) return;
+        if (saving || editing || tracks.some(function (track) { return track.clips.some(function (clip) { return clip.asset_id === ref.asset_id; }); })) return;
         refs.splice(index, 1); changed(); renderReferences(); renderAddState();
       }, 'wb-icon-button');
-      remove.setAttribute('aria-label', '从工程移除 ' + ref.asset_id); remove.title = '从工程移除引用'; remove.disabled = saving;
+      var used = tracks.some(function (track) { return track.clips.some(function (clip) { return clip.asset_id === ref.asset_id; }); });
+      remove.setAttribute('aria-label', '从工程移除 ' + ref.asset_id); remove.title = used ? '请先移除引用此素材的片段' : '从工程移除引用'; remove.disabled = saving || editing || used;
       item.append(remove); list.append(item);
     });
   }
   function addSelected() {
-    if (saving || !selected || selected.state !== 'ready' || unavailable.has(selected.asset_id) ||
+    if (saving || editing || !selected || selected.state !== 'ready' || unavailable.has(selected.asset_id) ||
         refs.some(function (ref) { return ref.asset_id === selected.asset_id; })) {
       renderAddState();
       return;
     }
     refs.push({ asset_id: selected.asset_id, kind: selected.kind, digest: selected.content_sha256 });
     changed(); renderReferences(); renderAddState(); announce('素材已加入工程，尚未保存。');
+  }
+  function openRelink(sourceID) {
+    if (!canRelink(sourceID)) return;
+    var source = refs.find(function (ref) { return ref.asset_id === sourceID; });
+    if (!source) return;
+    var replacement = { asset_id: selected.asset_id, kind: selected.kind, digest: selected.content_sha256 };
+    var affected = tracks.flatMap(function (track) { return track.clips; }).filter(function (clip) { return clip.asset_id === sourceID; });
+    var epoch = draftEpoch, lifecycle = generation, body = showDialog('替换工程素材'), ownDialog = dialog;
+    var summary = element('dl', 'wb-relink-summary');
+    [['原素材', sourceID], ['替换素材', replacement.asset_id], ['受影响片段', String(affected.length)]].forEach(function (entry) {
+      summary.append(element('dt', '', entry[0]), element('dd', '', entry[1]));
+    });
+    var status = element('p', 'wb-error-text'); status.setAttribute('role', 'status');
+    var confirm = button('确认替换', async function () {
+      if (confirm.disabled) return;
+      confirm.disabled = true;
+      try {
+        if (epoch !== draftEpoch || lifecycle !== generation) throw failure('conflict');
+        var asset = await verifiedAsset(replacement.asset_id, [replacement]);
+        if (asset.kind !== source.kind) throw new Error('替换素材类型必须与原素材一致。');
+        // Schema 1 has no persisted audio presence: require both verified sources.
+        if (schemaVersion() === 1 && affected.length) {
+          var original = await verifiedAsset(sourceID);
+          if (original.metadata.audio_streams !== asset.metadata.audio_streams) throw new Error('替换素材音轨数量与原素材不一致。');
+        }
+        if (dialog !== ownDialog || epoch !== draftEpoch || lifecycle !== generation) return;
+        var ok = await commitTimeline(function (next, nextRefs) {
+          var oldIndex = nextRefs.findIndex(function (ref) { return ref.asset_id === sourceID; });
+          nextRefs.splice(oldIndex, 1);
+          if (!nextRefs.some(function (ref) { return ref.asset_id === replacement.asset_id; })) nextRefs.splice(oldIndex, 0, replacement);
+          next.forEach(function (track) { track.clips.forEach(function (clip) {
+            if (clip.asset_id === sourceID) clip.asset_id = replacement.asset_id;
+          }); });
+        }, affected.length ? affected[0].clip_id : null);
+        if (dialog !== ownDialog) return;
+        if (ok) { closeDialog(); announce('素材引用已替换，原文件保持不变。'); }
+        else status.textContent = byId('wbNotice').textContent;
+      } catch (error) {
+        if (dialog === ownDialog) status.textContent = error.code ? message(error) : error.message;
+      } finally { if (dialog === ownDialog) confirm.disabled = false; }
+    }, 'wb-primary');
+    confirm.id = 'wbRelinkConfirm';
+    body.append(summary, status, confirm);
+    confirm.focus();
+  }
+  function findClip(id, source) {
+    for (var track of source || tracks) {
+      var index = track.clips.findIndex(function (clip) { return clip.clip_id === id; });
+      if (index >= 0) return { track: track, index: index, clip: track.clips[index] };
+    }
+    return null;
+  }
+  function pictureStarts(source) {
+    var start = 0;
+    source[0].clips.forEach(function (clip) { clip.timeline_start_us = start; start += clip.duration_us; });
+    source[1].clips.sort(function (a, b) { return a.timeline_start_us - b.timeline_start_us; });
+  }
+  async function verifiedAsset(id, references) {
+    var asset = await json('/assets/' + id), reference = (references || refs).find(function (ref) { return ref.asset_id === id; });
+    if (asset.state !== 'ready' || asset.asset_id !== id ||
+        (reference && (reference.digest !== asset.content_sha256 || reference.kind !== asset.kind))) throw failure('conflict');
+    audioSettings(asset);
+    return asset;
+  }
+  function audioSettings(asset) {
+    var metadata = asset.metadata || {};
+    if (!Number.isInteger(metadata.video_streams) || metadata.video_streams !== (asset.kind === 'audio' ? 0 : 1) ||
+        !Number.isInteger(metadata.audio_streams) || ![0, 1].includes(metadata.audio_streams) ||
+        (asset.kind === 'image' && metadata.audio_streams !== 0) || (asset.kind === 'audio' && metadata.audio_streams !== 1) ||
+        (asset.kind !== 'image' && (!Number.isSafeInteger(metadata.duration_us) || metadata.duration_us <= 0))) throw failure('conflict');
+    return metadata.audio_streams ? { muted: false, gain_milli: 1000 } : null;
+  }
+  function validateTimeline(next, references, verified, previous, version) {
+    var ids = new Set(), refMap = new Map(references.map(function (ref) { return [ref.asset_id, ref]; }));
+    next.forEach(function (track, trackIndex) {
+      if (track.clips.length > 20) throw new Error('每条轨道最多 20 个片段。');
+      var end = 0;
+      track.clips.forEach(function (clip) {
+        var ref = refMap.get(clip.asset_id), old = findClip(clip.clip_id, previous);
+        if (!ref || ids.has(clip.clip_id)) throw new Error('片段引用或标识无效。');
+        ids.add(clip.clip_id);
+        if ((trackIndex === 0 && !['image', 'video'].includes(ref.kind)) || (trackIndex === 1 && ref.kind !== 'audio') ||
+            (version === 1 && (ref.kind !== 'video' || trackIndex !== 0))) throw new Error('此轨道不支持所选素材。');
+        if (![clip.source_in_us, clip.source_out_us, clip.duration_us, clip.timeline_start_us].every(Number.isSafeInteger) ||
+            clip.source_in_us < 0 || clip.duration_us <= 0 || clip.source_out_us - clip.source_in_us !== clip.duration_us ||
+            clip.timeline_start_us < end || (trackIndex === 0 && clip.timeline_start_us !== end)) throw new Error('片段区间无效或音频位置重叠。');
+        if (ref.kind === 'image' && (clip.source_in_us !== 0 || clip.duration_us < 500000 || clip.duration_us > 30000000)) throw new Error('图片时长需为 0.5–30 秒。');
+        if (version === 2 && clip.audio !== null &&
+            (typeof clip.audio.muted !== 'boolean' || !Number.isInteger(clip.audio.gain_milli) || clip.audio.gain_milli < 0 || clip.audio.gain_milli > 2000)) throw new Error('音量需为 0–2000 的整数。');
+        var asset = verified.get(clip.asset_id);
+        if (asset) {
+          var expectedAudio = audioSettings(asset);
+          if (asset.kind !== 'image' && clip.source_out_us > asset.metadata.duration_us) throw new Error('片段超出素材原始时长。');
+          if (version === 2 && (clip.audio === null) !== (expectedAudio === null)) throw new Error('音频设置与素材音轨不一致。');
+        } else if (!old || old.track.kind !== track.kind || JSON.stringify(old.clip) !== JSON.stringify(clip)) throw failure('conflict');
+        end = clip.timeline_start_us + clip.duration_us;
+        if (end > 120000000) throw new Error('工程总时长不能超过 120 秒。');
+      });
+    });
+  }
+  async function commitTimeline(mutator, wantedSelection) {
+    if (saving || editing) return false;
+    var epoch = draftEpoch, lifecycle = generation, next = structuredClone(tracks), nextRefs = structuredClone(refs);
+    var applied = false;
+    editing = true; renderProject(); renderReferences();
+    try {
+      mutator(next, nextRefs);
+      pictureStarts(next);
+      var verified = new Map();
+      for (var ref of nextRefs) {
+        var oldRef = refs.find(function (previousRef) { return previousRef.asset_id === ref.asset_id; });
+        if (!oldRef || oldRef.digest !== ref.digest || oldRef.kind !== ref.kind) verified.set(ref.asset_id, await verifiedAsset(ref.asset_id, nextRefs));
+      }
+      for (var track of next) for (var clip of track.clips) {
+        var old = findClip(clip.clip_id);
+        if ((!old || old.track.kind !== track.kind || JSON.stringify(old.clip) !== JSON.stringify(clip)) && !verified.has(clip.asset_id)) {
+          verified.set(clip.asset_id, await verifiedAsset(clip.asset_id, nextRefs));
+        }
+      }
+      validateTimeline(next, nextRefs, verified, tracks, schemaVersion());
+      if (!active || epoch !== draftEpoch || lifecycle !== generation) throw failure('conflict');
+      tracks = next; refs = nextRefs; clipSelection = wantedSelection || null;
+      recordChange(); clearPreview(); renderReferences(); announce('片段草稿已更新。'); applied = true;
+      return true;
+    } catch (error) {
+      if (error.code) report(error); else announce(error.message, true);
+      return false;
+    } finally { editing = false; renderProject(); renderReferences(); if (applied) refreshClipPreview(); }
+  }
+  function renderTimeline() {
+    var container = byId('wbTracks');
+    if (!container) return;
+    byId('wbUndo').disabled = saving || editing || !undoStack.length;
+    byId('wbRedo').disabled = saving || editing || !redoStack.length;
+    var end = Math.max(0, ...tracks.flatMap(function (track) { return track.clips.map(function (clip) { return clip.timeline_start_us + clip.duration_us; }); }));
+    byId('wbTimelineSummary').textContent = seconds(end) + ' 秒 · v' + schemaVersion();
+    container.replaceChildren();
+    tracks.forEach(function (track, trackIndex) {
+      var row = element('div', 'wb-track'), label = element('h3', '', trackIndex ? '独立音频' : '画面');
+      var list = element('div', 'wb-clip-list');
+      list.setAttribute('aria-label', trackIndex ? '独立音频片段' : '画面片段');
+      if (!track.clips.length) list.append(element('span', 'wb-muted', '无片段'));
+      track.clips.forEach(function (clip, index) {
+        var ref = refs.find(function (ref) { return ref.asset_id === clip.asset_id; });
+        var choose = button('', function () {
+          clipSelection = clip.clip_id; renderTimeline(); selectAsset(clip.asset_id, false, clip.clip_id); switchPanel('preview');
+        }, 'wb-clip');
+        choose.dataset.clipId = clip.clip_id; choose.disabled = saving || editing;
+        choose.setAttribute('aria-pressed', String(clipSelection === clip.clip_id));
+        choose.append(element('strong', '', (index + 1) + ' · ' + LABELS[ref && ref.kind]),
+          element('span', '', seconds(clip.timeline_start_us) + '–' + seconds(clip.timeline_start_us + clip.duration_us) + ' 秒'),
+          element('span', 'wb-muted', '源 ' + seconds(clip.source_in_us) + '–' + seconds(clip.source_out_us) + ' 秒'));
+        if (unavailable.has(clip.asset_id)) choose.append(element('span', 'wb-error-text', unavailable.get(clip.asset_id)));
+        list.append(choose);
+      });
+      row.append(label, list); container.append(row);
+    });
+    var inspector = byId('wbClipInspector'), found = findClip(clipSelection);
+    inspector.replaceChildren(); inspector.hidden = !found;
+    if (!found) return;
+    var clip = found.clip, ref = refs.find(function (ref) { return ref.asset_id === clip.asset_id; });
+    var title = element('span', 'wb-muted', (found.track.kind === 'picture' ? '画面' : '独立音频') + ' · ' + LABELS[ref.kind] + ' · ' + seconds(clip.duration_us) + ' 秒');
+    var edit = button('调整区间', function () { openClipEditor(clip.clip_id); });
+    edit.id = 'wbEditClip';
+    var duplicate = button('⧉', function () { openClipEditor(clip.clip_id, null, true); }, 'wb-icon-button');
+    duplicate.id = 'wbDuplicateClip'; duplicate.title = '复制片段'; duplicate.setAttribute('aria-label', '复制片段');
+    [edit, duplicate].forEach(function (node) { node.disabled = saving || editing || unavailable.has(clip.asset_id); });
+    inspector.append(title, edit, duplicate);
+    if (found.track.kind === 'picture') [-1, 1].forEach(function (direction) {
+      var move = button(direction < 0 ? '←' : '→', function () {
+        commitTimeline(function (next) {
+          var current = findClip(clip.clip_id, next), items = current.track.clips;
+          items.splice(current.index + direction, 0, items.splice(current.index, 1)[0]);
+        }, clip.clip_id);
+      }, 'wb-icon-button');
+      move.id = direction < 0 ? 'wbMoveLeft' : 'wbMoveRight';
+      move.title = direction < 0 ? '向前移动片段' : '向后移动片段'; move.setAttribute('aria-label', move.title);
+      move.disabled = saving || editing || (direction < 0 ? found.index === 0 : found.index === found.track.clips.length - 1);
+      inspector.append(move);
+    });
+    var remove = button('×', function () {
+      commitTimeline(function (next) {
+        var current = findClip(clip.clip_id, next); current.track.clips.splice(current.index, 1);
+      });
+    }, 'wb-icon-button');
+    remove.id = 'wbRemoveClip'; remove.title = '移除片段'; remove.setAttribute('aria-label', '移除片段'); remove.disabled = saving || editing;
+    inspector.append(remove);
+    if (clip.audio) inspector.append(element('span', 'wb-muted', clip.audio.muted ? '静音' : '音量 ' + clip.audio.gain_milli + ' / 1000'));
+  }
+  async function openClipEditor(id, assetID, duplicate) {
+    if (saving || editing) return;
+    var found = id ? findClip(id) : null;
+    if (id && !found) return;
+    var epoch = draftEpoch, lifecycle = generation, body = showDialog(duplicate ? '复制片段' : found ? '调整片段' : '添加片段');
+    var ownDialog = dialog, asset, existing = found && structuredClone(found.clip);
+    body.append(element('p', 'wb-muted', '正在校验素材…'));
+    try { asset = await verifiedAsset(assetID || existing.asset_id); }
+    catch (error) { if (dialog === ownDialog) { body.replaceChildren(element('p', 'wb-error-text', message(error))); } return; }
+    if (dialog !== ownDialog || epoch !== draftEpoch || lifecycle !== generation) return;
+    if (schemaVersion() === 1 && asset.kind !== 'video') { body.replaceChildren(element('p', 'wb-error-text', '请先另存新版工程。')); return; }
+    body.replaceChildren();
+    body.append(element('p', 'wb-muted', LABELS[asset.kind] + (asset.kind === 'image' ? '' : ' · 原始时长 ' + seconds(asset.metadata.duration_us) + ' 秒')));
+    var fields = element('div', 'wb-range-fields');
+    function field(label, id, value) {
+      var wrapper = element('label', 'wb-range-field', label), input = element('input');
+      input.id = id; input.type = 'text'; input.inputMode = 'decimal'; input.value = value; input.autocomplete = 'off';
+      wrapper.append(input); fields.append(wrapper); return input;
+    }
+    var sourceIn, sourceOut, stillDuration, position, gain, muted, splitAt;
+    if (asset.kind === 'image') stillDuration = field('图片时长（秒）', 'wbClipDuration', seconds(existing ? existing.duration_us : 3000000));
+    else {
+      sourceIn = field('源起点（秒）', 'wbClipIn', seconds(existing ? existing.source_in_us : 0));
+      sourceOut = field('源终点（秒）', 'wbClipOut', seconds(existing ? existing.source_out_us : Math.min(asset.metadata.duration_us, 120000000)));
+    }
+    if (asset.kind === 'audio') {
+      var audioEnd = Math.max(0, ...tracks[1].clips.map(function (clip) { return clip.timeline_start_us + clip.duration_us; }));
+      position = field('轨道起点（秒）', 'wbClipPosition', seconds(existing && !duplicate ? existing.timeline_start_us : audioEnd));
+    }
+    var audio = audioSettings(asset);
+    if (schemaVersion() === 2 && audio) {
+      gain = field('音量（1000 = 原音量）', 'wbClipGain', String(existing ? existing.audio.gain_milli : 1000));
+      gain.type = 'number'; gain.min = '0'; gain.max = '2000'; gain.step = '1';
+      var muteLabel = element('label', 'wb-mute-label');
+      muted = element('input'); muted.type = 'checkbox'; muted.id = 'wbClipMuted'; muted.checked = !!(existing && existing.audio.muted);
+      muteLabel.append(muted, element('span', '', '静音')); fields.append(muteLabel);
+    }
+    if (existing && !duplicate) splitAt = field('分割点（源秒数）', 'wbClipSplitAt', seconds(existing.source_in_us + Math.floor(existing.duration_us / 2)));
+    body.append(fields);
+    var status = element('p', 'wb-error-text'); status.setAttribute('role', 'status'); body.append(status);
+    var commands = element('div', 'wb-timeline-actions');
+    var apply = button(duplicate ? '确认复制' : found ? '应用区间' : '添加到轨道', function () { submit(false); }, 'wb-primary');
+    apply.id = 'wbClipApply'; commands.append(apply);
+    var split;
+    if (splitAt) {
+      split = button('分割', function () { submit(true); }); split.id = 'wbClipSplit'; commands.append(split);
+    }
+    body.append(commands);
+    async function submit(splitting) {
+      if (apply.disabled) return;
+      if (epoch !== draftEpoch || lifecycle !== generation) { status.textContent = '草稿已变化，请重新打开片段。'; return; }
+      try {
+        var start = sourceIn ? microseconds(sourceIn.value) : 0;
+        var end = sourceOut ? microseconds(sourceOut.value) : microseconds(stillDuration.value);
+        var item = {
+          clip_id: existing && !duplicate ? existing.clip_id : clipID(), asset_id: asset.asset_id,
+          source_in_us: start, source_out_us: end, duration_us: end - start,
+          timeline_start_us: position ? microseconds(position.value) : 0, playback_rate: { num: 1, den: 1 }
+        };
+        if (schemaVersion() === 2) {
+          item.audio = null;
+          if (gain) {
+            if (!/^(?:0|[1-9][0-9]*)$/.test(gain.value)) throw new Error('音量需为 0–2000 的整数。');
+            item.audio = { muted: muted.checked, gain_milli: Number(gain.value) };
+          }
+        }
+        var cut = splitting ? microseconds(splitAt.value) : null;
+        if (splitting && (cut <= start || cut >= end)) throw new Error('分割点需位于源区间内部。');
+        apply.disabled = true; if (split) split.disabled = true;
+        var ok = await commitTimeline(function (next, nextRefs) {
+          if (!nextRefs.some(function (ref) { return ref.asset_id === asset.asset_id; })) nextRefs.push({ asset_id: asset.asset_id, kind: asset.kind, digest: asset.content_sha256 });
+          var target = asset.kind === 'audio' ? next[1] : next[0], items = [item];
+          if (splitting) {
+            var right = structuredClone(item); right.clip_id = clipID(); right.source_in_us = cut;
+            right.duration_us = end - cut; right.timeline_start_us = item.timeline_start_us + cut - start;
+            if (asset.kind === 'image') { right.source_in_us = 0; right.source_out_us = right.duration_us; }
+            item.source_out_us = cut; item.duration_us = cut - start; items.push(right);
+          }
+          if (existing && !duplicate) target.clips.splice(findClip(existing.clip_id, next).index, 1, ...items);
+          else if (existing && target.kind === 'picture') target.clips.splice(findClip(existing.clip_id, next).index + 1, 0, ...items);
+          else target.clips.push(...items);
+        }, item.clip_id);
+        if (dialog !== ownDialog) return;
+        if (ok) closeDialog();
+        else { status.textContent = byId('wbNotice').textContent; apply.disabled = false; if (split) split.disabled = false; }
+      } catch (error) { status.textContent = error.code ? message(error) : error.message; apply.disabled = false; if (split) split.disabled = false; }
+    }
+    fields.addEventListener('keydown', function (event) { if (event.key === 'Enter') { event.preventDefault(); apply.click(); } });
+    (sourceIn || stillDuration).focus();
   }
   async function loadAssets(append) {
     var token = ++listing;
@@ -383,6 +745,7 @@
     });
   }
   function clearPreview() {
+    previewClip = null;
     if (previewAbort) previewAbort.abort();
     previewAbort = null;
     if (root) {
@@ -390,16 +753,22 @@
       if (media) { media.pause(); media.removeAttribute('src'); media.load(); }
       byId('wbPreview').replaceChildren();
       byId('wbPreviewActions').replaceChildren();
+      byId('wbPreviewKind').textContent = '未选择素材';
+      byId('wbPreview').append(element('p', 'wb-preview-message', '尚未选择素材'));
     }
     if (previewURL) URL.revokeObjectURL(previewURL);
     previewURL = null;
   }
-  async function selectAsset(id, useProxy) {
+  async function selectAsset(id, useProxy, selectedClipID) {
     clearPreview();
+    var interval = selectedClipID && findClip(selectedClipID);
+    clipSelection = interval ? selectedClipID : null;
+    previewClip = interval ? structuredClone(interval.clip) : null;
+    renderTimeline();
     var token = ++selection, controller = new AbortController(); previewAbort = controller;
     selected = null; renderAddState(); renderDetails();
     byId('wbPreviewKind').textContent = '正在加载';
-    byId('wbPreview').append(element('p', 'wb-preview-message', '正在读取素材…'));
+    byId('wbPreview').replaceChildren(element('p', 'wb-preview-message', '正在读取素材…'));
     try {
       var asset = await json('/assets/' + id, { signal: controller.signal });
       if (!active || token !== selection) return;
@@ -408,9 +777,9 @@
         unavailable.set(id, '素材内容已变化'); renderReferences(); throw failure('conflict');
       }
       selected = asset; unavailable.delete(id); renderAssets(); renderDetails(); renderAddState();
-      byId('wbPreviewKind').textContent = LABELS[asset.kind];
+      byId('wbPreviewKind').textContent = previewClip ? '源片段 · ' + seconds(previewClip.source_in_us) + '–' + seconds(previewClip.source_out_us) + ' 秒' : LABELS[asset.kind];
       var path = '/assets/' + id + (useProxy ? '/proxy' : '/content');
-      if (!useProxy && asset.kind === 'video' && (asset.byte_length > MAX_PREVIEW || asset.metadata.video_codec !== 'h264')) {
+      if (!previewClip && !useProxy && asset.kind === 'video' && (asset.byte_length > MAX_PREVIEW || asset.metadata.video_codec !== 'h264')) {
         try { await displayMedia(asset, '/assets/' + id + '/proxy', controller, token); }
         catch (error) {
           if (error.code !== 'not_found' && error.code !== 'preview_limit') throw error;
@@ -428,7 +797,7 @@
         renderReferences();
         renderAddState();
       }
-      if (selected && selected.kind === 'video') proxyAction(selected);
+      if (selected && selected.kind === 'video' && !previewClip) proxyAction(selected);
       if (error.code === 'auth_required') report(error);
     }
   }
@@ -441,13 +810,34 @@
     media.src = previewURL;
     if (asset.kind === 'image') media.alt = '素材预览';
     else { media.controls = true; media.preload = 'metadata'; if (asset.kind === 'video') { media.playsInline = true; media.muted = true; } }
+    if (previewClip && asset.kind !== 'image') {
+      var start = previewClip.source_in_us / 1000000, end = previewClip.source_out_us / 1000000;
+      var initial = true, animation;
+      function boundPlayback() {
+        if (media.currentTime >= end) { media.pause(); if (media.currentTime > end) media.currentTime = end; }
+        if (!media.paused && token === selection) animation = requestAnimationFrame(boundPlayback);
+      }
+      media.addEventListener('loadedmetadata', function () { if (initial) { initial = false; media.currentTime = start; } });
+      media.addEventListener('seeking', function () {
+        if (media.currentTime < start) media.currentTime = start;
+        else if (media.currentTime > end) { media.pause(); media.currentTime = end; }
+      });
+      media.addEventListener('timeupdate', function () {
+        if (media.currentTime >= end) { media.pause(); if (media.currentTime > end) media.currentTime = end; }
+      });
+      media.addEventListener('play', function () {
+        if (media.currentTime >= end || media.currentTime < start) media.currentTime = start;
+        cancelAnimationFrame(animation); animation = requestAnimationFrame(boundPlayback);
+      });
+      media.addEventListener('pause', function () { cancelAnimationFrame(animation); });
+    }
     media.addEventListener('error', function () {
       if (token !== selection) return;
       byId('wbPreviewActions').replaceChildren(element('span', 'wb-error-text', '浏览器无法直接播放此素材。'));
       if (asset.kind === 'video') proxyAction(asset);
     });
     byId('wbPreview').replaceChildren(media);
-    if (asset.kind === 'video' && !path.endsWith('/proxy')) proxyAction(asset);
+    if (asset.kind === 'video' && !path.endsWith('/proxy') && !previewClip) proxyAction(asset);
   }
   async function displayThumbnail(asset, controller, token) {
     var blob = await boundedBlob(await request('/assets/' + asset.asset_id + '/thumbnail', { signal: controller.signal }), 4 * 1024 * 1024);

@@ -28,7 +28,7 @@
   regression; fixed with scoped JS change and real API browser tests.
   Final focused re-review passed; reviewer independently ran both new cases:
   **2 passed in 13.18s**. Proposal review required an explicit safe asynchronous
-  export-error envelope; added to the still-unapproved proposal.
+  export-error envelope; added before the proposal was subsequently approved.
 - **BOUNDARY:** Video persistence is not a source-selection editor, audio
   support, export or AI editing. No user-file rewrite, service restart, paid
   call, private upload, dependency install, push or release. Preserve the four
@@ -42,13 +42,23 @@
   **36 passed in 129.57s**; independent scoped review **128 passed in 8.45s**,
   no actionable finding. These are overlapping scoped results, not a new
   whole-repository run. Evidence: `VIDEO-WORKBENCH-W2-2-VERSIONED-TIMELINE.md`.
-  Next: bounded auxiliary UI and original-source render implementation.
+  W2-3 now implements auxiliary UI, explicit version conversion/reference
+  replacement and original-source private rendering. Initial combined
+  browser regression: **61 passed in 263.17s**, before added relink cases;
+  render suite: **34 passed in 98.14s**, before the separate passing native
+  cancellation test. Final full regression remains in progress.
+  Independent review caught and verified a fix to frame/sample quantization
+  compensation; non-frame-aligned split A/V cases now pass. See
+  `VIDEO-WORKBENCH-W2-3-EDITOR-RENDER.md` for evidence and next packet.
+  Next: approved immutable export plans/jobs, derived authorization and
+  idempotent library publication; no user-facing export success is claimed.
   `VIDEO-WORKBENCH-CROSS-PHASE-REVIEW.md` records later WB-3 contract gaps.
   Do not start cloud adapters to bypass WB-2 acceptance.
 - **RESUME:** Worktree `GenBox-wb1-20260918`, branch
   `codex/wb1-baseline-20260918`; start with `git status --short`, W2-1 packet,
   the proposal decision and its recorded test commands. Implementation
-  checkpoint: `5e3c94e`; approval-gate handoff `55c7189`.
+  checkpoints: W2-1 `5e3c94e`, approval-gate handoff `55c7189`,
+  approved W2-2 schema/audio `b416428`.
   Explicit user approval is now recorded, not inferred from an automatic turn.
   Earlier checkpoints are
   historical context where they conflict with this active phase.
