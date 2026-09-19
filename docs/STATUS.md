@@ -45,8 +45,13 @@
   W2-3 now implements auxiliary UI, explicit version conversion/reference
   replacement and original-source private rendering. Initial combined
   browser regression: **61 passed in 263.17s**, before added relink cases;
-  render suite: **34 passed in 98.14s**, before the separate passing native
-  cancellation test. Final full regression remains in progress.
+  timeline suite later reached **33 passed in 166.81s**, including relink.
+  Render suite reached **35 passed in 89.46s**, including the separate native
+  cancellation test. A full pre-fix regression reached **2623 passed, 1
+  failed**; the failure was a Windows child-process observation race in that
+  newly added cancellation assertion. The assertion now waits within the
+  approved five-second stop budget; focused render rerun passes. A final
+  post-fix full regression remains pending.
   Independent review caught and verified a fix to frame/sample quantization
   compensation; non-frame-aligned split A/V cases now pass. See
   `VIDEO-WORKBENCH-W2-3-EDITOR-RENDER.md` for evidence and next packet.
