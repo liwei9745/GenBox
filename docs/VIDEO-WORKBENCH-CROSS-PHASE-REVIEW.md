@@ -8,6 +8,16 @@ Sources: PRODUCT, ARCHITECTURE, STATUS, ROADMAP, core/provider/AI contracts,
 WB1-FIXTURES, actual projects/media/job implementations and independent review.
 No new official-provider verification, API call or cloud qualification.
 
+## Current Superseding State
+
+WB-2 is locally accepted at the
+[final ledger](VIDEO-WORKBENCH-WB2-ACCEPTANCE.md). The baseline decision table
+below is historical, not a claim that audio/export are still unimplemented.
+[W3-1 proposal](VIDEO-WORKBENCH-W3-1-CONTRACT-PROPOSAL.md) and
+[WB-3 readiness](VIDEO-WORKBENCH-WB3-READINESS.md) now own the next bounded
+pure-local packet and remaining protocol gates. They are not user-approved
+contracts or real adapter evidence.
+
 ## Decision Ledger
 
 | Area | Actual state | Next action / authorization |
@@ -69,7 +79,9 @@ qualified to execute every family.
 
 ## Phase And Team Discipline
 
-WB-2 remains the sole active implementation phase. Its work serves explicit
+At this audit's baseline WB-2 was the sole active implementation phase; it now
+has local acceptance. WB-3 is in contract preparation, not implementation.
+The completed WB-2 work serves explicit
 AI source selection and final delivery, not expansion into a traditional NLE.
 Keep the fixed SAIS commit/PDF mapping from the Omni knowledge base at each
 phase entrance/exit; no research code, model weights or demo media are copied.

@@ -23,6 +23,9 @@ WB-2 authorization from still-pending WB-3 contract decisions.
 At most two implementers may work in disjoint timeline/UI
 and render/test packets; coordinator serializes schemas/routes and integration.
 WB-3 workers remain dependent on their own contract review and user approval.
+Current ownership and gates are explicit in
+[WB-3 readiness](VIDEO-WORKBENCH-WB3-READINESS.md) and
+[W3-1 proposal](VIDEO-WORKBENCH-W3-1-CONTRACT-PROPOSAL.md).
 
 Historical W1-5 arrangement:
 

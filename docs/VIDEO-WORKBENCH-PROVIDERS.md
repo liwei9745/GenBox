@@ -4,6 +4,12 @@ Date: 2026-09-18. Revision: 0.2.
 Status: **Frozen WB-0 provider-neutral contract; no live edit adapter enabled.**
 Requirement: VW-13. Parent: [core contract](VIDEO-WORKBENCH-CONTRACT.md).
 
+The freeze covers product/interface principles, not complete production Python
+DTOs. The cross-phase audit identified that missing exact-type decision.
+[W3-1](VIDEO-WORKBENCH-W3-1-CONTRACT-PROPOSAL.md) now proposes a pure-local
+subset; it needs user approval and does not freeze remote lifecycle, codec/FPS,
+account/region or real-profile rules. No profile is enabled by this document.
+
 ## Goal And Non-Goals
 
 USER-CONFIRMED: users should eventually be able to choose additional online
@@ -172,7 +178,8 @@ for a changed plan. No fake universal strength/identity/seed slider.
 
 ## Adapter Lifecycle
 
-Proposed internal interface; WB-0 freezes exact Python types and exceptions.
+Proposed target interface. Exact types/exceptions were not delivered by WB-0;
+W3-1 and subsequent reviewed W3-2/3 contracts close that gap before use.
 
 | Operation | Responsibility |
 | --- | --- |

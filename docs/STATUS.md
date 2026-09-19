@@ -23,9 +23,18 @@
   independent review, then explicit user contract approval before coding.
   Six semantic preset families and multi-provider edit/understanding are
   still planned. No model is qualified by the completed local export work.
+  `VIDEO-WORKBENCH-W3-1-CONTRACT-PROPOSAL.md` specifies the first pure-local
+  capability/parameter/intent/preset packet. `VIDEO-WORKBENCH-WB3-READINESS.md`
+  records W3-0 through W3-5 and Agent ownership. No runtime W3-1 code exists.
+  New contract approval remains required; the broader WB-3 objective has not
+  been reduced to these fixture foundations.
+  Independent proposal review is resolved, including preservation of long
+  source-video admission (120 seconds bounds selection/project, not source).
+  NEXT USER GATE: approve W3-1 pure-local contract packet before coding.
 - **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the
   ambient release checkout. Read this section, final WB-2 acceptance and
   cross-phase review. Preserve four untracked `tmp-debug-media*` directories.
+  Local evidence checkpoint: `3f3f8d0`; production source remains `fd58b6e`.
   No real cloud call/private upload, migration, dependency install,
   production change, push or release is authorized. Active goal is not complete.
 

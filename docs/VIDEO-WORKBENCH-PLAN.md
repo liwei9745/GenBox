@@ -103,6 +103,9 @@ and limits remain in [W2-0](VIDEO-WORKBENCH-W2-0-SEGMENTS.md).
 Current next task: prepare and review exact WB-3 types, private lifecycle,
 candidate acceptance and separately bound analysis/edit consent. Obtain explicit
 approval of new contracts before implementation; do not infer it from WB-2.
+The [readiness queue](VIDEO-WORKBENCH-WB3-READINESS.md) separates W3-0..W3-5.
+The [W3-1 proposal](VIDEO-WORKBENCH-W3-1-CONTRACT-PROPOSAL.md) is a bounded
+pure-local first packet, not approval for later persistent/remote protocols.
 The [cross-phase review](VIDEO-WORKBENCH-CROSS-PHASE-REVIEW.md) distinguishes
 existing fields from new schemas and records the later WB-3 decision boundary.
 
