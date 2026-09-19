@@ -1,12 +1,18 @@
 # Video Workbench Development Plan
 
-Date: 2026-09-19. Revision: 0.6.
-Current primary objective: W1-5 integrated evidence and phase-exit alignment.
-Authorization: W1-4 local UI and DEV-no-login regression are verified;
-W1-5 is running under the bounded unattended policy. Local checkpoint
+Date: 2026-09-19. Revision: 0.8.
+Current primary objective: WB-2 source-segment preparation and project integration review.
+Product identity: GenBox AI 视频导演工作台; AI intent resolution and
+candidate comparison are primary, while WB-2 timeline/export are auxiliary.
+Every phase entry/exit records the
+[Omni source-to-feature mapping](VIDEO-WORKBENCH-OMNI-ALIGNMENT.md) and the
+[team alignment packet](VIDEO-WORKBENCH-TEAM.md); research, implemented,
+fixture-tested and live-qualified states must remain distinct.
+Authorization: WB-1 local scope passed final regression and independent review;
+the first W2 internal interval slice is verified under its bounded packet. Local checkpoint
 `fc62967` preserves UI and cleanup-finalization repair.
 No provider work, paid calls, private-media upload, release or deployment.
-Agent dispatch is bounded by the current W1-5 ownership packet, not this roster.
+Agent dispatch is bounded by explicit packet ownership, not this roster.
 
 ## Reading And Authority
 
@@ -38,8 +44,8 @@ only after that phase's plan and evidence gates pass.
 | Phase | Status | Exit gate |
 | --- | --- | --- |
 | WB-0 | **Complete (2026-09-18): W0.2-W0.5 evidence and planning freeze accepted** | Approved scope, frozen schemas/limits, evidence-backed feasibility |
-| WB-1 | **In progress: local UI verified; W1-5 final evidence and gate decision pending** | VA-01 through VA-04; applicable VA-12/13 |
-| WB-2 | Planned | VA-05 through VA-07, local part of VA-15/20 |
+| WB-1 | **Complete: confirmed local scope; 2273-test regression and independent review** | Applicable local VA-01 through VA-04 and VA-12/13/15/20 |
+| WB-2 | In Progress: internal interval slice verified; integration pending | VA-05 through VA-07, local part of VA-15/20 |
 | WB-3 | Planned | VA-08 through VA-11, VA-17 through VA-19; applicable VA-12/13 |
 | WB-4 | Planned | All required cases, regressions, packaging and independent review |
 
@@ -61,15 +67,76 @@ entry or fake adapter is not implementation evidence.
 | G4 Contract review (W0.5) | Consolidate G1-G3 into implementation-ready contracts and ownership packets | Reviewed project schema, asset identity, limits, error enum, ownership map and task packets | Authorize WB-1 only after coordinator and independent review pass |
 | G5 Asset vertical slice (WB-1) | Import external media and select GenBox library assets into restart-safe projects | Browser journey, persistence/restart evidence, malformed/disk-full/auth tests | Authorize WB-2 local editing |
 | G6 Local editing slice (WB-2) | Deliver non-destructive trim/split/reorder/save/export without online AI | Mixed-media render, A/V sync, revision and conflict evidence | Authorize WB-3 online editing |
-| G7 Online editing (WB-3) | Add bounded provider adapters, presets and candidate comparison | Fake second adapter, recovery tests, authorized live evidence | Authorize WB-4 integration and packaging |
+| G7 Online editing (WB-3) | Add bounded provider adapters, AI target-description reasoning, six Omni-aligned preset families and candidate comparison | Fake second adapter, recovery tests, authorized live evidence | Authorize WB-4 integration and packaging |
 | G8 Integrated delivery (WB-4) | Verify the complete workbench across supported targets and release boundaries | Independent review, regression, performance, packaging and clean-install evidence | Release or return to the failed stage |
 
 G1-G4 are complete. W1-0/W1-1 are now complete on the isolated WB-1 branch.
-The current objective is W1-5 integrated acceptance. Review the proposed
-phase-exit decision in `VIDEO-WORKBENCH-W1-5-GATE-DECISION.md`; do not treat
-the draft as acceptance or authorization to implement WB-2.
+WB-1 local acceptance is complete. The user confirmed
+phase-exit ownership in `VIDEO-WORKBENCH-W1-5-GATE-DECISION.md`; the allocation
+is not itself a WB-1 PASS or permission to skip WB-2 contract review.
 The W1-2 backend handoff is not full media/browser/packaged acceptance.
 No online Provider work or paid generation call is authorized.
+
+## Next Development Queue (2026-09-19)
+
+USER-CONFIRMED: online-model capabilities control parameter presets.
+The [parameter policy](VIDEO-WORKBENCH-PROVIDERS.md#online-parameter-presets-2026-09-19)
+now records this decision. The subsequent "同意，继续开发" confirmed phase-gate
+allocation and continuing local development, not an implicit schema migration.
+WB-2 is now active after final WB-1 verification. The internal first slice
+and its limits are in [W2-0](VIDEO-WORKBENCH-W2-0-SEGMENTS.md).
+
+| Order | Work packet | Concrete outcome and gate |
+| --- | --- | --- |
+| 1 / W1-5 | Complete existing local evidence | Add warm proxy seek and cancellation timing evidence, reconcile gate ownership, run final-source regressions and independent review |
+| 2 / W2-0 | Freeze AI source-segment preparation | Review versioned clip/time/audio/export schema and schema-1 compatibility; no implicit project migration |
+| 3 / W2-1 first slice | One selected video interval | Explicit in/out selection, validated microseconds, non-destructive save/reopen; no cloud calls or full NLE expansion |
+| 4 / remaining WB-2 | Auxiliary preparation and delivery | Complete frozen basic operations, original-source export and A/V/performance tests; the first slice alone is not whole WB-2 acceptance |
+| 5 / WB-3 foundation | Qualified model parameter profiles | Operation-scoped descriptors, defaults, fixed fields, cross-field validation, stale-plan rejection and two fake adapters |
+| 6 / WB-3 user flow | Prompt-based video editing | Preset/free instruction, separately authorized understanding, reviewed target description, one confirmed edit, playable candidate and explicit comparison/acceptance |
+| 7 / WB-4 | Whole-product readiness | Six-family scoped quality evidence, existing-generation regression, packaging and supported-platform checks |
+
+### Immediate W1-5 Evidence Packet
+
+Code inspection on 2026-09-19 found the current measured-shell test in
+`tests/test_video_workbench_acceptance.py`; it explicitly excludes seeking and
+export. `tests/test_video_workbench_jobs.py` covers cancellation correctness,
+but those cases do not establish the latency budget.
+
+- Extend the acceptance test packet with a manifest-bound synthetic video and
+  the actual generated preview proxy; record 30 warm forward/backward seeks,
+  raw samples, nearest-rank p95, browser/decoder/hardware and cache state.
+  Measure until the requested frame is presented, not merely until assigning
+  `currentTime` or updating a label. Keep p95 <=500 ms; record unsupported
+  measurement APIs as a gap rather than silently using a weaker measurement.
+- Measure cancellation acknowledgement <=1 s and owned worker termination
+  <=5 s, or report the explicitly bounded cleanup-pending outcome. Observe
+  actual owned processes and leases; a hidden spinner or synthetic sleep-loop
+  alone is not proof of native-worker cancellation latency.
+- Preserve failures and raw timing evidence; do not retry until a faster sample
+  appears. Keep later timeline/export benchmarks NOT RUN and obtain explicit
+  ownership from the confirmed `VIDEO-WORKBENCH-W1-5-GATE-DECISION.md`.
+- Run current workbench/security and final-source whole-repository regression,
+  then review the stable integrated result. No phase completion is implied by
+  this research update.
+
+### First User-Visible AI Milestone
+
+After the dependency gates, demonstrate a single authorized source clip plus
+an instruction such as changing a garment color while preserving other
+content as intent. The user reviews the interpreted target and exact model
+settings, approves submission, compares a locally playable candidate and
+accepts or discards it. Local playback alone is not semantic edit success.
+
+Prioritize `video_edit`; later text-to-video entry may reuse existing generation
+through a separately reviewed bridge. Do not rewrite generation transports,
+invent A14B/1.3B cloud profiles, add local generative weights or silently move
+later work into WB-1. No paid trial is implied.
+
+Coordinator owns shared contracts, this queue and integration. If delegation
+is later explicitly authorized after contract freeze, bounded media and
+UI/adapter assignments follow TEAM ownership with an independent review.
+No new agents are dispatched by this plan.
 
 ## WB-0: Preparation
 
@@ -118,6 +185,10 @@ Detailed execution strategy:
 
 ## WB-2: Local Editing Vertical Slice
 
+This is bounded preparation and delivery for AI editing, not a full traditional
+NLE. Prioritize selected intervals, immutable source snapshots, time/audio
+semantics and candidate-compatible output. Keep existing acceptance targets.
+
 Implement sequential picture track, audio track, trim/split/reorder/duplicate,
 undo/redo, save conflict and missing-media handling. Render immutable project
 revisions with the selected engine; validate output and publish once.
@@ -132,6 +203,18 @@ Exit: useful non-AI editing slice accepted; AI workbench is not yet complete.
 Implement the adapter registry and canonical intent before Google-specific
 transport. Integrate one evidence-backed source-video-edit adapter, bounded
 upload/poll/result handling and six editable preset families.
+
+Proposed refinement to freeze before coding:
+
+1. Review versioned understanding/target-description DTOs and separate
+   analysis/edit consent; preserve schema-1 compatibility.
+2. Build understanding/intent fixtures: bounded source analysis, uncertain
+   subject resolution, original instruction, editable target description and
+   modify/preserve conflicts. No cloud call merely on media selection.
+3. Compile the confirmed intent into a qualified edit adapter. User-authored
+   target descriptions remain available when analysis is declined.
+4. Evaluate six preset families and difficult motion/occlusion cases with
+   independent local, fake and explicitly authorized live evidence.
 
 Test a second fake adapter with different sync/async behavior to detect vendor
 coupling. This does not advertise another live provider.
@@ -174,9 +257,9 @@ W0.5: PASS recorded in
 [VIDEO-WORKBENCH-W0.5-REVIEW.md](VIDEO-WORKBENCH-W0.5-REVIEW.md);
 W1-2/W1-3 backends and W1-4 UI have local verification.
 
-Next action: finish the final-source full regression and W1-5 gate decision,
-then obtain a phase-local acceptance decision before WB-2 contract work.
-See [W1-5](VIDEO-WORKBENCH-W1-5-INTEGRATION.md) and the proposed
+Next action: continue the W2-0 integration packet after its reviewed internal
+slice; preserve schema-1 until clip validation/compatibility is explicitly frozen.
+See [W1-5](VIDEO-WORKBENCH-W1-5-INTEGRATION.md) and the user-confirmed
 [exit boundary](VIDEO-WORKBENCH-W1-5-GATE-DECISION.md).
 Do not silently launch paid calls, upload private media, or auto-upgrade
 GSD/Agency tools.

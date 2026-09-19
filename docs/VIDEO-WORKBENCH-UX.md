@@ -1,19 +1,25 @@
 # Video Workbench Interaction Specification
 
-Date: 2026-09-18. Revision: 0.2.
-Status: **Frozen WB-0 interaction baseline; no workbench UI implemented.**
+Date: 2026-09-19. Revision: 0.3.
+Status: **WB-1 asset/project UI locally accepted; WB-2 UI integration pending.
+AI-first target flow below is a proposed refinement, not implemented UI.**
 Scope: [PRD](VIDEO-WORKBENCH-PRD.md). Provider behavior:
 [extension contract](VIDEO-WORKBENCH-PROVIDERS.md).
 
 ## Navigation And Layout
 
-Add an independent workbench entry; retain the existing image/video generation
-routes unchanged. Final route and navigation placement are WB-0 decisions.
+The independent entry uses `#/workbench`; retain existing image/video generation
+routes unchanged. Working title: **AI 视频导演工作台**; compact navigation:
+**AI 视频导演**, with the full accessible name/tooltip.
 
-Desktop composition: project toolbar at top, asset browser on the left,
-unframed preview in the center, selection inspector on the right, timeline below.
-Toolbar owns project name/save state, undo/redo and export. The inspector changes
-with selection, not by adding duplicate generation controls elsewhere.
+Target desktop composition: project toolbar at top, source/reference assets
+on the left, unframed source/candidate preview in the center, editing intent
+and target-description review on the right. Presets/free instruction lead the
+AI journey. Auxiliary interval/timeline controls sit below and may collapse;
+users need not assemble a multi-track project before describing an edit.
+Toolbar owns project name/save state and available actions. Do not expose
+planned analysis, undo/redo or export as functioning controls before delivery.
+The current WB-1 shell contains asset/project preparation only.
 
 Asset browser has two explicit actions: import external files and choose from
 GenBox library. Search/type filters operate on paginated metadata. Load thumbnails
@@ -33,6 +39,9 @@ Panels use separators rather than decorative nested cards.
 | Add media | Explicit add or drag to timeline; still-image duration is visible/editable |
 | Trim/split/reorder | Preview affected interval; one reversible editing command |
 | Select AI edit | Require a video clip/interval, then show compatible models and presets |
+| Analyze selected source | Separate analysis model/input/cost/retention confirmation; no background upload |
+| Review target description | Show original instruction, inferred target and uncertainty; user edits/approves before edit preflight |
+| Decline analysis | Accept user-authored target description without claiming scene understanding |
 | Switch model | Preserve draft intent, invalidate preflight, revalidate roles/settings |
 | Submit | Show cloud/charge disclosure; disable duplicate submit while intent is pending |
 | Candidate ready | Side-by-side or toggle comparison, linked seeking, accept/discard |
@@ -102,6 +111,11 @@ controls and desktop/mobile parity beyond the stated path remain implementation
 work and must not expand the first-release scope silently.
 
 WB-1 starts with the local path only: empty project -> external/library asset
-selection -> validation -> timeline placement -> atomic save -> refresh/restart
+selection -> validation -> project asset references -> atomic save -> refresh/restart
 restore. Online provider selection, presets and candidate acceptance remain
 disabled or explanatory until WB-3 qualifies a provider profile.
+
+The AI-first refinement does not waive the frozen responsive/accessibility
+targets or introduce a new UI framework. Each phase must attach the
+[Omni alignment checklist](VIDEO-WORKBENCH-OMNI-ALIGNMENT.md#9-每阶段强制对齐检查),
+separating target interactions from implemented and live-qualified behavior.

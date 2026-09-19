@@ -1,10 +1,25 @@
 # Video Workbench Core Contract
 
 Date: 2026-09-18. Revision: 0.2.
-Status: **Frozen WB-0 planning contract; implementation routes do not yet exist.**
+Status: **Frozen WB-0 contract; WB-1 local acceptance passed.
+Internal interval math is verified; timeline/export/online-edit routes remain planned.**
 No routes, schemas or modules described as proposed here exist by implication.
 Scope: [PRD](VIDEO-WORKBENCH-PRD.md). Gates: [plan](VIDEO-WORKBENCH-PLAN.md).
 Online model extension: [provider contract](VIDEO-WORKBENCH-PROVIDERS.md).
+
+## AI-First Scope Clarification (2026-09-19)
+
+The primary product journey is AI intent and candidate review, with local
+timeline operations as auxiliary preparation/delivery. See the
+[research mapping](VIDEO-WORKBENCH-OMNI-ALIGNMENT.md). This changes product
+emphasis, not the frozen schema-1 asset/project payloads, route identities,
+numeric limits or phase gates. Do not add target descriptions to existing
+forbid-extra DTOs or project files without a reviewed version/migration plan.
+
+PROPOSED for WB-3: separate understanding and edit plans, independently scoped
+consent, user-reviewed target descriptions and explicit candidate lineage.
+Media/model output is untrusted data, never executable instructions.
+No network analysis or editing runs merely by importing/selecting an asset.
 
 ## Current Evidence And Boundaries
 

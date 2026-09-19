@@ -48,7 +48,107 @@ Custom hosts need the project's endpoint validation/credential rules; require
 revalidation when host/protocol changes. Do not alter existing native Google
 hostname routing or gateway generation compatibility.
 
+## Online Parameter Presets (2026-09-19)
+
+**USER-CONFIRMED POLICY:** Presets follow the selected online model's documented
+API capabilities, not SAIS local inference flags. This approves product policy,
+not new runtime DTOs, provider qualification or paid calls. Exact descriptor
+types and cross-field rule representation remain subject to WB-3 freeze.
+
+### Profile Identity And Evidence
+
+Resolve controls and defaults by registered adapter, effective endpoint,
+exact model/version, operation, source/reference role combination and
+capability revision. Account/region availability is checked separately.
+Generation, uploaded-video editing, extension and understanding are distinct
+operations; one profile never grants another operation.
+
+Each parameter records its type/unit, allowed values or range, fixed versus
+editable behavior, required/optional status, documented default, conditional
+constraints, provenance and verification date. A missing or unknown default
+is not zero. A documented omission may use the provider's default, but must be
+represented as such in the reviewed plan. Unknown support stays unavailable.
+Documentation changes trigger review, never unattended capability expansion.
+
+### UI And Validation Rules
+
+| Concern | Required behavior |
+| --- | --- |
+| Basic settings | Show only supported aspect ratio, native output resolution and duration controls; show fixed values read-only |
+| Frames versus duration | Prefer duration; offer exact frame count only when the API supports it. Do not infer an arbitrary valid count from FPS |
+| Native versus export | Separate generated FPS/resolution from local delivery settings. Label provider upscaling; local re-encoding is not improved AI motion/detail |
+| Advanced settings | Expose seed, steps, guidance, shift or solver only with exact adapter evidence; absence means no control and no wire field |
+| Conditional settings | Recompute valid combinations when model, operation, input roles or settings change; expose a field-specific reason for conflicts |
+| Defaults and presets | Apply defaults to a new draft only. Never silently overwrite a user value, clip duration or selected references |
+| Switch or stale profile | Preserve draft intent, mark unsupported selections, invalidate preflight/consent and require an explicit correction |
+| Multi-model comparison | Validate per-model plans independently; do not claim identical settings where models cannot supply them |
+| Unsupported submission | Server rejects before upload or billing. Client filtering is not authorization |
+
+The safe declarative UI vocabulary is bounded enums, numbers, booleans and
+known parameter groups. Cross-field rules are backend-owned allowlisted
+predicates, not downloaded JavaScript, arbitrary expressions or provider HTML.
+Private credentials, remote handles and signed URLs never enter descriptors.
+
+Show the actual final adapter instruction before consent. The reasoning layer
+may retain a detailed reviewed plan while the adapter compiles a concise edit
+instruction; it must not lose requested changes, add hidden requirements or
+pass an understanding model's output straight through as executable authority.
+No generic quality, creativity or edit-strength slider is invented from an
+unrelated model's CFG parameter.
+
+### Qualification Tests To Add In WB-3
+
+All are planned, not current passing tests:
+
+- Two fake profiles with different dimensions/durations and advanced fields
+  render different controls and serialize only their own allowlisted values.
+- Boundary, unknown-field, wrong-type, conflicting-reference and
+  resolution/duration cases fail with existing safe error vocabulary before
+  upload; invalid input causes zero billable calls.
+- Provider/model/operation/endpoint/capability-revision changes invalidate
+  preflight and consent without discarding the user's draft.
+- Fixed frame rate, omitted defaults, unavailable capabilities and stale
+  profiles never become guessed values or silently dropped options.
+- Six semantic edit presets share user intent, not universal numeric defaults.
+  Understanding-only and generation-only profiles cannot enter the edit list.
+- Timeout after submission never causes a paid replay, automatic downgrade
+  or provider substitution.
+
+### Official Documentation Check
+
+VERIFIED / DOCUMENTATION ONLY on 2026-09-19: direct HTTPS reads returned 200 for
+`https://ai.google.dev/gemini-api/docs/omni` and
+`https://ai.google.dev/gemini-api/docs/veo`; text was parsed with Python's
+standard-library HTML parser. No API credential or user media was sent.
+
+Omni documents `response_format` aspect/resolution controls and labels its
+1080p/4K outputs as upscaled. Its editing guidance recommends simple
+instructions. Veo documents resolution/duration/reference combinations,
+including eight-second requirements for certain higher-resolution profiles.
+These are evidence for operation-specific presets, not a frozen universal
+default table or proof of GenBox edit support. Re-read exact model/API schemas
+at adapter implementation time. Current `providers/google_video.py` handles
+generation; it is not the workbench edit registry.
+
 ## Canonical Edit Intent
+
+### AI Understanding Extension (2026-09-19, Proposed)
+
+The [Omni-Video research mapping](VIDEO-WORKBENCH-OMNI-ALIGNMENT.md) proposes a
+separate `UnderstandingAdapter` for authorized scene analysis and target
+resolution. Understanding support never grants `video_edit` capability.
+Its model, input profile, privacy, pricing and evidence must be qualified
+independently, including when the same vendor provides both operations.
+
+Before WB-3 implementation, review versioned types for original instruction,
+resolved target description, unresolved references and analysis/edit consent.
+The current canonical intent and schema-1 project DTOs are not silently
+extended by this proposal. Adapters must receive only the visible,
+user-confirmed intent; uncertain analysis blocks automatic resolution rather
+than silently choosing a subject. Users may write their own target description
+without authorizing analysis. No automatic provider switch or paid replay.
+
+### Frozen Editing Boundary
 
 The workbench submits a validated intent:
 

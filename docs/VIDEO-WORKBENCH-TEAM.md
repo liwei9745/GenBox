@@ -1,7 +1,7 @@
 # Video Workbench Agent Collaboration Protocol
 
 Date: 2026-09-19 (UTC). Revision: 0.8.
-Status: **W1-5 integrated review active after verified W1-4 UI.**
+Status: **WB-1 local gate passed; WB-2 internal interval slice reviewed.**
 
 The prior media/candidate checkpoints were coordinator-only. Following user
 approval to continue the recommended next stage, W1-3 uses a project-storage
@@ -9,6 +9,13 @@ Agent plus coordinator, with independent scoped review after integration.
 Shared wiring stays coordinator-owned. Full W1-5 review is not implied.
 
 ## Current Collaboration Decision
+
+Current: coordinator owns the W2-0 internal interval module, tests and shared
+documents; the existing independent reviewer verified the bounded slice and
+repeated 205 interval/project/API tests. No new worker tree. Further project/UI
+wiring requires a reviewed packet; the internal slice grants no schema change.
+
+Historical W1-5 arrangement:
 
 W1-5: reuse the independent reviewer for read-only integrated checks; coordinator
 owns fixes, performance measurements, regressions and evidence. No new agent
@@ -51,6 +58,23 @@ Evidence and limits are in `VIDEO-WORKBENCH-W1-3-PROJECTS.md`. This does not
 replace full W1-5 integrated acceptance.
 
 ## Operating Model
+
+### Phase Alignment Packet (2026-09-19)
+
+At phase entry and exit the coordinator attaches an
+[Omni-Video alignment record](VIDEO-WORKBENCH-OMNI-ALIGNMENT.md) containing:
+source SHA/PDF hash, relevant VW/VA IDs, paper evidence, proposed behavior,
+implemented paths, test commands/results, live qualification and remaining
+gaps. The reviewer checks these against code, not a role's self-report.
+
+WB-2 stays an auxiliary media preparation/delivery layer. WB-3 packets must
+separate understanding/intent from editing/transport, define shared versioned
+contracts first, and cover consent and quality evidence for both. No agent
+may infer a capability from the word Omni or turn a paper benchmark into an
+acceptance result. This packet rule does not authorize new agent dispatch,
+advance a phase, alter frozen DTOs or waive paid-call confirmation.
+
+### Coordination Boundary
 
 One coordinator owns the primary objective. GSD supplies the phase/plan/verify
 structure; selectively adapted Agency role descriptions supply expertise.

@@ -103,6 +103,11 @@ def test_loopback_dev_workbench_opens_without_key(tmp_path):
 def test_workbench_route_and_memory_only_login(wb):
     page, _, _, errors = wb
     assert page.url.endswith("#/workbench")
+    expect(page.locator("#pageWorkbench h1")).to_have_text("AI 视频导演工作台")
+    expect(page.locator("#navWorkbench .nav-label")).to_have_text("AI 视频导演")
+    expect(page.locator("#navWorkbench")).to_have_attribute("aria-label", "AI 视频导演工作台")
+    expect(page.locator('.dock-item[data-page="workbench"]')).to_have_attribute(
+        "title", "AI 视频导演工作台")
     assert page.evaluate("window._adminKey") == KEY
     assert KEY not in page.evaluate("JSON.stringify(localStorage)")
     assert KEY not in page.evaluate("JSON.stringify(sessionStorage)")

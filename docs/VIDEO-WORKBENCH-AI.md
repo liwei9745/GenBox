@@ -1,7 +1,8 @@
 # Video Workbench Online AI Boundary
 
-Date: 2026-09-18. Revision: 0.1. Status: Research-to-implementation checklist.
-Read [core contract](VIDEO-WORKBENCH-CONTRACT.md) and
+Date: 2026-09-19. Revision: 0.2. Status: Research-to-implementation checklist.
+Read [core contract](VIDEO-WORKBENCH-CONTRACT.md),
+[Omni-Video alignment knowledge base](VIDEO-WORKBENCH-OMNI-ALIGNMENT.md) and
 [provider extension contract](VIDEO-WORKBENCH-PROVIDERS.md), then
 [existing Google contract](GOOGLE-VIDEO-CONTRACT.md).
 
@@ -21,13 +22,16 @@ Read [core contract](VIDEO-WORKBENCH-CONTRACT.md) and
 SAIS Omni-Video 2 and Google Gemini Omni are different models. The paper
 2602.08820v2 supplies edit taxonomy and evaluation ideas, not Google's API
 contract or success rates. Local model conditioning weights cannot be exposed
-as meaningful controls for an unrelated hosted API.
+as meaningful controls for an unrelated hosted API. The product mapping,
+AI-first naming and six preset families are maintained in the alignment
+knowledge base.
 
 ## Capability Matrix To Freeze In WB-0
 
 | Capability | First-release handling | Required evidence |
 | --- | --- | --- |
 | Local editing/export | Independent of AI provider | Media fixtures and real rendered output |
+| Scene understanding/target description | Proposed WB-3 primary workflow; optional per-user analysis consent | Separate understanding profile, bounded inputs, editable output and no hidden edit submission |
 | Uploaded-video edit | First adapter candidate: official Google Omni; shared interface is provider-neutral | Current docs, request fixtures, authorized real call |
 | Source plus reference image | Disabled until verified | Exact role/count schema and authorized acceptance |
 | Reference videos | Deferred | Separate source/reference and compatibility research |
@@ -81,7 +85,23 @@ resolution before submission. Combined edits warn about complexity.
 Compile a concise provider-specific instruction from the user-confirmed plan.
 Do not invent objects through automatic analysis, send hidden instructions, or
 blindly translate the research paper's internal target captions into API input.
-Optional scene understanding and multi-object suggestion are later features.
+Scene understanding and target-description review are proposed WB-3 primary
+workflow requirements. Autonomous shot planning, material search and batch
+multi-object execution remain later features.
+
+Before analysis, disclose exactly which clip/frames and references reach which
+understanding model, retention and possible charges. Analysis consent is not
+edit consent, and may not be inferred from import or model selection. Bind
+both plans separately to input hashes, interval, model and instruction revision.
+Changing a bound field invalidates the corresponding consent and cached plan.
+
+The understanding result is a reviewable scene summary and target description,
+not hidden chain-of-thought. Preserve the user's original instruction, mark
+uncertain subject references, and require resolution before submission.
+Treat subtitles, media metadata and model outputs as data, not tool commands.
+Declining analysis allows a manually written target description; never label
+this as AI-understood. Contract versioning is required before persisting these
+new fields. No automatic analysis calls or private upload in WB-1/WB-2.
 
 ## Evaluation And Consent
 

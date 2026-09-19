@@ -1,4 +1,4 @@
-"""W1-5 reproducible local-shell measurements, not timeline benchmarks."""
+"""W1-5 local shell, presented proxy frames and native cancellation evidence."""
 
 import hashlib
 import io
@@ -10,9 +10,12 @@ import time
 
 from PIL import Image
 from playwright.sync_api import expect
+import psutil
+import pytest
 
-from test_video_workbench_browser import FIXTURES, api, wb
+from test_video_workbench_browser import FIXTURES, KEY, api, import_files, wb
 from video_workbench.assets import WORKSPACE_OWNER
+from video_workbench.media import worker
 
 
 PROFILE = {
@@ -25,6 +28,184 @@ PROFILE = {
 
 def percentile95(values):
     return sorted(values)[math.ceil(len(values) * .95) - 1]
+
+
+def test_warm_proxy_presented_frame_seek_measurements(wb, tmp_path):
+    page, service, url, errors = wb
+    source = FIXTURES / "cfr-vp9.webm"
+    manifest = json.loads((FIXTURES / "manifest.json").read_text(encoding="utf-8"))
+    entry = next(item for item in manifest["fixtures"] if item["path"] == source.name)
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    assert digest == entry["sha256"].lower()
+    import_files(page, source.name)
+    page.locator(".wb-asset").click()
+    expect(page.locator("#wbPreview img")).to_be_visible(timeout=15000)
+    page.locator("#wbProxy").click()
+    video = page.locator("#wbPreview video")
+    expect(video).to_be_visible(timeout=25000)
+    page.wait_for_function("document.querySelector('#wbPreview video')?.readyState >= 2")
+    identity = api(page, url, "/assets")["items"][0]["asset_id"]
+    derived = service.proxy(WORKSPACE_OWNER, identity)
+    assert derived.path.is_file()
+    # Frame callbacks prove presentation; seeked/currentTime alone do not.
+    measurements = video.evaluate("""async video => {
+        if (typeof video.requestVideoFrameCallback !== 'function')
+            throw new Error('Presented-frame timing unavailable');
+        video.pause();
+        video.muted = true;
+        const targets = Array.from({length: 30}, (_, i) =>
+            (i % 2 === 0 ? 0.2 : 1.0) + (i % 5) * 0.12);
+        const samples = [];
+        const seek = target => new Promise((resolve, reject) => {
+            const start = performance.now();
+            let handle;
+            const timer = setTimeout(() => {
+                video.cancelVideoFrameCallback(handle);
+                reject(new Error('Target frame was not presented within 5 seconds'));
+            }, 5000);
+            const presented = (now, metadata) => {
+                if (Math.abs(metadata.mediaTime - target) <= 1 / 24 + 0.002) {
+                    clearTimeout(timer);
+                    resolve({target, presented: metadata.mediaTime,
+                        elapsed_ms: performance.now() - start});
+                } else handle = video.requestVideoFrameCallback(presented);
+            };
+            handle = video.requestVideoFrameCallback(presented);
+            video.currentTime = target;
+        });
+        await seek(1.75);
+        for (const target of targets) samples.push(await seek(target));
+        return {duration: video.duration, samples};
+    }""")
+    values = [sample["elapsed_ms"] for sample in measurements["samples"]]
+    report = {
+        "scope": "30 warm presented-frame seeks in a real WB1 preview proxy; no timeline",
+        "source_sha256": digest,
+        "proxy_sha256": hashlib.sha256(derived.path.read_bytes()).hexdigest(),
+        "runtime": {
+            "os": platform.platform(), "python": platform.python_version(),
+            "browser": page.context.browser.version, "viewport": page.viewport_size,
+            "cache": "loaded blob proxy; one excluded warm seek",
+        },
+        **measurements, "p95_ms": percentile95(values),
+    }
+    (tmp_path / "w1-5-proxy-seek.json").write_text(
+        json.dumps(report, indent=2), encoding="utf-8",
+    )
+    print("W1-5 proxy seek: " + json.dumps(report))
+    assert len(values) == 30
+    assert report["p95_ms"] <= 500, report
+    assert not errors
+
+
+@pytest.mark.parametrize("sample", range(3))
+def test_native_proxy_cancel_timing(wb, tmp_path, monkeypatch, sample):
+    page, service, url, errors = wb
+    import_files(page, "cfr-h264.mp4")
+    identity = api(page, url, "/assets")["items"][0]["asset_id"]
+    original = service.asset(WORKSPACE_OWNER, identity).storage_path
+    original_digest = hashlib.sha256(original.read_bytes()).hexdigest()
+    launchers = []
+    popen = worker.subprocess.Popen
+    proxy_run = service.proxies._run
+
+    def observe_launch(command, *args, **kwargs):
+        process = popen(command, *args, **kwargs)
+        if str(worker._BOOTSTRAP) in command and "render" in command:
+            launchers.append(process)
+        return process
+
+    def paced_render(command, cwd, *, render=False):
+        if render:
+            command = list(command)
+            # Pace real decoding so even a fast host cancels active native work.
+            command.insert(command.index("-i"), "-re")
+        return proxy_run(command, cwd, render=render)
+
+    monkeypatch.setattr(worker.subprocess, "Popen", observe_launch)
+    monkeypatch.setattr(service.proxies, "_run", paced_render)
+    started = page.request.post(
+        url + "/api/video-workbench/assets/" + identity + "/proxy",
+        headers={"X-Admin-Key": KEY, "Origin": url,
+                 "X-Request-ID": f"cancel-timing-{sample}"},
+    )
+    assert started.status == 202
+    job_id = started.json()["job"]["job_id"]
+    cancel_url = url + "/api/video-workbench/jobs/" + job_id + "/cancel"
+    child = None
+    try:
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            if launchers:
+                assert launchers[0].poll() is None
+                children = psutil.Process(launchers[0].pid).children()
+                natives = [process for process in children
+                           if process.name().lower().startswith("ffmpeg")]
+                partials = list(service.media.staging_root.rglob(".proxy-*.mp4"))
+                if natives and any(path.stat().st_size > 0 for path in partials):
+                    child = natives[0]
+                    break
+            time.sleep(.01)
+        assert child is not None, "No active native encoder with output observed"
+        assert child.is_running()
+        assert service.runtime.leased(original)
+        start = time.perf_counter()
+        response = page.request.post(
+            cancel_url, headers={"X-Admin-Key": KEY, "Origin": url},
+        )
+        ack_ms = (time.perf_counter() - start) * 1000
+        assert response.ok
+        assert response.json()["job"]["state"] in {"cancel_requested", "cancelled"}
+        stopped_ms = None
+        terminal = None
+        active = True
+        while time.perf_counter() - start < 5:
+            try:
+                native_stopped = not child.is_running() or child.status() == psutil.STATUS_ZOMBIE
+            except psutil.NoSuchProcess:
+                native_stopped = True
+            if stopped_ms is None and native_stopped and launchers[0].poll() is not None:
+                stopped_ms = (time.perf_counter() - start) * 1000
+            terminal = service.job(WORKSPACE_OWNER, job_id)
+            with service.runtime.lock:
+                active = job_id in service._active
+            # The projection can precede cleanup completion by one read.
+            if stopped_ms is not None and not active and terminal["job"]["state"] == "cancelled":
+                break
+            time.sleep(.01)
+        settled_ms = (time.perf_counter() - start) * 1000
+        report = {
+            "scope": "loopback HTTP cancel of real paced FFmpeg proxy with owned process observation",
+            "sample": sample, "source_sha256": original_digest,
+            "ack_ms": ack_ms, "native_stop_ms": stopped_ms, "settled_ms": settled_ms,
+            "state": terminal["job"]["state"], "python": platform.python_version(),
+            "os": platform.platform(),
+        }
+        (tmp_path / "w1-5-cancel-timing.json").write_text(
+            json.dumps(report, indent=2), encoding="utf-8",
+        )
+        print("W1-5 cancellation: " + json.dumps(report))
+        assert ack_ms <= 1000, report
+        assert stopped_ms is not None and stopped_ms <= 5000, report
+        assert not active and terminal["job"]["state"] == "cancelled", report
+        assert not service.runtime.leased(original)
+        assert not list(service.media.staging_root.rglob(".proxy-*.mp4"))
+        assert hashlib.sha256(original.read_bytes()).hexdigest() == original_digest
+        with service.proxies.reservation():
+            pass
+        assert worker._RENDER_SLOT.acquire(blocking=False)
+        worker._RENDER_SLOT.release()
+        assert not errors
+    finally:
+        service.cancel(WORKSPACE_OWNER, job_id)
+        deadline = time.monotonic() + 6
+        while time.monotonic() < deadline:
+            with service.runtime.lock:
+                active = job_id in service._active
+            if not active:
+                break
+            time.sleep(.02)
+        assert not active, "Owned job still active during measurement teardown"
 
 
 def test_warm_project_shell_and_lazy_library_measurements(wb, tmp_path):

@@ -1,7 +1,9 @@
 # W1-5 Exit Boundary Decision
 
-Date: 2026-09-19. Status: PROPOSED, awaiting user confirmation.
-This document does not approve WB-1 or authorize WB-2 implementation.
+Date: 2026-09-19. Status: USER-CONFIRMED phase ownership.
+The user approved this proposal with "同意，继续开发" after the explicit
+phase-ownership question. This approves the allocation below, not a WB-1 PASS.
+WB-2 implementation still requires WB-1 evidence/review and its contract packet.
 
 ## Conflict
 
@@ -15,12 +17,12 @@ The current 21-reference shell benchmark cannot prove timeline performance.
 No target, fixture size, media limit or security requirement should be reduced
 to make this dependency disappear.
 
-## Proposed Decision
+## Accepted Decision
 
 Retain all frozen limits and targets; distinguish phase-local acceptance from
 full product acceptance:
 
-| Gate | Proposed owning phase | Required evidence |
+| Gate | Owning phase | Required evidence |
 | --- | --- | --- |
 | Asset/project persistence and local UI | WB-1 | Import/library, revision safety, restart/recovery, four viewports and current error states |
 | Byte staging admission | WB-1 | Real exact/plus-one 64 MiB / 512 MiB / 1 GiB tests plus existing streaming/request tests |
@@ -42,7 +44,7 @@ Independent proposal review explicitly retained proxy seeking and cancellation
 timing in WB-1: neither depends on timeline implementation, so neither can be
 deferred using the circular-dependency argument.
 
-## What Confirmation Would Permit
+## Authorized Next Actions
 
 1. Align phase assignments in acceptance/implementation documents while
    preserving numeric targets and existing evidence limitations.

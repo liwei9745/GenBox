@@ -1,7 +1,7 @@
 # Video Workbench WB-1 Implementation Plan
 
 Date: 2026-09-19 (UTC). Revision: 0.9.
-Status: **W1-4 locally verified; W1-5 integrated review and measurement active; full WB-1 acceptance outstanding.**
+Status: **WB-1 user-confirmed local scope PASS; W1-5 review, timings and full regression complete. Later-phase cases remain open.**
 
 This plan turns the frozen WB-0 contracts into an executable implementation
 strategy for the first vertical slice. It is subordinate to
@@ -41,10 +41,15 @@ Primary acceptance cases:
 | VA-02 | External image/video/audio import, bounded bytes, duplicate/interrupted upload safety and unchanged originals |
 | VA-03 | Exact-ID library registration, paginated search and lazy thumbnail loading |
 | VA-04 | Codec, rotation, VFR, silent, corrupt, oversize, playlist, probe-timeout and disk-full fixtures |
-| VA-12 | Local cancellation, confined cleanup, input leases and no destructive source deletion |
+| VA-12 | Local cancellation including <=1 s acknowledgement / <=5 s owned stop or bounded cleanup-pending, confined cleanup, input leases and no destructive source deletion |
 | VA-13 | Auth/CSRF, ownership, path/reparse escape, hostile media and secret-redaction checks |
 | VA-15 | Keyboard path, focus restoration, responsive shell and truthful save/progress state |
-| VA-20 | Reproducible warm-open and media-browser measurements on fixed synthetic fixtures |
+| VA-20 | Reproducible warm-open/media-browser measurements and 30 warm proxy seeks with p95 <=500 ms on fixed synthetic fixtures |
+
+The user confirmed the [phase-local gate allocation](VIDEO-WORKBENCH-W1-5-GATE-DECISION.md)
+on 2026-09-19. Timeline/export performance belongs to WB-2; packaging,
+maximum-size decoding and specified broader hardening belong to WB-4.
+Those cases remain NOT RUN, not waived or implicitly passed.
 
 WB-1 does not pass any online-editing case. `VA-08` through `VA-11`,
 `VA-17` through `VA-19`, and provider-specific UI remain WB-3 work.

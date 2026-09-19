@@ -1,7 +1,8 @@
 # Video Workbench Acceptance Matrix
 
-Date: 2026-09-19 (UTC). Revision: 0.8 (evidence update; case criteria unchanged).
-Status: **WB-0 PASS; W1-4 local UI verified; W1-5 integrated verification in progress. Full WB-1-WB-4 cases remain unaccepted.**
+Date: 2026-09-19. Revision: 0.9 (proposed AI-first subcases; frozen gates unchanged).
+Status: **WB-0 and confirmed WB-1 local scope PASS; WB-2 internal interval slice
+verified. Full multi-phase cases and live/platform acceptance remain open.**
 No historical generation test result counts as workbench acceptance.
 
 ## W1-5 Local Evidence Update
@@ -26,6 +27,13 @@ and packaged requirements remain unchanged.
 
 Whole-phase completion still requires the final evidence/remaining-gap decision
 and stable integrated checkpoint. No contract target is silently reduced.
+
+Superseding final update: the user confirmed phase-local ownership; the W1-5
+packet records 30 presented proxy seeks (p95 18.80 ms), three real native
+cancellations, stable independent review and **2273 passed** in the full run.
+WB-1 local scope is accepted. W2 internal intervals plus existing project/API
+tests pass **205 tests** independently repeated; this does not pass whole
+VA-05, timeline/export or online-edit cases.
 
 ## WB-1 Backend Local Evidence
 
@@ -94,6 +102,27 @@ passed.
 
 ## Media Fixture Set
 
+### Proposed AI-First Subcases (2026-09-19)
+
+The following WB-3/4 refinements map to existing case IDs, do not mark them
+passed, and require contract/type review before implementation. All are
+**NOT RUN**. Frozen WB-1 gates and performance targets remain unchanged.
+
+| Parent case | Added evidence requirement |
+| --- | --- |
+| VA-08/19 | Understanding and editing are separately qualified and authorized; input/model/instruction changes invalidate the corresponding plan; selecting an asset sends nothing to a provider |
+| VA-09 | Original instruction, target description and modify/preserve fields remain visible/editable; ambiguity blocks submission; declining analysis permits manual target input without a false AI-analysis claim |
+| VA-11/12 | Cancelled/stale analysis never triggers editing; unknown paid outcomes never auto-retry or auto-switch providers |
+| VA-13 | Subtitles, filenames and understanding output cannot execute commands, fetch arbitrary URLs or silently expand uploaded media |
+| VA-17 | Authorized simple/difficult cases for each preset family record requested changes, collateral changes, temporal/motion continuity and audio; untested profiles remain experimental |
+| VA-18 | Understanding-only fake profile cannot register as an edit provider; shared state contains no vendor wire fields |
+
+The [knowledge base](VIDEO-WORKBENCH-OMNI-ALIGNMENT.md) owns source attribution
+and test-design rationale. Research benchmark scores are never product success
+rates. Fake tests and local decodability cannot substitute for visual acceptance.
+
+### Existing Local Fixture Requirements
+
 Use generated synthetic fixtures or redistributable fixtures with provenance:
 short CFR video with audio, VFR video, portrait/rotation metadata, silent clip,
 PNG/JPEG/WebP stills, supported WAV/MP3 audio, mixed sample rates, corrupt
@@ -104,7 +133,7 @@ Record source checksums, duration/time-base metadata and expected rendering
 outcomes. Never include user footage, private prompts or real credentials.
 AI-quality examples need authorized reference footage separate from fixtures.
 
-## Frozen Measurement Targets (Not Yet Measured)
+## Frozen Measurement Targets And Phase Ownership
 
 The frozen test envelope is a two-minute project with
 20 picture clips, one audio track and 1080p source media; proxy preview up to
@@ -119,8 +148,14 @@ The frozen test envelope is a two-minute project with
 - Cancellation: acknowledge within 1 second; owned local worker stops within
   5 seconds or reports bounded cleanup-pending state.
 
-WB-1/WB-4 must measure these targets and may revise them only through a
-contract change. Record render time and memory, but do not promise real-time
+The user confirmed [phase ownership](VIDEO-WORKBENCH-W1-5-GATE-DECISION.md)
+on 2026-09-19: WB-1 owns existing shell/proxy/cancellation measurements;
+WB-2 owns the two-minute timeline, controls, export and A/V envelope;
+WB-4 owns packaged-platform revalidation and the specified hardening cases.
+The 30-seek and cancellation local measurements now have evidence in the
+[W1-5 packet](VIDEO-WORKBENCH-W1-5-INTEGRATION.md); later cases remain NOT RUN.
+Targets may be revised only through a contract change.
+Record render time and memory, but do not promise real-time
 encoding across all machines. Cloud latency is measured separately and is not
 included in local-interaction promises.
 

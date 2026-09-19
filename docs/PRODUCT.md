@@ -1,16 +1,25 @@
 # GenBox Extension Center Product Definition
 
-## Additional Product Initiative: Video Editing Workbench
+## Additional Product Initiative: GenBox AI 视频导演工作台
 
 USER-CONFIRMED direction on 2026-09-18: add an independent, online-AI-assisted
 video editing workbench with external image/video/audio import, GenBox media
 library selection, non-destructive basic editing, candidate comparison and
 export. Support future editing models through a provider-neutral extension
 contract; Google is the first adapter candidate, not the workbench's identity.
+On 2026-09-19 the product boundary was refined: online AI reasoning, editable
+target descriptions, capability preflight and candidate comparison are the
+primary workflow. Manual timeline operations are auxiliary preparation and
+delivery tools. See the
+[Omni-Video alignment knowledge base](VIDEO-WORKBENCH-OMNI-ALIGNMENT.md).
 
 The [Video Workbench PRD](VIDEO-WORKBENCH-PRD.md) owns requirements VW-01
-through VW-13 and first-release/deferred scope. Its implementation is planned,
-not delivered. Existing extension-center goals and acceptance remain unchanged.
+through VW-13 and first-release/deferred scope. WB-1 asset, project and UI
+foundations passed WB-1 local acceptance. WB-2 internal interval math is verified;
+source-range project/UI integration is pending.
+AI understanding/editing, candidate comparison and auxiliary timeline/export
+remain planned, not delivered. Existing extension-center goals and acceptance
+remain unchanged.
 
 ## Background
 

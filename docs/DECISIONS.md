@@ -835,3 +835,40 @@ The workbench has WB-0 through WB-4 phases and the contracts linked from
 remain WB-0 decisions. A second fake adapter tests interface separation but
 does not count as a second supported live model. No implementation, live edit
 acceptance or tool migration is implied by this decision.
+
+### 2026-09-19 Addendum: AI-First Product Direction
+
+USER-CONFIRMED: AI intelligence is the primary workflow; manual editing is
+auxiliary. Adopt **GenBox AI 视频导演工作台** as the implementation working name
+(the exact wording is an implementation choice, not a user-approved quotation).
+Keep route/storage/API identities unchanged.
+
+The [Omni-Video knowledge base](VIDEO-WORKBENCH-OMNI-ALIGNMENT.md) records the
+fixed paper/source mapping. Use the prompt-reasoner and six edit families as
+design references, not a claim of hosted API compatibility. Proposed WB-3
+understanding and edit adapters need separate capability evidence and consent.
+Target descriptions must be reviewable; generated media remains a candidate
+until explicitly accepted. AI-first positioning does not bypass W1-5 acceptance
+or silently amend frozen schema-1. New DTOs require a reviewed version plan.
+
+### 2026-09-19 Addendum: Online-Model Parameter Policy
+
+USER-CONFIRMED: parameter presets follow the selected online model's exposed
+API, scoped to operation and input roles. Unsupported sampling controls are
+not universal UI fields. Native generation and local export settings remain
+distinct. Reject invalid combinations before upload/billing; never silently
+drop a setting or change a model. The detailed policy is in
+[the provider contract](VIDEO-WORKBENCH-PROVIDERS.md).
+This decision does not authorize a schema migration, phase-gate reassignment,
+live qualification, paid call or change to existing generation transports.
+
+### 2026-09-19 Addendum: Phase-Local Acceptance Ownership
+
+USER-CONFIRMED after the explicit gate question: adopt
+[W1-5 gate ownership](VIDEO-WORKBENCH-W1-5-GATE-DECISION.md).
+WB-1 keeps local asset/project/browser, warm proxy seeking and cancellation
+evidence. Timeline/export envelope belongs to WB-2; packaging and named
+cross-platform/hardening checks belong to WB-4. No numeric target is reduced
+and no known critical security/data-loss defect may be deferred. A deferred
+case stays NOT RUN and blocks its owning phase; phase allocation alone is not
+evidence of passing. WB-2 still requires its reviewed contract packet.

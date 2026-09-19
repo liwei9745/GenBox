@@ -56,6 +56,13 @@ not establish real Provider, cutout quality, or cross-environment E2E.
 
 ## Rolling And Historical Documents
 
+The repository's AI video research knowledge base is
+[Omni-Video 2 alignment](VIDEO-WORKBENCH-OMNI-ALIGNMENT.md). It owns fixed
+source/PDF provenance, page-level findings, AI-first feature mapping,
+limitations and phase alignment checks. Update it when evidence or mapping
+changes; do not store full papers, private media or raw prompts there.
+Implementation status remains owned by `STATUS.md`, not by the research note.
+
 | Document | Owns | Maintenance rule |
 |---|---|---|
 | [`docs/STATUS.md`](STATUS.md) | Dated current evidence, blockers, boundaries, and resume point | Compare claims with code/tests; label external facts `VERIFIED`, `UNVERIFIED`, or `USER-CONFIRMED` |

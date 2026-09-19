@@ -1,6 +1,126 @@
 # Current Project Status
 
-## Active Phase: WB-1 W1-5 Integrated Verification (In Progress)
+## Active Phase: WB-2 Source-Segment Preparation
+
+- **WB-1 LOCAL PASS / 2026-09-19:** Confirmed gate ownership, scoped timing
+  evidence and independent stable-difference review are complete.
+  `python -m pytest -q -W error::pytest.PytestUnhandledThreadExceptionWarning`
+  -> **2273 passed in 513.53s**, no skips, before adding the W2 internal module.
+  This accepts WB-1 local scope only; WB-2/WB-4 deferred cases remain NOT RUN.
+- **IMPLEMENTED / W2 FIRST SLICE:** Immutable integer-microsecond video
+  intervals, derived duration, non-destructive trim and exact split in
+  `video_workbench/timeline/intervals.py`. Selected duration <=120 seconds;
+  long source videos and late source intervals remain valid.
+- **VERIFIED / W2:** `python -m pytest tests/test_video_workbench_intervals.py
+  tests/test_video_workbench_projects.py tests/test_video_workbench_project_api.py
+  -q -W error::pytest.PytestUnhandledThreadExceptionWarning`
+  -> **205 passed in 7.31s**; independent reviewer repeated **205 passed in
+  7.17s**, no actionable finding. No new full-suite run claimed after this
+  additive, currently unconnected module.
+- **BOUNDARY:** No changes to runtime project schema, stored data, routes,
+  media worker behavior or existing generation. No source-range UI/save,
+  export or online AI edit yet. No restart, private upload, paid call, push
+  or release. Prior research/name edits and four debug directories preserved.
+- **NEXT:** Follow `VIDEO-WORKBENCH-W2-0-SEGMENTS.md` Next Integration Packet:
+  review complete clip validation and schema compatibility, then wire source
+  bounds into revision-safe project save/reopen and bounded UI. New fields or
+  schema versions require explicit review; do not interpret this slice as
+  whole WB-2 completion or jump to cloud adapters.
+- **RESUME:** Worktree `GenBox-wb1-20260918`, branch
+  `codex/wb1-baseline-20260918`; start with `git status --short`, the W2 packet
+  and the three-suite command above. Earlier dated checkpoints below are
+  historical context where they conflict with this active phase.
+
+## 2026-09-19 W1-5 Timing And Confirmed Phase Ownership
+
+- **USER-CONFIRMED:** "同意，继续开发" approves the explicit gate-allocation
+  question: WB-1 local foundations, WB-2 timeline/export, WB-4 packaging and
+  specified hardening; all targets remain unchanged. This is not a schema
+  migration, paid-call permission or automatic WB-1 acceptance.
+- **IMPLEMENTED / TESTS:** `tests/test_video_workbench_acceptance.py` now
+  measures 30 real presented proxy frames and three real paced FFmpeg
+  cancellations over loopback HTTP, including owned-process observation,
+  terminal state, leases, cleanup, render slots and unchanged source hashes.
+- **VERIFIED:** Focused command in the W1-5 packet -> `5 passed in 38.50s`.
+  Proxy seek p95 18.80 ms (<=500); cancel acknowledgement max 51.67 ms
+  (<=1000), native/launcher stop max 55.60 ms (<=5000). Independent read-only
+  review found no actionable issue; no independent run claimed.
+- **LIMITS:** Warm 2-second 640x360 synthetic sources on Windows, loaded blob
+  playback and paced native rendering. No long-video, cold-cache, maximum-size
+  decode, packaged-platform or online-model qualification.
+- **CLOSED:** Final-source whole-repository regression passed; WB-1 local
+  acceptance and W2 internal slice are recorded in the active phase above.
+  Existing service and user drafts remain untouched.
+
+## 2026-09-19 Online Parameter Policy And Next Development Queue
+
+- **USER-CONFIRMED:** Presets follow the selected online model/API operation.
+  No universal SAIS sampling controls, guessed defaults or silent parameter
+  removal. Detailed policy is in `VIDEO-WORKBENCH-PROVIDERS.md`.
+- **VERIFIED / RESEARCH:** Direct official Omni/Veo documentation reads returned
+  HTTP 200; fixed SAIS source was rechecked read-only. Documentation is not live
+  adapter qualification. Current project schema rejects clips/candidates;
+  current shell measurement excludes seek/export.
+- **PLANNED:** `VIDEO-WORKBENCH-PLAN.md` revision 0.8 records the dependency
+  queue: W1-5 evidence -> reviewed source-segment schema -> auxiliary
+  preparation/export -> model parameter profiles -> prompt edit/candidate
+  acceptance. This turn changes planning documents only; no new code or runtime
+  tests, paid API calls, service restart, migration, push or release.
+- **VERIFIED / DOCUMENT CHECKS:** `git diff --check` passed; 21 relative file
+  links across the four research/plan documents resolved. No runtime test
+  result is added by these documentation checks.
+- **NEXT:** Timing evidence is now recorded above; final-source regression and
+  local acceptance remain. Phase-gate ownership was subsequently confirmed;
+  parameter policy alone never waives it.
+- **RESUME:** In `GenBox-wb1-20260918`, read the PLAN's Next Development Queue,
+  `tests/test_video_workbench_acceptance.py` and the W1-5 integration packet.
+  Preserve previous uncommitted research/name edits and all four debug folders.
+
+## 2026-09-19 AI 视频导演工作台命名与 Omni-Video 对齐
+
+- **USER-CONFIRMED DIRECTION:** The independent workbench is AI-first, not a
+  traditional manual editor. **IMPLEMENTATION CHOICE:** working name
+  **GenBox AI 视频导演工作台 (GenBox AI Video Director Studio)**; the exact name
+  is not a user-approved quotation.
+- **VERIFIED / KNOWLEDGE BASE:** `docs/VIDEO-WORKBENCH-OMNI-ALIGNMENT.md`
+  records the user-provided `2602.08820v2.pdf` hash, the readable
+  `SAIS-FUXI/Omni-Video` repository surface, the six edit families, prompt
+  reasoner pattern, high-motion evaluation concerns, product mapping and
+  licensing boundary.
+- **IMPLEMENTED / LOCAL:** The independent workbench navigation and shell title
+  now use the AI video director name. This is a naming/positioning change only;
+  it does not expose an unimplemented provider, preset or online edit action.
+- **ALIGNED / DOCUMENTS:** PRD, core/provider clarification, AI/UX, plan,
+  acceptance subcases, team packets and ADR-028 now distinguish AI-first target
+  behavior from implemented WB-1 foundations. Understanding/edit consent is
+  separate; proposed WB-3 DTO changes require review and do not mutate schema-1.
+- **VERIFIED / 2026-09-19:** `python -m pytest
+  tests/test_video_workbench_browser.py tests/test_video_workbench_lab.py -q`
+  -> `36 passed in 119.97s`. Both `node --check static/js/workbench.js` and
+  `node --check static/js/app-all.js` passed. `git diff --check` passed.
+  Populated synthetic-video screenshots inspected at 1440x900, 1114x994,
+  1024x768 and 390x844; title remained within the layout. This scoped regression
+  is not a new whole-suite run or an online AI acceptance result.
+- **VERIFIED / RUNTIME:** On 2026-09-19 at approximately 14:35 +08:00,
+  `Invoke-WebRequest http://127.0.0.1:8906/static/js/workbench.js` returned
+  HTTP 200 and the new title. No service restart or user-draft interaction.
+- **BOUNDARY:** SAIS-FUXI/Omni-Video 2 remains a research/model-design
+  reference. Its local diffusion parameters, code, weights, demo media and
+  prompts are not copied. Google Omni remains a separate candidate online
+  adapter and is not promoted by this documentation update.
+- **NEXT:** Finish W1-5 evidence and stable review. Only after WB-1 acceptance
+  should WB-2 auxiliary timeline/export begin; WB-3 then implements AI target
+  description, six preset families, candidate comparison and qualified
+  provider adapters.
+- **RESUME:** Use `GenBox-wb1-20260918` on
+  `codex/wb1-baseline-20260918`, not the ambient release worktree. Read the
+  alignment knowledge base and W1-5 packet first; close outstanding seek/cancel
+  measurements and the confirmed gate allocation without assuming acceptance.
+  Current research/name changes are local and uncommitted; no paid call,
+  media upload, push or release was performed. Preserve all four
+  `tmp-debug-media*` directories.
+
+## Historical Checkpoint: WB-1 W1-5 Before Final Acceptance
 
 - **GOAL:** Verify the integrated media/project/UI slice, close independent
   review findings and record individual acceptance/performance evidence before
@@ -68,12 +188,10 @@
   -> `8 passed in 5.75s`, no skips. Actual staging at 64 MiB / 512 MiB / 1 GiB
   and plus-one rejection, with confined cleanup and reservation release.
   Independent read-only review clean. Maximum-size decode/HTTP is not claimed.
-- **PROPOSED / DECISION:** `VIDEO-WORKBENCH-W1-5-GATE-DECISION.md` resolves the
-  WB-1-no-timeline versus timeline-performance-gate dependency. No target is
-  lowered and no phase changed until user confirmation. WB-2 remains planned.
-  Proxy seek (30 samples, p95 <=500 ms) and cancellation timing (ack <=1 s,
-  owned stop <=5 s or bounded cleanup-pending) remain applicable WB-1 evidence,
-  not timeline-dependent deferrals.
+- **USER-CONFIRMED / DECISION:** `VIDEO-WORKBENCH-W1-5-GATE-DECISION.md` resolves
+  the WB-1-no-timeline versus timeline-performance dependency with unchanged
+  targets. WB-2 remains planned until final acceptance. The retained WB-1
+  proxy seek and cancellation timing have the new scoped evidence above.
 
 ## 2026-09-19 W1-4 Recovery Checkpoint
 

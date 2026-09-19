@@ -69,12 +69,15 @@ GenBox receiver completion does not imply chatgpt2api sender completion.
 
 ## Planned Video Workbench Architecture
 
-The [core contract](VIDEO-WORKBENCH-CONTRACT.md) and
+The [core contract](VIDEO-WORKBENCH-CONTRACT.md),
+[Omni-Video alignment knowledge base](VIDEO-WORKBENCH-OMNI-ALIGNMENT.md) and
 [provider extension contract](VIDEO-WORKBENCH-PROVIDERS.md) define this
 initiative. Proposed asset, project, timeline, local-render and online-edit
-modules sit behind existing GenBox auth/provider/library boundaries. Canonical
-edit intents and capability descriptors isolate shared UI/project state from
-vendor wire protocols.
+modules sit behind existing GenBox auth/provider/library boundaries. The AI
+director flow is the primary product surface: canonical edit intents,
+target-description review, preset families and capability descriptors isolate
+shared UI/project state from vendor wire protocols. Manual timeline operations
+remain a bounded supporting layer.
 
 WB-0 froze the core contract at revision 0.2. The first WB-1 implementation now
 has an isolated media manager, bounded native worker, asset/import journal
@@ -94,7 +97,9 @@ verified create/read/save, optimistic revisions, atomic replacement and
 restart recovery under the existing single-owner store boundary.
 The independent `#/workbench` UI now connects local import/library selection,
 bounded authenticated previews, project references and revision-safe saves.
-W1-5 integrated review is in progress. Public task reads stay nonterminal while
+W1-5 local acceptance passed with timing evidence and final regression.
+`video_workbench/timeline/intervals.py` now provides verified internal integer
+interval math, not yet connected to project storage or UI. Public task reads stay nonterminal while
 an owned worker finalizes cleanup; durable outcomes still support crash recovery.
 Timeline/final-export/online-edit modules remain planned. Existing generation
 routes and transports remain unchanged.

@@ -139,7 +139,7 @@
     root.innerHTML = `
       <div class="wb-shell">
         <header class="wb-toolbar">
-          <div class="wb-brand"><span class="wb-brand-mark" aria-hidden="true">G</span><h1>剪辑工作台</h1></div>
+          <div class="wb-brand"><span class="wb-brand-mark" aria-hidden="true">G</span><h1>AI 视频导演工作台</h1></div>
           <div class="wb-project-name"><label class="wb-sr-only" for="wbProjectTitle">工程名称</label><input id="wbProjectTitle" maxlength="200" value="未命名工程"><span id="wbSaveState" role="status">尚未保存</span></div>
           <div class="wb-toolbar-actions">
             <button type="button" id="wbNew" class="wb-button">新建</button>

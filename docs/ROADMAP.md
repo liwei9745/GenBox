@@ -4,18 +4,21 @@ Status values are `Planned`, `In Progress`, `Blocked`, and `Complete`. A phase i
 complete only when its acceptance criteria have recorded evidence. Code,
 mock-based tests, UI, and live-environment verification are separate evidence.
 
-## Video Workbench Initiative
+## GenBox AI 视频导演工作台 Initiative
 
 USER-CONFIRMED new direction on 2026-09-18; use separate WB phase IDs rather
-than renumbering extension phases. WB-0 is complete; current primary work is
-WB-1 W1-5 integrated verification after locally verified W1-4 independent UI.
+than renumbering extension phases. WB-0 and WB-1 local acceptance are complete;
+current primary work is WB-2 source-segment preparation under a bounded packet.
 Existing extension and release obligations retain their recorded status.
+On 2026-09-19 the product name and AI-first boundary were aligned with
+[the Omni-Video knowledge base](VIDEO-WORKBENCH-OMNI-ALIGNMENT.md). This does
+not promote any provider to `verified` and does not bypass WB-1 evidence.
 
 | Phase | Status | Gate |
 | --- | --- | --- |
 | WB-0: Scope, contracts and feasibility | **Complete (2026-09-18)** | W0.2-W0.5 evidence, frozen scope/contracts/limits/acceptance/ownership |
-| WB-1: Assets and projects | In Progress (W1-4 locally verified; W1-5 review/measurements active) | External/library import and durable project acceptance |
-| WB-2: Basic editing and export | Planned | Non-destructive timeline and real rendered output |
+| WB-1: Assets and projects | Complete (2026-09-19, confirmed local scope) | W1-5 timings, independent review and 2273-test full regression; later-platform cases not claimed |
+| WB-2: Basic editing and export | In Progress (internal interval math only) | Non-destructive timeline and real rendered output; see W2-0 packet |
 | WB-3: Online editing and provider extensions | Planned | Qualified adapter, candidate workflow and authorized live edit |
 | WB-4: Integrated acceptance | Planned | Regression, independent review and packaged-runtime evidence |
 
@@ -35,18 +38,19 @@ proxy/cancellation/recovery slices on its isolated branch.
 and [media boundary/index evidence](VIDEO-WORKBENCH-W1-2-BOUNDARIES.md)
 track the subsequent backend subgates. The candidate scope is now approved;
 its additive API contract and [backend evidence](VIDEO-WORKBENCH-W1-2-PICKER.md)
-track implementation separately from picker UI evidence. The phase is not
-complete: W1-5 individual acceptance, performance measurements and independent
-integrated review are outstanding. The [W1-3 project packet](VIDEO-WORKBENCH-W1-3-PROJECTS.md)
+track implementation separately from picker UI evidence. The confirmed WB-1
+local scope now has W1-5 acceptance, performance measurements and independent
+review. The [W1-3 project packet](VIDEO-WORKBENCH-W1-3-PROJECTS.md)
 records locally verified project persistence without declaring the broader phase complete.
 The [W1-4 UI packet](VIDEO-WORKBENCH-W1-4-UI.md) records actual synthetic-API
 browser journeys, four responsive viewports, scoped review and 2254 passing
 full-suite tests before the user-requested isolated DEV-no-login delta.
-That final delta passed 75 browser/lab/security checks; no full WB-1 completion
-is claimed.
+That delta passed 75 browser/lab/security checks before the final W1-5 run.
 The [W1-5 packet](VIDEO-WORKBENCH-W1-5-INTEGRATION.md) owns current review,
 cleanup-finalization regression and measured local-shell baseline. Timeline,
 packaged-runtime and broader stress evidence remain separately identified.
+The [W2-0 packet](VIDEO-WORKBENCH-W2-0-SEGMENTS.md) now owns internal interval
+math; saved clips, timeline UI, final export and online editing are not delivered.
 
 ## Phase 0: Project Fact And Documentation Baseline
 
