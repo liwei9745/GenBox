@@ -37,7 +37,7 @@
 - **CURRENT HANDOFF:** `docs/VIDEO-WORKBENCH-W1-5-INTEGRATION.md` defines scope
   and evidence. Use `GenBox-wb1-20260918`, branch
   `codex/wb1-baseline-20260918`, not the ambient release worktree. UI integration
-  is preserved in the working tree. W1-5 added reproducible measurements and
+  is preserved at local checkpoint `fc62967`. W1-5 added reproducible measurements and
   response-loss/cleanup-finalization regressions. Preserve all four existing
   untracked debug directories.
   Local checkpoint preservation only; no production, paid Provider, push or
@@ -64,6 +64,16 @@
   an explicit resolution of the timeline-dependent VA-20 envelope. Final-source
   whole-suite rerun and stable-checkpoint review remain. Do not begin WB-2 or
   mark whole WB-1 complete from these scoped results. See W1-5 packet.
+- **VERIFIED / PHYSICAL LIMITS:** `tests/test_video_workbench_physical_limits.py`
+  -> `8 passed in 5.75s`, no skips. Actual staging at 64 MiB / 512 MiB / 1 GiB
+  and plus-one rejection, with confined cleanup and reservation release.
+  Independent read-only review clean. Maximum-size decode/HTTP is not claimed.
+- **PROPOSED / DECISION:** `VIDEO-WORKBENCH-W1-5-GATE-DECISION.md` resolves the
+  WB-1-no-timeline versus timeline-performance-gate dependency. No target is
+  lowered and no phase changed until user confirmation. WB-2 remains planned.
+  Proxy seek (30 samples, p95 <=500 ms) and cancellation timing (ack <=1 s,
+  owned stop <=5 s or bounded cleanup-pending) remain applicable WB-1 evidence,
+  not timeline-dependent deferrals.
 
 ## 2026-09-19 W1-4 Recovery Checkpoint
 

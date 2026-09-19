@@ -20,7 +20,7 @@ Review covers actual source, not only prior worker summaries.
 | VA-01 | Project API/schema/concurrency/process recovery plus browser save/reopen/conflict | PASS local scope; no power-loss claim |
 | VA-02 | File picker/drop, bytes/hashes, interruption/idempotency/source retention | PASS observed safety; unknown job-ID discovery unavailable |
 | VA-03 | Exact-ID/digest-bound registration, pagination, lazy previews and object-URL lifecycle | PASS local scope |
-| VA-04 | Frozen codec/timing/boundary/timeout/storage-fault fixtures | PASS frozen tests; physical max-byte stress / broader corpus NOT RUN |
+| VA-04 | Frozen codec/timing/boundary/timeout/storage-fault fixtures | PASS frozen tests and physical staging byte limits; maximum-size decode / broader corpus NOT RUN |
 | VA-12 | Local cancellation/termination, leases and confined cleanup | PASS observed safety; operator-assisted orphan repair NOT RUN |
 | VA-13 | Production auth/CSRF, identity/path guards and sanitized local responses | PASS local tests/review; deployment log redaction NOT RUN |
 | VA-15 | Current local workflows across four viewports, keyboard/focus and truthful states | PASS local shell; timeline controls NOT RUN |
@@ -48,7 +48,7 @@ unapproved hard limit is introduced.
 - Accepted import with a lost response before the job ID reaches the browser
   is not automatically discoverable. No automatic POST replay occurs.
 - Unknown pre-journal remnants are retained, never guessed and deleted.
-- Physical maximum-byte stress, broader hostile-media corpora, native POSIX,
+- Maximum-size decoding/HTTP transfer, broader hostile-media corpora, native POSIX,
   power-loss durability and packaged-client verification are not implied by
   synthetic Windows source tests.
 - The optional no-login service is a synthetic loopback-only lab, not the
@@ -135,9 +135,36 @@ reviewed source and documents; no push/release or service restart occurred.
 ## Next Gate
 
 W1-5 remains IN PROGRESS, not whole-phase acceptance. Resolve the remaining
-evidence matrix (physical maximum-size stress, broader hostile-media corpus,
+evidence matrix (maximum-size decode/HTTP transfer, broader hostile-media corpus,
 operator recovery and deployment-log verification), and reconcile the frozen
 two-minute timeline performance envelope with its WB-2 dependency through an
 explicit contract decision. Do not silently weaken that envelope or begin WB-2
 to avoid it. The next safe work is additional local boundary/recovery evidence,
 followed by final-source whole-suite verification and stable-checkpoint review.
+
+## Physical Byte Admission Checkpoint
+
+On 2026-09-19:
+
+```powershell
+python -m pytest tests/test_video_workbench_physical_limits.py -q -W error::pytest.PytestUnhandledThreadExceptionWarning
+```
+
+Result: **`8 passed in 5.75s`**, zero skips. Uses default frozen limits and
+actual disk writes, not mocked sizes or lowered test limits: 64 MiB PNG-suffix
+input, 512 MiB MP4/WAV-suffix input, and a 1 GiB two-file batch, each at the
+limit and one byte beyond. Memory input is streamed in reusable 1 MiB chunks.
+Oversize tests verify cleanup; every test verifies reservation release.
+
+These arbitrary synthetic bytes are never decoded or published. This is not
+proof that a maximum-size real media file decodes or traverses multipart/browser
+upload successfully. Tests explicitly skip if less than 4 GiB of temporary
+space is available; skips are not passes.
+
+Read-only reviewer verified test validity and confirmed the prior cleanup fix
+is unchanged in checkpoint `fc62967` with its recorded source digest.
+No additional reviewer test run is claimed.
+
+The proposed resolution of phase-dependent gates is documented in
+`VIDEO-WORKBENCH-W1-5-GATE-DECISION.md`. It requires user confirmation and does
+not change the frozen contract or declare WB-2 started.

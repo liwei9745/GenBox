@@ -1,12 +1,12 @@
 # Video Workbench Development Plan
 
 Date: 2026-09-19. Revision: 0.6.
-Current primary objective: preserve the verified W1-3 backend and hand off to W1-4 UI preparation.
-Authorization: W1-0/W1-1 are complete; WB1-MEDIA is running under the bounded
-unattended policy and approved candidate appendix 0.1. Its backend handoff is
-verified and the user approved starting WB1-PROJECT with bounded collaboration.
+Current primary objective: W1-5 integrated evidence and phase-exit alignment.
+Authorization: W1-4 local UI and DEV-no-login regression are verified;
+W1-5 is running under the bounded unattended policy. Local checkpoint
+`fc62967` preserves UI and cleanup-finalization repair.
 No provider work, paid calls, private-media upload, release or deployment.
-Agent dispatch is bounded by the current W1-3 ownership packet, not this roster.
+Agent dispatch is bounded by the current W1-5 ownership packet, not this roster.
 
 ## Reading And Authority
 
@@ -38,7 +38,7 @@ only after that phase's plan and evidence gates pass.
 | Phase | Status | Exit gate |
 | --- | --- | --- |
 | WB-0 | **Complete (2026-09-18): W0.2-W0.5 evidence and planning freeze accepted** | Approved scope, frozen schemas/limits, evidence-backed feasibility |
-| WB-1 | **In progress: W1-2/W1-3 backend subcases verified; UI and integrated acceptance pending** | VA-01 through VA-04; applicable VA-12/13 |
+| WB-1 | **In progress: local UI verified; W1-5 final evidence and gate decision pending** | VA-01 through VA-04; applicable VA-12/13 |
 | WB-2 | Planned | VA-05 through VA-07, local part of VA-15/20 |
 | WB-3 | Planned | VA-08 through VA-11, VA-17 through VA-19; applicable VA-12/13 |
 | WB-4 | Planned | All required cases, regressions, packaging and independent review |
@@ -65,8 +65,9 @@ entry or fake adapter is not implementation evidence.
 | G8 Integrated delivery (WB-4) | Verify the complete workbench across supported targets and release boundaries | Independent review, regression, performance, packaging and clean-install evidence | Release or return to the failed stage |
 
 G1-G4 are complete. W1-0/W1-1 are now complete on the isolated WB-1 branch.
-The current objective is to preserve the verified W1-3 project-store packet
-and prepare W1-4 integration against its real interfaces.
+The current objective is W1-5 integrated acceptance. Review the proposed
+phase-exit decision in `VIDEO-WORKBENCH-W1-5-GATE-DECISION.md`; do not treat
+the draft as acceptance or authorization to implement WB-2.
 The W1-2 backend handoff is not full media/browser/packaged acceptance.
 No online Provider work or paid generation call is authorized.
 
@@ -171,12 +172,12 @@ W0.4: Low-fidelity UX baseline frozen; browser journey evidence remains
 implementation acceptance.
 W0.5: PASS recorded in
 [VIDEO-WORKBENCH-W0.5-REVIEW.md](VIDEO-WORKBENCH-W0.5-REVIEW.md);
-W1-0/W1-1 preparation is complete; W1-2 business implementation has not
-started.
+W1-2/W1-3 backends and W1-4 UI have local verification.
 
-Next action: dispatch `WB1-MEDIA` and `WB1-PROJECT` from the clean branch
-described in
-[VIDEO-WORKBENCH-WB1-IMPLEMENTATION-PLAN.md](VIDEO-WORKBENCH-WB1-IMPLEMENTATION-PLAN.md).
+Next action: finish the final-source full regression and W1-5 gate decision,
+then obtain a phase-local acceptance decision before WB-2 contract work.
+See [W1-5](VIDEO-WORKBENCH-W1-5-INTEGRATION.md) and the proposed
+[exit boundary](VIDEO-WORKBENCH-W1-5-GATE-DECISION.md).
 Do not silently launch paid calls, upload private media, or auto-upgrade
 GSD/Agency tools.
 Retain existing user changes and release handoff in STATUS.
