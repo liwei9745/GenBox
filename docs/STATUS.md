@@ -10,7 +10,8 @@
 - **USER-CONFIRMED / GOAL:** Bounded unattended progress through WB-2 and,
   after acceptance, WB-3 readiness for a separately authorized live trial.
   All new contract/schema, paid/private upload, production, dependency and
-  push/release gates remain. Goal is active, not complete.
+  push/release gates remain. Goal is not complete; execution is blocked on
+  explicit WB-2 contract approval after three consecutive gate observations.
 - **IMPLEMENTED / W2-1:** Existing schema-1 seven-field video clips now save,
   validate server-side source bounds and reopen without migration. At most
   20 contiguous video clips / 120 seconds; strict types, rate 1 and digest/
@@ -39,7 +40,10 @@
   Do not start cloud adapters to bypass WB-2 acceptance.
 - **RESUME:** Worktree `GenBox-wb1-20260918`, branch
   `codex/wb1-baseline-20260918`; start with `git status --short`, W2-1 packet,
-  the proposal decision and its recorded test commands. Earlier checkpoints are
+  the proposal decision and its recorded test commands. Implementation
+  checkpoint: `5e3c94e`. Record explicit proposal approval before schema-2 or
+  export implementation; an automatic goal continuation is not approval.
+  Earlier checkpoints are
   historical context where they conflict with this active phase.
 
 ## 2026-09-19 W1-5 Timing And Confirmed Phase Ownership
