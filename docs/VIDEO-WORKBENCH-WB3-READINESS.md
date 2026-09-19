@@ -1,6 +1,6 @@
 # WB-3 Readiness And Execution Queue
 
-Date: 2026-09-19. Status: W3-1 LOCAL PASS; W3-2 contract preparation next.
+Date: 2026-09-19. Status: W3-1 LOCAL PASS; W3-2 working draft requires revision.
 WB-2 accepted locally at production `fd58b6e`; evidence/test checkpoint `3f3f8d0`.
 
 ## Phase Objective
@@ -38,11 +38,17 @@ One successful trial cannot verify all six presets or every provider profile.
 - Human: new contracts/storage versions, actual upload/cost, new dependencies/
   licenses, production operations and every Git push/release.
 
-Current action: prepare the W3-2 protocol proposal following
+Current action: review the W3-2 protocol proposal
+[VIDEO-WORKBENCH-W3-2-CONTRACT-PROPOSAL.md](VIDEO-WORKBENCH-W3-2-CONTRACT-PROPOSAL.md)
+following
 [W3-1 local acceptance](VIDEO-WORKBENCH-W3-1-ACCEPTANCE.md).
 Coordinator/test implementer/independent reviewer completed the bounded W3-1
-packet. No worker is authorized to begin W3-2 persistence or online transport
-implementation before its separate contract review and explicit user approval.
+packet. No implementation is authorized until this exact W3-2 draft passes
+review and receives explicit user approval.
+Two independent review rounds returned REVISE BEFORE APPROVAL. Revision 0.2
+section 11 lists D1-D8 remaining design work, not accepted implementation
+details. Close these before asking for another approval. Route/API ownership
+for W3-4 must also be resolved there; no current draft introduces public routes.
 
 ## Required Alignment At Each Exit
 

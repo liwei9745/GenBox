@@ -1,6 +1,6 @@
 # Current Project Status
 
-## Active Phase: WB-3 / W3-1 Accepted; W3-2 Contract Next
+## Active Phase: WB-3 / W3-2 Contract Preparation
 
 - **USER-CONFIRMED / 2026-09-19:** "批准 W3-1 契约方案" resolves the
   W3-1 approval dependency. Implement its pure local types/validation/presets
@@ -44,6 +44,15 @@
 - **NEXT:** Prepare and independently review exact W3-2 private-intent,
   separate analysis/edit consent, unknown-submit/recovery and candidate
   acceptance contracts. Request explicit approval before implementation.
+- **W3-2 WORKING DRAFT / 2026-09-19:** The latest "批准" followed the
+  proposal to prepare a W3-2 contract review. Preparation has proceeded;
+  it is not retroactive approval of fields authored afterward.
+  `VIDEO-WORKBENCH-W3-2-CONTRACT-PROPOSAL.md` revision 0.2 received
+  **REVISE BEFORE APPROVAL**, not PASS. Section 11 owns eight remaining
+  decisions covering analysis consent/provenance, record composition,
+  store/task transactions, recovery, output policy, candidate application
+  and route ownership. No W3-2 runtime code changed. Refine these decisions
+  before presenting one implementation-ready contract for explicit approval.
 - **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the
   ambient release checkout. Read this section, final WB-2 acceptance and
   cross-phase review. Preserve four untracked `tmp-debug-media*` directories.
