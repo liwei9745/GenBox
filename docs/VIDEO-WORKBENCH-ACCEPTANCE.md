@@ -5,6 +5,27 @@ Status: **WB-0 and confirmed WB-1 local scope PASS; WB-2 internal interval slice
 verified. Full multi-phase cases and live/platform acceptance remain open.**
 No historical generation test result counts as workbench acceptance.
 
+## WB-2 Export Backend Evidence
+
+The [W2-3 packet](VIDEO-WORKBENCH-W2-3-EDITOR-RENDER.md) owns the auxiliary
+editor and mixed-media render evidence. The
+[W2-4 packet](VIDEO-WORKBENCH-W2-4-EXPORT.md) records durable export backend
+tests and independent review on 2026-09-19. These supersede older NOT RUN
+subcases only at their tested scope:
+
+- VA-07: immutable submit snapshot, real decodable local export, portrait
+  output, independent derived digest claim and explicit idempotent publication
+  are locally tested through the API.
+- VA-12/13: exact auth/CSRF/error envelopes, bounded cancellation, cleanup
+  pending, known staging identity, interrupted recovery without rerender,
+  source changes and no-clobber publication have focused local evidence.
+- Final export contract file: **71 passed in 51.58s**. Render suite:
+  **35 passed in 90.48s**. Independent review's two findings were fixed and
+  passed focused tests plus read-only re-review.
+- Export UI/refresh integration, combined browser acceptance and final
+  whole-phase evidence remain pending. No full VA-07/12/15 or WB-2 completion
+  is asserted; online AI and packaged-platform cases are unchanged.
+
 ## W1-5 Local Evidence Update
 
 The [integrated packet](VIDEO-WORKBENCH-W1-5-INTEGRATION.md) records current

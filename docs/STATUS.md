@@ -50,20 +50,42 @@
   cancellation test. A full pre-fix regression reached **2623 passed, 1
   failed**; the failure was a Windows child-process observation race in that
   newly added cancellation assertion. The assertion now waits within the
-  approved five-second stop budget; focused render rerun passes. A final
-  post-fix full regression remains pending.
+  approved five-second stop budget. A later W2-4 regression passed
+  **2694 tests in 826.76s**, including the corrected total-budget assertion;
+  see the exact-source limitation below for the final export review fixes.
   Independent review caught and verified a fix to frame/sample quantization
   compensation; non-frame-aligned split A/V cases now pass. See
   `VIDEO-WORKBENCH-W2-3-EDITOR-RENDER.md` for evidence and next packet.
-  Next: approved immutable export plans/jobs, derived authorization and
-  idempotent library publication; no user-facing export success is claimed.
+  W2-4 backend now implements approved immutable export plans/jobs, derived
+  authorization and idempotent library publication. Final focused contract
+  file: **71 passed in 51.58s**; initial combined export suites:
+  **65 passed in 37.59s**. Render rerun: **35 passed in 90.48s** with the
+  cancellation assertion corrected to one total five-second budget.
+  Existing project/asset/job/storage regression: **429 passed in 35.82s**.
+  Independent review found two P2 defects (damaged export blocking asset
+  listing; known pre-link publish failure preventing retry), both fixed and
+  passed focused regression plus read-only re-review.
+  Whole-repository regression: **2694 passed in 826.76s** using
+  `python -m pytest -q -W error::pytest.PytestUnhandledThreadExceptionWarning`.
+  Its collection/import preceded the final two export review fixes/five review
+  tests; the 71-case final focused run covers those fixes. This is not final
+  integrated UI-source acceptance.
+  Next: preserve the backend checkpoint, then connect
+  plan/submit/poll/cancel/result/publish in the real workbench UI. A bounded
+  frontend implementer has been cleared to change its owned static files
+  after completion of the existing regression. No user-facing export success or
+  completed WB-2 acceptance is claimed. Evidence/resume details:
+  `VIDEO-WORKBENCH-W2-4-EXPORT.md`.
   `VIDEO-WORKBENCH-CROSS-PHASE-REVIEW.md` records later WB-3 contract gaps.
   Do not start cloud adapters to bypass WB-2 acceptance.
 - **RESUME:** Worktree `GenBox-wb1-20260918`, branch
   `codex/wb1-baseline-20260918`; start with `git status --short`, W2-1 packet,
   the proposal decision and its recorded test commands. Implementation
   checkpoints: W2-1 `5e3c94e`, approval-gate handoff `55c7189`,
-  approved W2-2 schema/audio `b416428`.
+  approved W2-2 schema/audio `b416428`, W2-3 editor/private-render `f51e7ed`,
+  W2-3 regression-state `074b6a1`. The W2-4 backend preservation commit is
+  identified by `feat(workbench): add durable local export backend`;
+  inspect Git log, the export packet and current Git state before resuming.
   Explicit user approval is now recorded, not inferred from an automatic turn.
   Earlier checkpoints are
   historical context where they conflict with this active phase.

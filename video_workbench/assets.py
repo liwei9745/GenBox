@@ -23,6 +23,7 @@ from .media.fingerprint import change_token
 from .runtime import StoreRuntime
 from .library import list_candidates, validate_identity
 from .projects import ProjectStore
+from .exports import ExportService
 
 
 WORKSPACE_OWNER = "genbox-admin"
@@ -49,6 +50,7 @@ class AssetService:
         self._threads = set()
         self._recovered = False
         self.proxies = ProxyRenderer(self.media)
+        self.exports = ExportService(self)
         self._listing_cache = OrderedDict()
         self.projects = ProjectStore(self)
 
@@ -58,6 +60,7 @@ class AssetService:
             self.runtime.acquire()
             if not self._recovered:
                 self._recover()
+                self.exports.recover()
                 self._recovered = True
 
     def _recover(self):
@@ -116,6 +119,7 @@ class AssetService:
             for _, event in self._active.values():
                 event.set()
             threads = list(self._threads)
+        self.exports.close()
         for thread in threads:
             thread.join(timeout=5)
         # Staging precedes a journal/active entry. Keep the process lock until
@@ -290,6 +294,8 @@ class AssetService:
         if not self.jobs.exists():
             raise _fail("not_found", "lookup", field="asset_id")
         self.media._assert_confined(self.jobs, self.media.root)
+        if self.exports.claim(owner, asset_id) is not None:
+            return
         for path in self.jobs.glob("job_*.json"):
             record = self._read_job(path, owner)
             if record["intent"].get("operation") not in {"upload", "library"}:
@@ -738,6 +744,10 @@ class AssetService:
                     if item.get("state") == "ready":
                         asset_id = _safe_id(item["asset_id"], field="asset_id")
                         claims.setdefault(asset_id, data["intent"])
+        claims.update({
+            asset_id: {"operation": "export"}
+            for asset_id in self.exports.list_claims(owner)
+        })
         selected = []
         source_index = {}
         for asset_id in sorted(claims):

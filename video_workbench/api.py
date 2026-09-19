@@ -41,7 +41,10 @@ _STATUS = {
 
 def problem_response(code, stage="admission"):
     error = _fail(code, stage)
-    return JSONResponse({"error": error.as_dict()}, status_code=_STATUS.get(code, 422))
+    data = error.as_dict()
+    data.setdefault("field", None)
+    return JSONResponse({"error": data}, status_code=_STATUS.get(code, 422),
+                        headers={"Cache-Control": "private, no-store"})
 
 
 def _origin(value):
@@ -94,8 +97,11 @@ def build_router(get_service, get_admin_key, allowed_origins):
                             return problem_response("auth_required", "auth")
                     return await endpoint(request)
                 except MediaIngestError as error:
+                    data = error.as_dict()
+                    data.setdefault("field", None)
                     return JSONResponse(
-                        {"error": error.as_dict()}, status_code=_STATUS.get(error.code, 422),
+                        {"error": data}, status_code=_STATUS.get(error.code, 422),
+                        headers={"Cache-Control": "private, no-store"},
                     )
                 except (OSError, ValueError, TypeError, KeyError):
                     return problem_response("internal", "import")
@@ -166,6 +172,48 @@ def build_router(get_service, get_admin_key, allowed_origins):
         result = await run_in_threadpool(
             resolve_service().projects.save, WORKSPACE_OWNER, project_id, **body,
         )
+        return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
+
+    @router.post("/export-plans")
+    async def create_export_plan(request: Request):
+        body = await json_body(request, 4096)
+        if not isinstance(body, dict) or set(body) != {"project_id", "expected_revision"}:
+            raise _fail("invalid_request", "admission")
+        result = await run_in_threadpool(
+            resolve_service().exports.plan, WORKSPACE_OWNER, **body,
+        )
+        return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
+
+    @router.post("/exports")
+    async def submit_export(request: Request):
+        body = await json_body(request, 4096)
+        if not isinstance(body, dict) or set(body) != {"plan_id", "idempotency_key"}:
+            raise _fail("invalid_request", "admission")
+        result = await run_in_threadpool(
+            resolve_service().exports.submit, WORKSPACE_OWNER, **body,
+        )
+        return JSONResponse(result, status_code=202, headers={"Cache-Control": "private, no-store"})
+
+    @router.get("/exports/{job_id}")
+    async def export_view(job_id: str, request: Request):
+        no_query(request)
+        result = await run_in_threadpool(resolve_service().exports.get, WORKSPACE_OWNER, job_id)
+        return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
+
+    @router.post("/exports/{job_id}/cancel")
+    async def cancel_export(job_id: str, request: Request):
+        body = await json_body(request, 4096)
+        if type(body) is not dict or body:
+            raise _fail("invalid_request", "admission")
+        result = await run_in_threadpool(resolve_service().exports.cancel, WORKSPACE_OWNER, job_id)
+        return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
+
+    @router.post("/exports/{job_id}/publish")
+    async def publish_export(job_id: str, request: Request):
+        body = await json_body(request, 4096)
+        if type(body) is not dict or body:
+            raise _fail("invalid_request", "admission")
+        result = await run_in_threadpool(resolve_service().exports.publish, WORKSPACE_OWNER, job_id)
         return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
 
     @router.get("/diagnostics")
@@ -305,7 +353,7 @@ def build_router(get_service, get_admin_key, allowed_origins):
     async def asset_view(asset_id: str, request: Request):
         no_query(request)
         asset = await run_in_threadpool(resolve_service().asset, WORKSPACE_OWNER, asset_id)
-        return asset.as_view()
+        return JSONResponse(asset.as_view(), headers={"Cache-Control": "private, no-store"})
 
     @router.get("/jobs/{job_id}")
     async def job_view(job_id: str, request: Request):

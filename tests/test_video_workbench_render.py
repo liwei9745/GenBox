@@ -481,7 +481,7 @@ def test_active_native_export_cancellation_releases_process_and_staging(studio, 
         assert not thread.is_alive()
         assert time.monotonic() - started < 5
         assert launchers[0].poll() is not None
-        stop_deadline = time.monotonic() + 5
+        stop_deadline = started + 5
         native_stopped = False
         while time.monotonic() < stop_deadline:
             try:

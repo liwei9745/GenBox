@@ -710,10 +710,19 @@ class MediaIngestManager:
                     stream["duration"] = str(Decimal(probe_metadata.duration_us) / 1_000_000)
                 if time_base:
                     stream["time_base"] = f"{time_base[0]}/{time_base[1]}"
-            rebuilt = self._validate_probe(
-                StagedMedia("manifest", "asset" + suffix, data["kind"], original, data["byte_length"], ""),
-                {"streams": streams, "format": {"format_name": ",".join(_FORMAT_NAMES[suffix])}},
-            )
+            if data["origin"] == "derived":
+                # Export records have a separate fixed portrait/landscape
+                # envelope. Parsing a record never grants access without its
+                # owner-bound export claim in AssetService.
+                from ..render.metadata import valid_export_metadata
+                if data["kind"] != "video" or not valid_export_metadata(probe_metadata):
+                    return None
+                rebuilt = probe_metadata
+            else:
+                rebuilt = self._validate_probe(
+                    StagedMedia("manifest", "asset" + suffix, data["kind"], original, data["byte_length"], ""),
+                    {"streams": streams, "format": {"format_name": ",".join(_FORMAT_NAMES[suffix])}},
+                )
             if rebuilt != probe_metadata:
                 return None
             digest = str(data["content_sha256"]).lower()

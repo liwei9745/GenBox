@@ -1,6 +1,6 @@
 # W2-3 Auxiliary Editor And Original-Source Render
 
-Date: 2026-09-19. Status: IMPLEMENTED; final regression in progress.
+Date: 2026-09-19. Status: IMPLEMENTED; local regression passed, WB-2 integration pending.
 Baseline: `b416428`, W2-2 locally tested and independently reviewed.
 Authority: approved WB-2 extension 0.1 and unchanged core/acceptance limits.
 Same dedicated worktree/branch; no new dependencies or cloud side effects.
@@ -129,6 +129,11 @@ installation, existing-service restart, production change or push/release.
   missing-source replacement/save journey.
 - These scoped counts overlap. They are not a whole-repository regression
   result or a claim of complete WB-2 export delivery.
+- Later W2-4 backend integration checkpoint: **2694 passed in 826.76s**
+  whole-repository tests, including the corrected single five-second native
+  cancellation observation budget. This supersedes the old W2-3 pre-fix
+  2623-pass/one-failure attempt. Final W2-4 publication review fixes have a
+  separate 71-case focused run; export UI/integrated-source acceptance remains.
 
 The attempted official filter-page retrieval returned no usable page body.
 Runtime filter options were checked with the installed FFmpeg help and real

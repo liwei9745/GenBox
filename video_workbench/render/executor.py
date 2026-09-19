@@ -11,6 +11,7 @@ import uuid
 
 from ..media.ingest import _fail, _parse_rotation
 from ..media.proxy import ProxyRenderer, _time_us
+from ..media.models import ProbeMetadata
 from ..media.worker import WorkerLimitError, check_cancelled, run_media
 from .compiler import FPS, SAMPLE_RATE, US, boundary, compile_snapshot
 
@@ -32,6 +33,7 @@ class Rendered:
     duration_us: int
     frames: int
     has_audio: bool
+    metadata: ProbeMetadata
 
 
 class OriginalRenderer:
@@ -102,14 +104,17 @@ class OriginalRenderer:
             if actual != asset or actual.storage_path != asset.storage_path:
                 raise _fail("conflict", "render", field="asset_refs")
 
-    def render(self, document, assets):
+    def render(self, document, assets, *, directory=None, reserved=False):
         """Caller owns asset authorization and cleanup/publication of result.path."""
         spec = compile_snapshot(document, assets)
-        directory = self.media.staging_root / ("stage_" + uuid.uuid4().hex)
+        caller_staging = directory is not None
+        directory = directory or self.media.staging_root / ("stage_" + uuid.uuid4().hex)
+        self.media._assert_confined(directory, self.media.staging_root)
         issued = []
         keep = None
         with ExitStack() as stack:
-            stack.enter_context(ProxyRenderer(self.media).reservation())
+            if not reserved:
+                stack.enter_context(ProxyRenderer(self.media).reservation())
             stack.enter_context(self.runtime.lease(directory))
             for asset in assets.values():
                 stack.enter_context(self.runtime.lease(asset.storage_path))
@@ -225,22 +230,23 @@ class OriginalRenderer:
                 ]
                 self._run(command, directory, deadline)
                 self._budget(directory)
-                self._validate(target, spec, deadline)
+                metadata = self._validate(target, spec, deadline)
                 self._verify_sources(assets)
                 length, digest = self.media._hash_file(target)
                 with target.open("r+b") as handle:
                     os.fsync(handle.fileno())
                 check_cancelled()
                 keep = target
-                return Rendered(target, length, digest, spec.duration_us, spec.frames, spec.has_audio)
+                return Rendered(target, length, digest, spec.duration_us, spec.frames, spec.has_audio, metadata)
             finally:
                 try:
-                    for path in reversed(issued):
-                        self.media._assert_confined(path, directory)
-                        if path != keep:
-                            path.unlink(missing_ok=True)
-                    if keep is None:
-                        directory.rmdir()
+                    if not caller_staging:
+                        for path in reversed(issued):
+                            self.media._assert_confined(path, directory)
+                            if path != keep:
+                                path.unlink(missing_ok=True)
+                        if keep is None:
+                            directory.rmdir()
                 except OSError:
                     raise _fail("cleanup_pending", "cleanup", retryable=True) from None
 
@@ -249,7 +255,7 @@ class OriginalRenderer:
             self.media.ffprobe, "-v", "error", "-of", "json", "-count_frames",
             "-show_entries", "format=start_time,duration:stream=codec_type,codec_name,"
             "start_time,duration,width,height,pix_fmt,sample_aspect_ratio,nb_read_frames,"
-            "avg_frame_rate,sample_rate,channels:stream_tags=rotate:stream_side_data=rotation",
+            "avg_frame_rate,time_base,sample_rate,channels:stream_tags=rotate:stream_side_data=rotation",
             *self.media._input_options(".mp4"), str(path),
         ], path.parent, deadline, render=False)
         try:
@@ -291,3 +297,18 @@ class OriginalRenderer:
             *self.media._input_options(".mp4"), "-i", str(path),
             "-map", "0:v:0", "-map", "0:a:0?", "-threads", "1", "-f", "null", "-",
         ], path.parent, deadline)
+        try:
+            time_base = tuple(int(n) for n in v["time_base"].split("/"))
+            metadata = ProbeMetadata(
+                format="mp4", video_codec="h264", audio_codec="aac" if spec.has_audio else None,
+                width=spec.width, height=spec.height, duration_us=_time_us(v["duration"]),
+                time_base=time_base, video_streams=1, audio_streams=int(spec.has_audio),
+                rotation=0, sample_rate_hz=SAMPLE_RATE if spec.has_audio else None,
+                channels=2 if spec.has_audio else None,
+            )
+            from .metadata import valid_export_metadata
+            if not valid_export_metadata(metadata):
+                raise ValueError
+            return metadata
+        except (ValueError, KeyError, TypeError):
+            raise _fail("invalid_result", "render") from None
