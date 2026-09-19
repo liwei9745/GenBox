@@ -2,7 +2,8 @@
 
 Date: 2026-09-19. Baseline: `06cb37a`.
 Status: local evidence audit complete; WB-2 additions approved on 2026-09-19.
-WB-3 additions remain proposals. The decision ledger below describes the
+W3-1 was subsequently approved; later WB-3 additions remain proposals.
+The decision ledger below describes the
 reviewed baseline, not a claim that all approved work is implemented.
 Sources: PRODUCT, ARCHITECTURE, STATUS, ROADMAP, core/provider/AI contracts,
 WB1-FIXTURES, actual projects/media/job implementations and independent review.
@@ -15,8 +16,8 @@ WB-2 is locally accepted at the
 below is historical, not a claim that audio/export are still unimplemented.
 [W3-1 proposal](VIDEO-WORKBENCH-W3-1-CONTRACT-PROPOSAL.md) and
 [WB-3 readiness](VIDEO-WORKBENCH-WB3-READINESS.md) now own the next bounded
-pure-local packet and remaining protocol gates. They are not user-approved
-contracts or real adapter evidence.
+pure-local packet and remaining protocol gates. W3-1 received explicit user
+approval on 2026-09-19; this does not approve W3-2 or qualify a real adapter.
 
 ## Decision Ledger
 
@@ -80,7 +81,8 @@ qualified to execute every family.
 ## Phase And Team Discipline
 
 At this audit's baseline WB-2 was the sole active implementation phase; it now
-has local acceptance. WB-3 is in contract preparation, not implementation.
+has local acceptance. WB-3 is now implementing the separately approved W3-1
+pure-local foundation; durable/remote protocols remain in preparation.
 The completed WB-2 work serves explicit
 AI source selection and final delivery, not expansion into a traditional NLE.
 Keep the fixed SAIS commit/PDF mapping from the Omni knowledge base at each

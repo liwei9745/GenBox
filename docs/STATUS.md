@@ -1,6 +1,12 @@
 # Current Project Status
 
-## Active Phase: WB-3 Contract Preparation
+## Active Phase: WB-3 / W3-1 Accepted; W3-2 Contract Next
+
+- **USER-CONFIRMED / 2026-09-19:** "批准 W3-1 契约方案" resolves the
+  W3-1 approval dependency. Implement its pure local types/validation/presets
+  and test-only adapters, with no public routes, persistence or model calls.
+  Coordinator owns the initial interfaces; independent review precedes
+  acceptance. The historical proposal filename is retained.
 
 - **WB-2 LOCAL PASS / 2026-09-19:** Reviewed production checkpoint `fd58b6e`.
   Full exact-source regression: **2720 passed in 962.57s**, no skips.
@@ -19,24 +25,33 @@
 - **REVIEW:** Backend and UI/lifecycle findings fixed and independently
   rechecked. Added missing full-envelope signal/memory and real process-restart
   evidence. No remaining identified WB-2 blocker; AI/live/platform gates remain.
-- **NEXT:** WB-3 proposal/type/consent/candidate/recovery decision packet and
-  independent review, then explicit user contract approval before coding.
-  Six semantic preset families and multi-provider edit/understanding are
-  still planned. No model is qualified by the completed local export work.
+- **W3-1 LOCAL PASS / 2026-09-19:** Immutable capability/parameter/intent
+  validation, trusted source/context checks, six preset families plus free
+  edit and two test-only protocol adapters are implemented. Final frozen-source
+  whole-repository run: **3033 passed in 1013.22s**, no skips; independent
+  focused rerun: **311 passed in 5.32s**. Reviewer found no remaining blockers.
+  Evidence and the two superseded run limitations:
+  `VIDEO-WORKBENCH-W3-1-ACCEPTANCE.md`. No online model is qualified.
   `VIDEO-WORKBENCH-W3-1-CONTRACT-PROPOSAL.md` specifies the first pure-local
   capability/parameter/intent/preset packet. `VIDEO-WORKBENCH-WB3-READINESS.md`
-  records W3-0 through W3-5 and Agent ownership. No runtime W3-1 code exists.
-  New contract approval remains required; the broader WB-3 objective has not
-  been reduced to these fixture foundations.
+  records W3-0 through W3-5 and Agent ownership. W3-1 is accepted only as a
+  pure-local foundation. The broader WB-3 objective has not been reduced
+  to these fixture foundations.
   Independent proposal review is resolved, including preservation of long
   source-video admission (120 seconds bounds selection/project, not source).
-  NEXT USER GATE: approve W3-1 pure-local contract packet before coding.
+  W3-1 approval was subsequently received as recorded above. Next new-contract
+  gate is W3-2; neither that protocol nor live calls are authorized.
+- **NEXT:** Prepare and independently review exact W3-2 private-intent,
+  separate analysis/edit consent, unknown-submit/recovery and candidate
+  acceptance contracts. Request explicit approval before implementation.
 - **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the
   ambient release checkout. Read this section, final WB-2 acceptance and
   cross-phase review. Preserve four untracked `tmp-debug-media*` directories.
-  Local evidence checkpoint: `3f3f8d0`; production source remains `fd58b6e`.
+  WB-2 evidence checkpoint: `3f3f8d0`; WB-2 source: `fd58b6e`.
+  W3-1 follows approved proposal checkpoint `21ccc74`; use the final local
+  W3-1 commit and evidence ledger when resuming, not a prior test snapshot.
   No real cloud call/private upload, migration, dependency install,
-  production change, push or release is authorized. Active goal is not complete.
+  production change, push or release is authorized. Full WB-3 is not complete.
 
 ## Historical WB-2 Implementation Checkpoints
 

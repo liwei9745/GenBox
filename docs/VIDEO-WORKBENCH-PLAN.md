@@ -1,7 +1,7 @@
 # Video Workbench Development Plan
 
 Date: 2026-09-19. Revision: 0.9.
-Current primary objective: WB-3 contract preparation and independent review.
+Current primary objective: W3-2 contract preparation after W3-1 local acceptance.
 Product identity: GenBox AI 视频导演工作台; AI intent resolution and
 candidate comparison are primary, while WB-2 timeline/export are auxiliary.
 Every phase entry/exit records the
@@ -13,7 +13,8 @@ acceptance passed; checkpoint `06cb37a` preserves it and W2-0. W2-1 implements
 existing video-clip fields. The user has now approved the WB-2 schema-2/audio/
 export extension 0.1; its implementation now has
 [WB-2 local acceptance](VIDEO-WORKBENCH-WB2-ACCEPTANCE.md).
-WB-3 implementation still requires approval of its new contracts.
+W3-1's pure-local packet was approved on 2026-09-19; later new WB-3 contracts
+still require separate approval.
 No paid calls, private-media upload, push, release or deployment is authorized.
 Agent dispatch is bounded by explicit packet ownership, not this roster.
 
@@ -49,7 +50,7 @@ only after that phase's plan and evidence gates pass.
 | WB-0 | **Complete (2026-09-18): W0.2-W0.5 evidence and planning freeze accepted** | Approved scope, frozen schemas/limits, evidence-backed feasibility |
 | WB-1 | **Complete: confirmed local scope; 2273-test regression and independent review** | Applicable local VA-01 through VA-04 and VA-12/13/15/20 |
 | WB-2 | Complete: bounded local scope, reviewed `fd58b6e` and final evidence ledger | VA-05 through VA-07, designated local parts of VA-12/13/15/20 |
-| WB-3 | Planned | VA-08 through VA-11, VA-17 through VA-19; applicable VA-12/13 |
+| WB-3 | In Progress (W3-1 accepted; W3-2 gated) | VA-08 through VA-11, VA-17 through VA-19; applicable VA-12/13 |
 | WB-4 | Planned | All required cases, regressions, packaging and independent review |
 
 Later-phase implementation and full phase acceptance remain pending. Local
@@ -78,8 +79,8 @@ WB-1 local acceptance is complete. The user confirmed
 phase-exit ownership in `VIDEO-WORKBENCH-W1-5-GATE-DECISION.md`; the allocation
 is not itself a WB-1 PASS or permission to skip WB-2 contract review.
 The W1-2 backend handoff is not full media/browser/packaged acceptance.
-No real Provider call is authorized. Future WB-3 fixture implementation remains
-dependent on WB-2 acceptance and exact contract approval.
+No real Provider call is authorized. WB-2 acceptance and explicit W3-1 approval
+now permit its bounded fixture implementation, not later persistent/remote work.
 
 ## Next Development Queue (2026-09-19)
 
@@ -100,12 +101,14 @@ and limits remain in [W2-0](VIDEO-WORKBENCH-W2-0-SEGMENTS.md).
 | 6 / WB-3 user flow | Prompt-based video editing | Preset/free instruction, separately authorized understanding, reviewed target description, one confirmed edit, playable candidate and explicit comparison/acceptance |
 | 7 / WB-4 | Whole-product readiness | Six-family scoped quality evidence, existing-generation regression, packaging and supported-platform checks |
 
-Current next task: prepare and review exact WB-3 types, private lifecycle,
-candidate acceptance and separately bound analysis/edit consent. Obtain explicit
-approval of new contracts before implementation; do not infer it from WB-2.
+W3-1 types, presets, validation and two fake protocols have
+[local acceptance](VIDEO-WORKBENCH-W3-1-ACCEPTANCE.md): 3033 full-suite
+tests and independent review. Next prepare the W3-2 private lifecycle, candidate
+acceptance and separately bound analysis/edit consent proposal. Obtain explicit
+approval of those new contracts before implementation.
 The [readiness queue](VIDEO-WORKBENCH-WB3-READINESS.md) separates W3-0..W3-5.
-The [W3-1 proposal](VIDEO-WORKBENCH-W3-1-CONTRACT-PROPOSAL.md) is a bounded
-pure-local first packet, not approval for later persistent/remote protocols.
+The [approved W3-1 packet](VIDEO-WORKBENCH-W3-1-CONTRACT-PROPOSAL.md) is a bounded
+pure-local foundation, not approval for later persistent/remote protocols.
 The [cross-phase review](VIDEO-WORKBENCH-CROSS-PHASE-REVIEW.md) distinguishes
 existing fields from new schemas and records the later WB-3 decision boundary.
 

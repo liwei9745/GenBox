@@ -886,3 +886,15 @@ idempotent claims with sanitized asynchronous errors.
 This freezes the specified local additions and authorizes their implementation
 and synthetic verification. It does not accept WB-2 before its tests, approve
 WB-3 schemas/paid calls, or authorize production/dependency/release changes.
+
+### 2026-09-19 Addendum: Approved W3-1 Local AI Foundation
+
+USER-CONFIRMED: "批准 W3-1 契约方案" approves revision 0.1 of
+`VIDEO-WORKBENCH-W3-1-CONTRACT-PROPOSAL.md`. Internal immutable capabilities,
+strict parameters, trusted-context intent validation and semantic presets may
+be implemented and tested with two fake adapter protocols. Registries remain
+empty in the application; fixtures do not qualify online models.
+
+This does not approve W3-2 persistence/consent/job contracts, public AI routes,
+source uploads, billable calls, dependencies, production operations or release.
+Independent review and exact-source regression are required for local acceptance.

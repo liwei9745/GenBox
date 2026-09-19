@@ -118,8 +118,13 @@ preview/publish, uncertain-request reconciliation and normal backend restart
 now have [WB-2 local acceptance](VIDEO-WORKBENCH-WB2-ACCEPTANCE.md).
 Public task reads stay nonterminal while
 an owned worker finalizes cleanup; durable outcomes still support crash recovery.
-Online-edit modules remain planned. Existing generation
-routes and transports remain unchanged.
+The approved W3-1 `video_workbench/ai/` package now contains pure local immutable
+values, capability/parameter validators, trusted-context intent preflight and
+literal preset/review compilation. Registration tables are empty in the
+application; tests alone inject evidence/predicates and fake protocol adapters.
+This is not a public API or execution/consent grant. Durable intent records,
+online transports and candidate acceptance remain gated on W3-2 and later
+contracts. Existing generation routes and transports remain unchanged.
 
 ## Future Message Channel Architecture
 

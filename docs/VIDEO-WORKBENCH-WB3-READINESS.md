@@ -1,6 +1,6 @@
 # WB-3 Readiness And Execution Queue
 
-Date: 2026-09-19. Status: PREPARATION, not online-edit implementation.
+Date: 2026-09-19. Status: W3-1 LOCAL PASS; W3-2 contract preparation next.
 WB-2 accepted locally at production `fd58b6e`; evidence/test checkpoint `3f3f8d0`.
 
 ## Phase Objective
@@ -16,7 +16,7 @@ auxiliary; do not expand it to avoid the AI workflow.
 | Packet | Deliverable | Start gate | Completion evidence |
 | --- | --- | --- | --- |
 | W3-0 | Resolve exact types/consent/recovery decisions in bounded proposals | WB-2 local acceptance | Reviewed decision documents and explicit approval |
-| W3-1 | Provider-neutral validation, six preset families, two fake protocol fixtures | Approve W3-1 proposal | Type/boundary/zero-side-effect tests; no claim of real AI |
+| W3-1 | COMPLETE locally: provider-neutral validation, six presets/free edit, two fake protocols | Approved 2026-09-19 | 3033 full-suite tests; 311 focused; independent review; no claim of real AI |
 | W3-2 | Durable private intent, separate understanding/edit plans, consent and task/candidate lifecycle | Exact protocol proposal reviewed and approved | Revision/restart/unknown-submit/candidate fault tests |
 | W3-3 | First operation-qualified real adapter implementation | Current official source review, exact profile fixtures, W3-2 stable | Offline request/response/security tests; remains non-live-qualified |
 | W3-4 | AI-first UI target review, parameters, progress and candidate comparison | Frozen W3-2 routes and reviewed W3-3 boundary | Real local browser/API flows; fake model results labelled |
@@ -38,9 +38,11 @@ One successful trial cannot verify all six presets or every provider profile.
 - Human: new contracts/storage versions, actual upload/cost, new dependencies/
   licenses, production operations and every Git push/release.
 
-Current action: review
-[W3-1 proposal](VIDEO-WORKBENCH-W3-1-CONTRACT-PROPOSAL.md), then request
-user approval. No implementer has authority to start it yet.
+Current action: prepare the W3-2 protocol proposal following
+[W3-1 local acceptance](VIDEO-WORKBENCH-W3-1-ACCEPTANCE.md).
+Coordinator/test implementer/independent reviewer completed the bounded W3-1
+packet. No worker is authorized to begin W3-2 persistence or online transport
+implementation before its separate contract review and explicit user approval.
 
 ## Required Alignment At Each Exit
 

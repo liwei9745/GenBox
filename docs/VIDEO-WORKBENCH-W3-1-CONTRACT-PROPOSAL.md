@@ -1,14 +1,18 @@
 # WB-3 W3-1 Provider-Neutral AI Foundation
 
-Date: 2026-09-19. Revision: 0.1. Status: PROPOSED; not implementation authority.
+Date: 2026-09-19. Revision: 0.1. Status: USER-CONFIRMED for W3-1 only.
 Prerequisite: [WB-2 local acceptance](VIDEO-WORKBENCH-WB2-ACCEPTANCE.md).
 Parent decisions: [cross-phase review](VIDEO-WORKBENCH-CROSS-PHASE-REVIEW.md),
 [provider policy](VIDEO-WORKBENCH-PROVIDERS.md) and
 [AI direction](VIDEO-WORKBENCH-AI.md).
 
-## Decision Requested
+## Decision Approved
 
-Approve this bounded first implementation packet: pure local, typed capability
+On 2026-09-19 the user explicitly stated "批准 W3-1 契约方案".
+This authorizes only the bounded W3-1 implementation and local verification
+below; W3-2 and later new contracts remain separate approval gates.
+
+Approved bounded first implementation packet: pure local, typed capability
 and instruction validation, six editable preset families and two fake adapter
 contract fixtures. No public AI routes, project schema, persistent AI store,
 credentials, uploads, provider calls or new dependencies in W3-1.
