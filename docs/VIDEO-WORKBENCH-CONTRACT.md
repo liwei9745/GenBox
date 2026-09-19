@@ -10,8 +10,11 @@ Online model extension: [provider contract](VIDEO-WORKBENCH-PROVIDERS.md).
 
 Implementation packet: [W2-1](VIDEO-WORKBENCH-W2-1-PROJECT-SEGMENTS.md)
 enables existing video-clip fields without a schema extension.
-The [WB-2 audio/export proposal](VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md)
-is not part of this frozen revision until separately confirmed.
+The [WB-2 audio/export extension](VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md)
+revision 0.1 was separately user-confirmed on 2026-09-19. It adds schema 2
+and local export contracts without changing schema-1 fields or allowing
+automatic migration. Its approved specifics supersede this baseline only for
+those additions; WB-3 candidate/understanding additions remain unapproved.
 
 ## AI-First Scope Clarification (2026-09-19)
 

@@ -129,6 +129,90 @@ def test_video_library_loss_keeps_old_clip_but_blocks_new_ranges(runtime, change
     assert client.get(PROJECTS + "/" + saved["project_id"], headers=HEADERS).json() == preserved.json()
 
 
+def test_v2_mixed_media_tracks_save_and_restart_without_migrating_v1(runtime, monkeypatch):
+    client, service = runtime
+    old = create(client)
+    old_path = service.projects.root / (old["project_id"] + ".json")
+    old_bytes = old_path.read_bytes()
+    created = client.post(
+        PROJECTS, headers=HEADERS,
+        json={"title": "Mixed synthetic project", "output_profile": PROFILE, "schema_version": 2},
+    )
+    assert created.status_code == 201, created.text
+    document = created.json()
+    assert document["schema_version"] == 2
+    position = 0
+    original_bytes = {}
+    for index, fixture in enumerate(("av-aac.mp4", "still.png", "cfr-h264.mp4", "audio-pcm.wav")):
+        identity = asset_id(upload(client, request_id=f"req_v2_media_{index}", fixture=fixture))
+        view = client.get(PREFIX + "/assets/" + identity, headers=HEADERS).json()
+        original_bytes[identity] = (FIXTURES / fixture).read_bytes()
+        document["asset_refs"].append({
+            "asset_id": identity, "kind": view["kind"], "digest": view["content_sha256"],
+        })
+        length = 1_000_000
+        assert view["kind"] == "image" or view["metadata"]["duration_us"] >= length
+        item = {
+            "clip_id": f"clip_real_{index}", "asset_id": identity,
+            "source_in_us": 0, "source_out_us": length,
+            "timeline_start_us": 5_000_000 if view["kind"] == "audio" else position,
+            "duration_us": length, "playback_rate": {"num": 1, "den": 1},
+            "audio": {"muted": False, "gain_milli": 800}
+            if view["metadata"]["audio_streams"] else None,
+        }
+        track = 1 if view["kind"] == "audio" else 0
+        document["tracks"][track]["clips"].append(item)
+        if track == 0:
+            position += length
+    response = save(client, document)
+    assert response.status_code == 200, response.text
+    saved = response.json()
+    assert saved["tracks"] == document["tracks"]
+    assert save(client, document).status_code == 409
+    assert old_path.read_bytes() == old_bytes
+    invalid = deepcopy(saved)
+    invalid["tracks"][0]["clips"][0]["audio"] = None
+    rejected = save(client, invalid)
+    assert rejected.status_code == 422
+    assert rejected.json()["error"]["field"] == "audio"
+    persisted = service.projects.root / (saved["project_id"] + ".json")
+    snapshot = persisted.read_bytes()
+    service.close()
+    restored = AssetService(service.media.root, service.gallery, service.videos)
+    monkeypatch.setattr(main, "_workbench_asset_service", restored)
+    try:
+        assert client.get(PROJECTS + "/" + saved["project_id"], headers=HEADERS).json() == saved
+        assert client.get(PROJECTS + "/" + old["project_id"], headers=HEADERS).json() == old
+        assert old_path.read_bytes() == old_bytes
+        assert persisted.read_bytes() == snapshot
+        for identity, original in original_bytes.items():
+            assert client.get(PREFIX + "/assets/" + identity + "/content", headers=HEADERS).content == original
+    finally:
+        restored.close()
+
+
+@pytest.mark.parametrize("version", [None, True, False, "2", 2.0, 0, -1, 3])
+def test_create_v2_rejects_invalid_explicit_version_without_writes(runtime, version):
+    client, service = runtime
+    response = client.post(
+        PROJECTS, headers=HEADERS,
+        json={"title": "Invalid version", "output_profile": PROFILE, "schema_version": version},
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["field"] == "schema_version"
+    assert not service.projects.root.exists()
+
+
+def test_v2_create_and_mutations_keep_auth_and_unknown_field_boundary(runtime):
+    client, service = runtime
+    body = {"title": "Synthetic V2", "output_profile": PROFILE, "schema_version": 2}
+    assert client.post(PROJECTS, json=body).status_code == 401
+    assert client.post(PROJECTS, headers={"X-Admin-Key": HEADERS["X-Admin-Key"]}, json=body).status_code == 401
+    assert not service.projects.root.exists()
+    assert client.post(PROJECTS, headers=HEADERS, json={**body, "migration": True}).status_code == 422
+    assert not service.projects.root.exists()
+
+
 def test_create_read_save_and_reopen_with_real_asset(runtime, monkeypatch):
     client, service = runtime
     document = create(client)

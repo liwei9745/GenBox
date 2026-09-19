@@ -1,7 +1,9 @@
 # Cross-Phase Contract Review
 
 Date: 2026-09-19. Baseline: `06cb37a`.
-Status: local evidence audit complete; additions remain proposals.
+Status: local evidence audit complete; WB-2 additions approved on 2026-09-19.
+WB-3 additions remain proposals. The decision ledger below describes the
+reviewed baseline, not a claim that all approved work is implemented.
 Sources: PRODUCT, ARCHITECTURE, STATUS, ROADMAP, core/provider/AI contracts,
 WB1-FIXTURES, actual projects/media/job implementations and independent review.
 No new official-provider verification, API call or cloud qualification.
@@ -34,9 +36,9 @@ W2-1 is authorized within existing frozen fields; its independent plan review
 passed. Code review initially found save-as dropping tracks; the bounded UI
 preservation fix and real browser test belong to that packet, not a new editor.
 
-[WB-2 proposal](VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md) requests one coherent
-decision on local audio/schema/export, so subsequent reviewed implementation
-waves need not ask about every individual field. It is not yet approved.
+[WB-2 extension](VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md) received explicit
+user approval ("批准 WB-2 契约方案") on 2026-09-19. Subsequent reviewed
+implementation waves need not ask about every already approved field.
 Independent proposal review required an explicit asynchronous failure envelope.
 The draft now specifies `{job, error}` for submit/read/cancel, safe error/null
 states and pre-job rejection. Read-only re-review closed that issue; this is

@@ -395,7 +395,7 @@ def test_malformed_stored_json_fails_closed_without_rewriting(service, raw):
 
 
 @pytest.mark.parametrize("change", [
-    lambda doc: doc.update(schema_version=2),
+    lambda doc: doc.update(schema_version=3),
     lambda doc: doc.update(schema_version=True),
     lambda doc: doc.update(revision=True),
     lambda doc: doc.update(project_id="prj_" + "b" * 32),

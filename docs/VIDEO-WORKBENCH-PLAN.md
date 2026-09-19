@@ -10,7 +10,8 @@ Every phase entry/exit records the
 fixture-tested and live-qualified states must remain distinct.
 Authorization: user confirmed bounded cross-phase goal execution. WB-1 local
 acceptance passed; checkpoint `06cb37a` preserves it and W2-0. W2-1 implements
-existing video-clip fields. New fields/export contracts remain proposals.
+existing video-clip fields. The user has now approved the WB-2 schema-2/audio/
+export extension 0.1; W2-2 begins its versioned backend implementation.
 After WB-2 acceptance, WB-3 local work may begin under its reviewed contracts.
 No paid calls, private-media upload, push, release or deployment is authorized.
 Agent dispatch is bounded by explicit packet ownership, not this roster.
@@ -91,15 +92,16 @@ and its limits are in [W2-0](VIDEO-WORKBENCH-W2-0-SEGMENTS.md).
 | Order | Work packet | Concrete outcome and gate |
 | --- | --- | --- |
 | 1 / W1-5 | COMPLETE: existing local evidence | Recorded timings, final regression and independent review; do not rerun as a pending task |
-| 2 / W2-0 | Internal math complete; cross-phase review recorded | Audio/schema/export additions require the WB-2 proposal decision; no implicit project migration |
+| 2 / W2-0 | Internal math complete; WB-2 extension approved | W2-2 implements explicit versioned schema; no implicit project migration |
 | 3 / W2-1 first slice | Frozen video intervals saved/reopened; editing UI pending | Source-validated persistence and shell save-as preservation, no cloud calls or full NLE expansion |
 | 4 / remaining WB-2 | Auxiliary preparation and delivery | Complete frozen basic operations, original-source export and A/V/performance tests; the first slice alone is not whole WB-2 acceptance |
 | 5 / WB-3 foundation | Qualified model parameter profiles | Operation-scoped descriptors, defaults, fixed fields, cross-field validation, stale-plan rejection and two fake adapters |
 | 6 / WB-3 user flow | Prompt-based video editing | Preset/free instruction, separately authorized understanding, reviewed target description, one confirmed edit, playable candidate and explicit comparison/acceptance |
 | 7 / WB-4 | Whole-product readiness | Six-family scoped quality evidence, existing-generation regression, packaging and supported-platform checks |
 
-Current next dependency: confirm the
-[WB-2 local contract proposal](VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md).
+Current next task: implement the approved
+[WB-2 local contract extension](VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md),
+beginning with [W2-2](VIDEO-WORKBENCH-W2-2-VERSIONED-TIMELINE.md).
 The [cross-phase review](VIDEO-WORKBENCH-CROSS-PHASE-REVIEW.md) distinguishes
 existing fields from new schemas and records the later WB-3 decision boundary.
 

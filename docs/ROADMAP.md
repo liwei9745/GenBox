@@ -18,7 +18,7 @@ not promote any provider to `verified` and does not bypass WB-1 evidence.
 | --- | --- | --- |
 | WB-0: Scope, contracts and feasibility | **Complete (2026-09-18)** | W0.2-W0.5 evidence, frozen scope/contracts/limits/acceptance/ownership |
 | WB-1: Assets and projects | Complete (2026-09-19, confirmed local scope) | W1-5 timings, independent review and 2273-test full regression; later-platform cases not claimed |
-| WB-2: Basic editing and export | In Progress (video-clip persistence slice) | Editing UI, audio and real export remain; new contract proposal requires confirmation |
+| WB-2: Basic editing and export | In Progress (approved versioned timeline/export implementation) | Editing UI, mixed-media render and all local acceptance evidence remain |
 | WB-3: Online editing and provider extensions | Planned | Qualified adapter, candidate workflow and authorized live edit |
 | WB-4: Integrated acceptance | Planned | Regression, independent review and packaged-runtime evidence |
 
@@ -53,8 +53,8 @@ The [W2-0 packet](VIDEO-WORKBENCH-W2-0-SEGMENTS.md) owns internal interval
 math. [W2-1](VIDEO-WORKBENCH-W2-1-PROJECT-SEGMENTS.md) adds frozen video-clip
 persistence and save-as preservation. Timeline editing UI, audio, final export
 and online editing are not delivered. See the
-[cross-phase review](VIDEO-WORKBENCH-CROSS-PHASE-REVIEW.md) and pending
-[WB-2 contract proposal](VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md).
+[cross-phase review](VIDEO-WORKBENCH-CROSS-PHASE-REVIEW.md) and user-approved
+[WB-2 contract extension](VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md).
 
 ## Phase 0: Project Fact And Documentation Baseline
 

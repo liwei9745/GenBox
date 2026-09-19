@@ -10,13 +10,14 @@ Shared wiring stays coordinator-owned. Full W1-5 review is not implied.
 
 ## Current Collaboration Decision
 
-Current: coordinator owns W2-1 frozen video-clip project persistence, scoped
-shell save-as preservation, tests and documents. Reuse the independent reviewer
-for contract and stable-code checks. No new worker tree.
+Current: W2-1 is locally accepted. Following explicit WB-2 contract approval,
+coordinator owns W2-2 schema/store/routes and real API/browser verification;
+one bounded test implementer owns only `test_video_workbench_project_v2.py`.
+Reuse the independent reviewer for stable-code checks.
 The [cross-phase review](VIDEO-WORKBENCH-CROSS-PHASE-REVIEW.md) and
-[WB-2 proposal](VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md) separate existing
-field implementation from additions needing explicit approval.
-After approval, at most two implementers may work in disjoint timeline/UI
+[approved WB-2 extension](VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md) separate
+WB-2 authorization from still-pending WB-3 contract decisions.
+At most two implementers may work in disjoint timeline/UI
 and render/test packets; coordinator serializes schemas/routes and integration.
 WB-3 workers remain dependent on WB-2 acceptance and their own contract review.
 

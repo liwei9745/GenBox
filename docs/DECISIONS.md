@@ -872,3 +872,17 @@ cross-platform/hardening checks belong to WB-4. No numeric target is reduced
 and no known critical security/data-loss defect may be deferred. A deferred
 case stays NOT RUN and blocks its owning phase; phase allocation alone is not
 evidence of passing. WB-2 still requires its reviewed contract packet.
+
+### 2026-09-19 Addendum: Approved WB-2 Versioned Timeline And Export
+
+USER-CONFIRMED: "批准 WB-2 契约方案" approves sections A-C of
+`VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md` revision 0.1. Schema 2 adds explicit
+audio controls and mixed-media tracks; schema 1 is preserved. Conversion is
+user-triggered Save As with a new project ID, never a startup or in-place
+migration. Local export binds an immutable snapshot and verified original
+inputs; derived output and explicit library publication use authenticated,
+idempotent claims with sanitized asynchronous errors.
+
+This freezes the specified local additions and authorizes their implementation
+and synthetic verification. It does not accept WB-2 before its tests, approve
+WB-3 schemas/paid calls, or authorize production/dependency/release changes.

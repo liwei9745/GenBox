@@ -1,9 +1,11 @@
 # WB-2 Local Editing And Export Contract Decision
 
-Date: 2026-09-19. Revision: DRAFT 0.1.
-Status: **PROPOSED, requires explicit user confirmation before implementation.**
+Date: 2026-09-19. Revision: 0.1 (approved).
+Status: **USER-CONFIRMED: "批准 WB-2 契约方案" on 2026-09-19.**
 Parent: core contract 0.2, PRD VW-05/06 and acceptance VA-05/06/07/20.
-This document is not a schema freeze, migration authorization or PASS.
+Sections A-C are the frozen WB-2 extension. Approval authorizes implementation
+and synthetic verification, not automatic migration, phase acceptance or cloud
+and release side effects. The historical filename is retained for stable links.
 
 ## Why This Decision Is Needed
 
@@ -18,9 +20,9 @@ Read-only review of baseline `06cb37a` found:
   only upload/library claims today. A derived enum alone is not authorization.
 - Existing import/proxy recovery must not accidentally process export records.
 
-The proposal below settles WB-2 only. No online calls or new dependencies.
-User approval would authorize implementation/tests against these additions,
-not mark tests passed or enable unattended migration of existing user data.
+The approved extension below settles WB-2 only. No online calls or new
+dependencies. Implementation/tests may proceed; acceptance still requires
+evidence. Unattended migration of existing user data remains prohibited.
 
 ## A. Versioned Auxiliary Timeline
 
@@ -154,14 +156,14 @@ polling and verify that unknown worker exceptions cannot leak private paths.
 
 Private version-1 plan/job envelopes include owner, immutable project/input
 snapshot, plan binding, publication receipt and owned staging/lease descriptors.
-Proposed confined subdirectories:
+Approved confined subdirectories:
 
 ```text
 storage/video_workbench/jobs/export_plans/{plan_id}.json
 storage/video_workbench/jobs/exports/{job_id}.json
 ```
 
-These additions require approval; they must not be read by the old import
+These approved additions must not be read by the old import
 `job_*.json` recovery loop. Each envelope is capped at the existing 4-MiB
 project snapshot plus 256 KiB bounded metadata. Publication never copies
 credentials or instructions into a public job view. The existing one-render
@@ -218,9 +220,8 @@ delete/migrate existing user projects. Synthetic fixtures and tests stay in
 owned temporary stores. No paid usage, remote uploads, new packages or release
 side effects are authorized by approval of this document.
 
-## Decision Requested
+## Decision Recorded
 
-Approve A-C as the WB-2 local schema/export extension, while keeping explicit
-Save As conversion, no automatic migration and all cloud/release gates.
-If declined, schema-1 video persistence remains usable and no schema-2/export
-implementation is enabled. WB-3's separate decision record remains pending.
+The user explicitly approved A-C as the WB-2 local schema/export extension,
+keeping explicit Save As conversion, no automatic migration and all
+cloud/release gates. WB-3's separate contract decision remains pending.

@@ -1,6 +1,6 @@
 # Current Project Status
 
-## Active Phase: WB-2 Video Persistence / Contract Decision
+## Active Phase: WB-2 Versioned Timeline And Export
 
 - **WB-1 LOCAL PASS / 2026-09-19:** Confirmed gate ownership, scoped timing
   evidence and independent stable-difference review are complete.
@@ -10,8 +10,8 @@
 - **USER-CONFIRMED / GOAL:** Bounded unattended progress through WB-2 and,
   after acceptance, WB-3 readiness for a separately authorized live trial.
   All new contract/schema, paid/private upload, production, dependency and
-  push/release gates remain. Goal is not complete; execution is blocked on
-  explicit WB-2 contract approval after three consecutive gate observations.
+  push/release gates remain. The user explicitly approved the WB-2 contract
+  on 2026-09-19 ("批准 WB-2 契约方案"); the prior approval blocker is resolved.
 - **IMPLEMENTED / W2-1:** Existing schema-1 seven-field video clips now save,
   validate server-side source bounds and reopen without migration. At most
   20 contiguous video clips / 120 seconds; strict types, rate 1 and digest/
@@ -33,16 +33,23 @@
   support, export or AI editing. No user-file rewrite, service restart, paid
   call, private upload, dependency install, push or release. Preserve the four
   existing untracked debug directories.
-- **NEXT HUMAN GATE:** Confirm `VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md`
-  for explicit Save As schema-2 conversion, audio controls and immutable local
-  export/publication. It is DRAFT, not silently frozen by this goal.
+- **CURRENT:** Implement approved `VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md`
+  revision 0.1: explicit Save As schema-2 conversion, audio controls and immutable
+  local export/publication. First wave W2-2 data layer passed: strict mixed
+  picture/audio clips, explicit version creation, no in-place conversion,
+  and schema-2 shell save-as preservation.
+  Five interval/project/API suites: **431 passed in 19.42s**; full browser suite
+  **36 passed in 129.57s**; independent scoped review **128 passed in 8.45s**,
+  no actionable finding. These are overlapping scoped results, not a new
+  whole-repository run. Evidence: `VIDEO-WORKBENCH-W2-2-VERSIONED-TIMELINE.md`.
+  Next: bounded auxiliary UI and original-source render implementation.
   `VIDEO-WORKBENCH-CROSS-PHASE-REVIEW.md` records later WB-3 contract gaps.
   Do not start cloud adapters to bypass WB-2 acceptance.
 - **RESUME:** Worktree `GenBox-wb1-20260918`, branch
   `codex/wb1-baseline-20260918`; start with `git status --short`, W2-1 packet,
   the proposal decision and its recorded test commands. Implementation
-  checkpoint: `5e3c94e`. Record explicit proposal approval before schema-2 or
-  export implementation; an automatic goal continuation is not approval.
+  checkpoint: `5e3c94e`; approval-gate handoff `55c7189`.
+  Explicit user approval is now recorded, not inferred from an automatic turn.
   Earlier checkpoints are
   historical context where they conflict with this active phase.
 

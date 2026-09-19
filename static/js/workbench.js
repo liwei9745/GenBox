@@ -276,7 +276,7 @@
     var wantedTracks = project ? structuredClone(project.tracks) : null;
     try {
       if (!target || asCopy) {
-        target = await json('/projects', { method: 'POST', json: { title: title, output_profile: wantedProfile } });
+        target = await json('/projects', { method: 'POST', json: { title: title, output_profile: wantedProfile, schema_version: project ? project.schema_version : 1 } });
         if (!asCopy) { project = target; rememberProject(); }
       }
       var document = Object.assign({}, target, { title: title, output_profile: wantedProfile, asset_refs: wantedRefs, tracks: wantedTracks || target.tracks });

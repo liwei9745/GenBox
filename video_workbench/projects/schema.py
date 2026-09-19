@@ -1,4 +1,4 @@
-"""Strict schema-1 project validation with bounded video picture clips."""
+"""Strict versioned project validation for the bounded auxiliary timeline."""
 
 from datetime import datetime, timezone
 import json
@@ -22,6 +22,9 @@ _CLIP_FIELDS = {
     "timeline_start_us", "duration_us", "playback_rate",
 }
 MAX_PICTURE_CLIPS = 20
+MAX_AUDIO_CLIPS = 20
+MIN_STILL_DURATION_US = 500_000
+MAX_STILL_DURATION_US = 30_000_000
 
 
 def invalid(field):
@@ -37,6 +40,12 @@ def project_id(value):
 def positive_revision(value, field="revision"):
     if type(value) is not int or value < 1:
         raise invalid(field)
+    return value
+
+
+def version(value):
+    if type(value) is not int or value not in (1, 2):
+        raise invalid("schema_version")
     return value
 
 
@@ -120,14 +129,23 @@ def _reject_constant(_value):
     raise ValueError
 
 
-def _video_clips(clips, refs):
-    if len(clips) > MAX_PICTURE_CLIPS:
+def _audio(value):
+    _keys(value, {"muted", "gain_milli"}, "audio")
+    if (
+        type(value["muted"]) is not bool or type(value["gain_milli"]) is not int
+        or not 0 <= value["gain_milli"] <= 2000
+    ):
+        raise invalid("audio")
+
+
+def _clips(clips, refs, kind, schema_version, seen):
+    limit = MAX_PICTURE_CLIPS if kind == "picture" else MAX_AUDIO_CLIPS
+    if len(clips) > limit:
         raise invalid("tracks")
     assets = {ref["asset_id"]: ref for ref in refs}
-    seen = set()
-    start = 0
+    previous_end = 0
     for clip in clips:
-        _keys(clip, _CLIP_FIELDS, "tracks")
+        _keys(clip, _CLIP_FIELDS | ({"audio"} if schema_version == 2 else set()), "tracks")
         identity = _safe_id(clip["clip_id"], field="clip_id")
         if identity in seen:
             raise invalid("clip_id")
@@ -135,8 +153,14 @@ def _video_clips(clips, refs):
         asset_id = _safe_id(clip["asset_id"], field="asset_id")
         if asset_id not in assets:
             raise invalid("asset_refs")
-        if assets[asset_id]["kind"] != "video":
+        media_kind = assets[asset_id]["kind"]
+        if schema_version == 1 and media_kind != "video":
             raise _fail("unsupported_capability", "validate", field="tracks")
+        if (
+            kind == "picture" and media_kind not in {"video", "image"}
+            or kind == "audio" and media_kind != "audio"
+        ):
+            raise invalid("tracks")
         if any(type(clip[field]) is not int for field in (
             "source_in_us", "source_out_us", "timeline_start_us", "duration_us",
         )):
@@ -150,11 +174,24 @@ def _video_clips(clips, refs):
         if (
             not 0 <= clip["source_in_us"] < clip["source_out_us"]
             or clip["duration_us"] != clip["source_out_us"] - clip["source_in_us"]
-            or clip["timeline_start_us"] != start
+            or clip["timeline_start_us"] < previous_end
+            or kind == "picture" and clip["timeline_start_us"] != previous_end
         ):
             raise invalid("tracks")
-        start += clip["duration_us"]
-        if start > MAX_SELECTED_DURATION_US:
+        if media_kind == "image" and (
+            clip["source_in_us"] != 0
+            or not MIN_STILL_DURATION_US <= clip["duration_us"] <= MAX_STILL_DURATION_US
+        ):
+            raise invalid("tracks")
+        if schema_version == 2:
+            audio = clip["audio"]
+            if media_kind == "image":
+                if audio is not None:
+                    raise invalid("audio")
+            elif audio is not None or media_kind == "audio":
+                _audio(audio)
+        previous_end = clip["timeline_start_us"] + clip["duration_us"]
+        if previous_end > MAX_SELECTED_DURATION_US:
             raise _fail("duration_limit", "validate", field="tracks")
 
 
@@ -172,8 +209,7 @@ def decode(raw):
 
 def validate(document, *, normalize_title=False):
     _keys(document, _FIELDS, "document")
-    if type(document["schema_version"]) is not int or document["schema_version"] != 1:
-        raise invalid("schema_version")
+    schema_version = version(document["schema_version"])
     project_id(document["project_id"])
     positive_revision(document["revision"])
     clean_title = title(document["title"])
@@ -200,16 +236,16 @@ def validate(document, *, normalize_title=False):
     tracks = document["tracks"]
     if type(tracks) is not list or len(tracks) != 2:
         raise invalid("tracks")
+    clip_ids = set()
     for track, (identity, kind) in zip(
         tracks, (("trk_picture", "picture"), ("trk_audio", "audio")),
     ):
         _keys(track, {"track_id", "kind", "clips"}, "tracks")
         if track["track_id"] != identity or track["kind"] != kind or type(track["clips"]) is not list:
             raise invalid("tracks")
-        if kind == "picture":
-            _video_clips(track["clips"], refs)
-        elif track["clips"]:
+        if schema_version == 1 and kind == "audio" and track["clips"]:
             raise _fail("unsupported_capability", "validate", field="tracks")
+        _clips(track["clips"], refs, kind, schema_version, clip_ids)
     if type(document["candidate_refs"]) is not list:
         raise invalid("candidate_refs")
     if document["candidate_refs"]:

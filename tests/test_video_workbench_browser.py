@@ -272,6 +272,45 @@ def test_save_as_keeps_api_created_video_segments(wb, conflicting):
     assert not errors
 
 
+def test_schema2_save_as_retains_version_audio_and_source_project(wb):
+    page, _, url, errors = wb
+    import_files(page, "av-aac.mp4")
+    expect(page.locator(".wb-asset")).to_have_count(1)
+    asset = api(page, url, "/assets")["items"][0]
+    profile = {
+        "profile_id": "landscape_1080p_30", "canvas": {"width": 1920, "height": 1080},
+        "fps": {"num": 30, "den": 1}, "fit_mode": "contain",
+    }
+    doc = api(page, url, "/projects", "post", {
+        "title": "Version two audio", "output_profile": profile, "schema_version": 2,
+    })
+    doc["asset_refs"] = [{
+        "asset_id": asset["asset_id"], "kind": "video", "digest": asset["content_sha256"],
+    }]
+    doc["tracks"][0]["clips"] = [{
+        "clip_id": "clip_browser_audio", "asset_id": asset["asset_id"],
+        "source_in_us": 0, "source_out_us": 1_000_000,
+        "timeline_start_us": 0, "duration_us": 1_000_000,
+        "playback_rate": {"num": 1, "den": 1}, "audio": {"muted": True, "gain_milli": 600},
+    }]
+    source = api(page, url, "/projects/" + doc["project_id"], "put",
+                 {"expected_revision": doc["revision"], "document": doc})
+    page.locator("#wbOpen").click()
+    page.locator("#wbOpenID").fill(source["project_id"])
+    page.locator("#wbOpenID").press("Enter")
+    expect(page.locator("#wbProjectID")).to_have_text(source["project_id"], timeout=15000)
+    page.locator("#wbSaveAs").click()
+    expect(page.locator("#wbSaveState")).to_have_text("已保存", timeout=15000)
+    copy_id = page.locator("#wbProjectID").inner_text()
+    assert copy_id != source["project_id"]
+    copied = api(page, url, "/projects/" + copy_id)
+    assert copied["schema_version"] == 2
+    assert copied["tracks"] == source["tracks"]
+    assert copied["asset_refs"] == source["asset_refs"]
+    assert api(page, url, "/projects/" + source["project_id"]) == source
+    assert not errors
+
+
 def test_missing_reference_survives_reopen_and_rename(wb):
     page, service, url, errors = wb
     import_files(page, "still.png")

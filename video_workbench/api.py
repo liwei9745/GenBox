@@ -141,7 +141,11 @@ def build_router(get_service, get_admin_key, allowed_origins):
     @router.post("/projects")
     async def create_project(request: Request):
         body = await json_body(request, 4096)
-        if not isinstance(body, dict) or set(body) != {"title", "output_profile"}:
+        required = {"title", "output_profile"}
+        if (
+            not isinstance(body, dict) or not required <= set(body)
+            or set(body) - (required | {"schema_version"})
+        ):
             raise _fail("invalid_request", "admission")
         result = await run_in_threadpool(
             resolve_service().projects.create, WORKSPACE_OWNER, **body,

@@ -23,8 +23,9 @@ class ProjectStore:
         self.service.media._assert_confined(path, self.root)
         return path
 
-    def create(self, owner, title, output_profile):
+    def create(self, owner, title, output_profile, *, schema_version=1):
         self.service._owner(owner)
+        schema.version(schema_version)
         clean_title = schema.title(title)
         profile = schema.output_profile(output_profile)
         with self.service._exclusive(), self.service.runtime.lock:
@@ -35,7 +36,7 @@ class ProjectStore:
                 raise _fail("conflict", "publish")
             now = schema.now()
             document = {
-                "schema_version": 1, "project_id": identity, "revision": 1,
+                "schema_version": schema_version, "project_id": identity, "revision": 1,
                 "title": clean_title, "output_profile": profile, "asset_refs": [],
                 "tracks": [
                     {"track_id": "trk_picture", "kind": "picture", "clips": []},
@@ -67,6 +68,8 @@ class ProjectStore:
             previous = self._read(path)
             if expected_revision != previous["revision"] or draft["revision"] != previous["revision"]:
                 raise _fail("conflict", "save", field="expected_revision")
+            if draft["schema_version"] != previous["schema_version"]:
+                raise schema.invalid("schema_version")
             if any(draft[field] != previous[field] for field in ("created_at", "updated_at")):
                 raise schema.invalid("timestamps")
             assets = self._validate_assets(owner, draft["asset_refs"], previous["asset_refs"])
@@ -101,27 +104,45 @@ class ProjectStore:
 
     def _validate_clips(self, draft, previous, assets):
         retained = {
-            clip["clip_id"]: clip for clip in previous["tracks"][0]["clips"]
+            (track["kind"], clip["clip_id"]): clip
+            for track in previous["tracks"] for clip in track["clips"]
         }
-        for clip in draft["tracks"][0]["clips"]:
-            asset = assets.get(clip["asset_id"])
-            if asset is None:
-                # A retained missing reference permits preservation, not new use.
-                if retained.get(clip["clip_id"]) != clip:
+        for track in draft["tracks"]:
+            for clip in track["clips"]:
+                asset = assets.get(clip["asset_id"])
+                if asset is None:
+                    # Missing-reference permission preserves the whole old clip.
+                    if retained.get((track["kind"], clip["clip_id"])) != clip:
+                        raise _fail("conflict", "save", field="tracks")
+                    continue
+                metadata = getattr(asset, "metadata", None)
+                if metadata is None:
                     raise _fail("conflict", "save", field="tracks")
-                continue
-            metadata = getattr(asset, "metadata", None)
-            if (
-                metadata is None or type(metadata.duration_us) is not int
-                or metadata.duration_us <= 0 or metadata.video_streams != 1
-            ):
-                raise _fail("conflict", "save", field="tracks")
-            try:
-                VideoInterval(
-                    metadata.duration_us, clip["source_in_us"], clip["source_out_us"],
-                )
-            except ValueError:
-                raise schema.invalid("tracks") from None
+                if asset.kind != "image":
+                    if type(metadata.duration_us) is not int or metadata.duration_us <= 0:
+                        raise _fail("conflict", "save", field="tracks")
+                    try:
+                        VideoInterval(
+                            metadata.duration_us, clip["source_in_us"], clip["source_out_us"],
+                        )
+                    except ValueError:
+                        raise schema.invalid("tracks") from None
+                video_streams = getattr(metadata, "video_streams", None)
+                if (
+                    type(video_streams) is not int
+                    or video_streams != (0 if asset.kind == "audio" else 1)
+                ):
+                    raise _fail("conflict", "save", field="tracks")
+                if draft["schema_version"] == 2:
+                    audio_streams = getattr(metadata, "audio_streams", None)
+                    if (
+                        type(audio_streams) is not int or audio_streams not in (0, 1)
+                        or asset.kind == "image" and audio_streams != 0
+                        or asset.kind == "audio" and audio_streams != 1
+                    ):
+                        raise _fail("conflict", "save", field="tracks")
+                    if (clip["audio"] is not None) != (audio_streams == 1):
+                        raise schema.invalid("audio")
 
     def _read(self, path):
         self.service.media._assert_confined(path, self.root)
