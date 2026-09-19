@@ -1,6 +1,38 @@
 # Current Project Status
 
-## Active Phase: WB-2 Versioned Timeline And Export
+## Active Phase: WB-3 Contract Preparation
+
+- **WB-2 LOCAL PASS / 2026-09-19:** Reviewed production checkpoint `fd58b6e`.
+  Full exact-source regression: **2720 passed in 962.57s**, no skips.
+  Two subsequently added test-only acceptance cases: **2 passed in 48.90s**;
+  not included in the 2720 count. Evidence/limits:
+  `VIDEO-WORKBENCH-WB2-ACCEPTANCE.md`.
+- **DELIVERED LOCALLY:** Explicit versioned mixed-media editing, immutable
+  export plans, durable/cancellable jobs, interrupted-state recovery,
+  independently authorized derived assets and idempotent explicit library
+  publication. Real UI mixed-media export survives normal backend process
+  restart with original files and exact project snapshot unchanged.
+- **MEASURED:** 120-second/20-clip/1080p export duration 120.000 s; tail A/V
+  difference 0.0625 ms; render 32.16446 s; sampled combined peak RSS 334925824
+  bytes. Warm open max 46.60 ms; 100 move/undo/redo actions p95 49.90 ms.
+  Synthetic warm local evidence, not every operation/platform or online AI.
+- **REVIEW:** Backend and UI/lifecycle findings fixed and independently
+  rechecked. Added missing full-envelope signal/memory and real process-restart
+  evidence. No remaining identified WB-2 blocker; AI/live/platform gates remain.
+- **NEXT:** WB-3 proposal/type/consent/candidate/recovery decision packet and
+  independent review, then explicit user contract approval before coding.
+  Six semantic preset families and multi-provider edit/understanding are
+  still planned. No model is qualified by the completed local export work.
+- **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the
+  ambient release checkout. Read this section, final WB-2 acceptance and
+  cross-phase review. Preserve four untracked `tmp-debug-media*` directories.
+  No real cloud call/private upload, migration, dependency install,
+  production change, push or release is authorized. Active goal is not complete.
+
+## Historical WB-2 Implementation Checkpoints
+
+The evidence below records successive pre-acceptance states. Current phase and
+acceptance are defined above and in `VIDEO-WORKBENCH-WB2-ACCEPTANCE.md`.
 
 - **WB-1 LOCAL PASS / 2026-09-19:** Confirmed gate ownership, scoped timing
   evidence and independent stable-difference review are complete.

@@ -18,8 +18,9 @@ through VW-13 and first-release/deferred scope. WB-1 asset, project and UI
 foundations passed WB-1 local acceptance. WB-2 now implements versioned
 mixed-media persistence, auxiliary source-range editing and private
 original-source rendering with synthetic local evidence. Durable export jobs,
-recovery and explicit library publication now have a locally tested backend;
-workbench UI connection and combined acceptance remain pending.
+recovery and explicit library publication now have real UI integration and
+[WB-2 local acceptance](VIDEO-WORKBENCH-WB2-ACCEPTANCE.md), including normal
+backend process restart and full-envelope A/V measurements.
 AI understanding/editing and candidate comparison remain planned, not delivered.
 Existing extension-center goals and acceptance remain unchanged.
 

@@ -1,7 +1,7 @@
 # Video Workbench Agent Collaboration Protocol
 
 Date: 2026-09-19. Revision: 0.9.
-Status: **Bounded cross-phase goal authorized; WB-2 is the active phase.**
+Status: **WB-2 local scope accepted; WB-3 contract preparation is active.**
 
 The prior media/candidate checkpoints were coordinator-only. Following user
 approval to continue the recommended next stage, W1-3 uses a project-storage
@@ -10,22 +10,19 @@ Shared wiring stays coordinator-owned. Full W1-5 review is not implied.
 
 ## Current Collaboration Decision
 
-Current: W2-2 persistence is locally verified; W2-3 editor/private rendering and
-W2-4 export backend are implemented, with combined acceptance still pending.
-Coordinator owns export storage/lifecycle, shared API/asset wiring and documents.
-The bounded test implementer owns `test_video_workbench_export_contract.py`;
-71 focused cases pass. The independent reviewer reproduced two publication/
-listing defects; both fixes passed read-only re-review and focused regression.
-The next bounded implementer owns only `static/js/workbench.js`,
-`static/css/workbench.css` and `test_video_workbench_export_browser.py` for
-real export UI integration. Existing browser/full regression finishes before
-those UI files change. No backend contract changes are delegated.
+Current: [WB-2 local acceptance](VIDEO-WORKBENCH-WB2-ACCEPTANCE.md) is complete.
+Coordinator owns shared contracts, schemas/routes, authoritative documents,
+evidence and local commits. Reuse the independent reviewer for the proposed
+WB-3 contract and its completeness/security checks; no implementer is dispatched
+before approval. Previous bounded implementation packets are closed.
+The reviewer rechecked backend/UI fixes and the final acceptance-test gaps;
+coordinator ran 2720 full-suite tests plus two later supplement cases.
 The [cross-phase review](VIDEO-WORKBENCH-CROSS-PHASE-REVIEW.md) and
 [approved WB-2 extension](VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md) separate
 WB-2 authorization from still-pending WB-3 contract decisions.
 At most two implementers may work in disjoint timeline/UI
 and render/test packets; coordinator serializes schemas/routes and integration.
-WB-3 workers remain dependent on WB-2 acceptance and their own contract review.
+WB-3 workers remain dependent on their own contract review and user approval.
 
 Historical W1-5 arrangement:
 

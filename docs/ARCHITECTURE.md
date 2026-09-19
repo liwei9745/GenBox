@@ -113,11 +113,12 @@ complete decode, output shape/timing and input integrity. It does not yet grant
 derived-asset access on its own. The separate
 [W2-4 export service](VIDEO-WORKBENCH-W2-4-EXPORT.md) now implements bounded
 immutable journals, original/output leases, independent derived claims and
-explicit no-clobber library publication. Local backend tests and review are
-recorded separately from pending user-facing export UI acceptance.
+explicit no-clobber library publication. Real UI plan/submit/poll/cancel/
+preview/publish, uncertain-request reconciliation and normal backend restart
+now have [WB-2 local acceptance](VIDEO-WORKBENCH-WB2-ACCEPTANCE.md).
 Public task reads stay nonterminal while
 an owned worker finalizes cleanup; durable outcomes still support crash recovery.
-User-facing final-export UI and online-edit modules remain planned. Existing generation
+Online-edit modules remain planned. Existing generation
 routes and transports remain unchanged.
 
 ## Future Message Channel Architecture

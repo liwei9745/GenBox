@@ -1,6 +1,6 @@
 # W2-4 Durable Local Export
 
-Date: 2026-09-19. Status: IMPLEMENTED API AND UI; final regression pending.
+Date: 2026-09-19. Status: LOCAL PASS; see final WB-2 acceptance ledger.
 Authority: approved WB-2 extension revision 0.1, sections B/C.
 Workspace: `GenBox-wb1-20260918`, branch `codex/wb1-baseline-20260918`.
 No new packages, model calls, private uploads, service restarts or releases.
@@ -62,15 +62,14 @@ not be summed as independent acceptance evidence.
   cases. Final integrated UI-source regression remains required.
   No final WB-2 acceptance is asserted by these focused results.
 
-## Remaining Gates
+## Final Gate Update
 
-1. Run final integrated-source whole-repository regression after the reviewed
-   UI/cleanup fixes below. A diagnostic full run was deliberately stopped
-   after independent review found two P2 defects; it is not passing evidence.
-2. Reconcile individual WB-2 criteria with the combined evidence and preserve
-   the reviewed local checkpoint.
-3. Accept WB-2 only with the required combined evidence. Then prepare WB-3
-   contracts without starting unapproved online calls.
+[WB-2 acceptance](VIDEO-WORKBENCH-WB2-ACCEPTANCE.md) records production
+checkpoint `fd58b6e`: **2720 passed in 962.57s** and two subsequently added
+test-only full-envelope/restart cases: **2 passed in 48.90s**.
+Local phase gates are closed. Earlier pending-source statements below are
+historical; no old/interrupted run is being relabelled as a pass.
+Next is WB-3 contract preparation, not unapproved online calls.
 
 ## Integrated UI And Review
 

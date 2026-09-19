@@ -1,11 +1,17 @@
 # Video Workbench Acceptance Matrix
 
 Date: 2026-09-19. Revision: 0.9 (proposed AI-first subcases; frozen gates unchanged).
-Status: **WB-0 and confirmed WB-1 local scope PASS; WB-2 internal interval slice
-verified. Full multi-phase cases and live/platform acceptance remain open.**
+Status: **WB-0, confirmed WB-1 and bounded WB-2 local scope PASS.
+Full multi-phase cases and live/platform acceptance remain open.**
 No historical generation test result counts as workbench acceptance.
 
 ## WB-2 Export Evidence
+
+Final [WB-2 ledger](VIDEO-WORKBENCH-WB2-ACCEPTANCE.md) supersedes pending
+whole-phase statements below: production checkpoint `fd58b6e` passed **2720**
+full-suite tests; two later test-only complete-envelope/restart cases passed
+separately. Local VA-05/06/07 and designated VA-12/13/15/20 subcases are accepted.
+Live AI, abnormal power-loss guarantees and packaged-platform cases are not.
 
 The [W2-3 packet](VIDEO-WORKBENCH-W2-3-EDITOR-RENDER.md) owns the auxiliary
 editor and mixed-media render evidence. The
@@ -30,9 +36,9 @@ subcases only at their tested scope:
 - VA-20 local timeline sample: 120 seconds / 20 picture clips / independent
   audio / 1080p source; ten warm opens max 46.60 ms, 100 move/undo/redo actions
   p95 49.90 ms. Other edit-operation latency is not inferred from this sample.
-- Final whole-phase exact-source regression and acceptance reconciliation
-  remain pending. No whole WB-2 completion is asserted; online AI and
-  packaged-platform cases are unchanged.
+- Final production-source regression and acceptance reconciliation passed;
+  complete-envelope A/V/memory and true process-restart browser evidence are
+  in the final ledger. Online AI and packaged-platform cases are unchanged.
 
 ## W1-5 Local Evidence Update
 
