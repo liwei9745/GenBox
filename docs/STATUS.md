@@ -1,10 +1,10 @@
 # Current Project Status
 
-## Active Phase: WB-1 W1-3 Durable Projects (Backend Locally Verified)
+## Active Phase: WB-1 W1-5 Integrated Verification (In Progress)
 
-- **GOAL:** Implement and verify the frozen project shell's create/read/save,
-  optimistic revision conflicts, restart recovery and missing-reference safety.
-  This is not the entire WB-1 asset/project/UI acceptance gate.
+- **GOAL:** Verify the integrated media/project/UI slice, close independent
+  review findings and record individual acceptance/performance evidence before
+  timeline development. Do not waive outstanding gates.
 - **CURRENT STAGE:** W1-0 and W1-1 passed on 2026-09-18. On 2026-09-18 the
   autonomous execution protocol was enabled in
   `docs/VIDEO-WORKBENCH-AUTONOMOUS-EXECUTION.md`. The clean branch is
@@ -22,18 +22,74 @@
   pass and independent scoped review found no actionable issues.
   Full regression passed with 2222 tests; dedicated-branch preservation follows
   scoped final checks.
-  Independent workbench UI remains unimplemented.
+  W1-3 is preserved at `f057e47`. W1-4 now implements external import,
+  library selection, authenticated preview, project references/save/reopen and
+  error recovery. Whole-repository regression passed with 2254 tests; four
+  populated responsive viewports were inspected. The subsequent user-requested
+  isolated DEV-no-login delta passed the final 75-test browser/lab/security
+  regression. W1-5 is now running; full acceptance is not yet claimed.
 - **GUARDRAILS:** Use synthetic local fixtures only, make no paid generation
   calls, do not upload private media, keep existing generation routes unchanged,
   keep shared contracts/status/release files under coordinator ownership, and
   pause for the manual gates in the autonomous execution protocol.
-- **EXIT CONDITION:** W1-3 focused/full regression, fault/process-interruption
-  tests, independent scoped code check and sanitization before dedicated-branch
-  preservation. Browser journeys and full integrated review remain W1-4/W1-5.
-- **CURRENT HANDOFF:** `docs/VIDEO-WORKBENCH-W1-3-PROJECTS.md` defines exact
-  operations and ownership. Project Agent owns storage/unit tests; coordinator
-  owns shared routes, integration tests and documents. W1-2 backend dependencies
-  are verified, not the entire media/browser/packaging acceptance matrix.
+- **EXIT CONDITION:** Individual VA-01/02/03/04/12/13/15/20 evidence ledger,
+  integrated scoped review, applicable regressions and explicit remaining gaps.
+- **CURRENT HANDOFF:** `docs/VIDEO-WORKBENCH-W1-5-INTEGRATION.md` defines scope
+  and evidence. Use `GenBox-wb1-20260918`, branch
+  `codex/wb1-baseline-20260918`, not the ambient release worktree. UI integration
+  is preserved in the working tree. W1-5 added reproducible measurements and
+  response-loss/cleanup-finalization regressions. Preserve all four existing
+  untracked debug directories.
+  Local checkpoint preservation only; no production, paid Provider, push or
+  release actions.
+
+## 2026-09-19 W1-5 Running Checkpoint
+
+- **IMPLEMENTED:** Public task projections remain `running/cleanup` while the
+  owned worker is finalizing, even when the crash-recovery journal already
+  contains a terminal outcome. This prevents clients from permanently stopping
+  polling before cleanup failures are known; published assets remain available.
+- **VERIFIED / FOCUSED:** Task lifecycle suite `14 passed in 9.51s`;
+  delayed-cleanup browser regression `1 passed in 6.36s`; accepted-response-loss
+  no-replay regression `1 passed in 3.93s`.
+- **VERIFIED / MEASUREMENT:** 21-reference shell, 20 deterministic 1080p PNGs
+  plus synthetic audio; ten warm opens p95 223.93 ms. Five warm library pages
+  (20 of 42 candidates) p95 174.17 ms; zero unselected preview requests.
+  This is not the frozen two-minute timeline benchmark. Details in W1-5 packet.
+- **VERIFIED / FINAL SOURCE:** All workbench modules plus setup-security:
+  `461 passed in 225.54s`. Independent repair recheck: `16 passed in 33.04s`,
+  no remaining finding in that fix. Earlier-started whole-suite run:
+  `2257 passed in 485.11s`, predating the final cleanup fix.
+- **NEXT / IN PROGRESS:** Remaining stress/corpus/recovery/logging evidence and
+  an explicit resolution of the timeline-dependent VA-20 envelope. Final-source
+  whole-suite rerun and stable-checkpoint review remain. Do not begin WB-2 or
+  mark whole WB-1 complete from these scoped results. See W1-5 packet.
+
+## 2026-09-19 W1-4 Recovery Checkpoint
+
+- **VERIFIED / FULL:** `python -m pytest -q -W
+  error::pytest.PytestUnhandledThreadExceptionWarning` ->
+  `2254 passed in 457.44s` before the final DEV-no-login delta.
+- **VERIFIED / FINAL DELTA:** `python -m pytest
+  tests/test_video_workbench_browser.py tests/test_video_workbench_lab.py
+  tests/test_setup_security.py -q -W
+  error::pytest.PytestUnhandledThreadExceptionWarning` ->
+  `75 passed in 112.17s`. Scoped DEV review clean.
+- **VERIFIED / REVIEW:** Read-only review findings for stale selection,
+  failed-job success reporting, content identity changes and cancellation-test
+  timing are closed. A fault-injection test's admission reservation leak was
+  corrected with owned-stage cleanup; the original full-run failures and
+  successful rerun are recorded in the W1-4 packet.
+- **USER-CONFIRMED / DEV:** The synthetic loopback lab supports explicit
+  `--dev-no-login`; normal service auth/CSRF remain unchanged. On
+  2026-09-19 at 13:15 +08:00 port 8906 was verified as DEV without login.
+  Access is local-only and uses temporary synthetic stores, not the user library.
+- **LIMITATION:** Accepted import with a lost response before receiving its job
+  ID cannot be auto-discovered after refresh; the browser never replays it.
+  No project listing/relink, timeline, export, online editing or release.
+- **RESUME:** Read `VIDEO-WORKBENCH-W1-4-UI.md`, check Git state and final test
+  evidence, then prepare W1-5 acceptance ledger/review/VA-20 measurements.
+  Do not advance directly to WB-2 or reinterpret local lab evidence as packaging.
 
 ## 2026-09-19 Durable Project Backend Checkpoint (UTC)
 

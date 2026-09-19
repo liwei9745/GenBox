@@ -1,8 +1,31 @@
 # Video Workbench Acceptance Matrix
 
 Date: 2026-09-19 (UTC). Revision: 0.8 (evidence update; case criteria unchanged).
-Status: **WB-0 planning gates PASS; W1-2 media and W1-3 project backend subcases have local evidence; full WB-1-WB-4 cases remain unaccepted.**
+Status: **WB-0 PASS; W1-4 local UI verified; W1-5 integrated verification in progress. Full WB-1-WB-4 cases remain unaccepted.**
 No historical generation test result counts as workbench acceptance.
+
+## W1-5 Local Evidence Update
+
+The [integrated packet](VIDEO-WORKBENCH-W1-5-INTEGRATION.md) records current
+review, regression and measurement results. This supersedes the older table's
+UI `NOT RUN` entries only for the observed W1-4 local workflows; later timeline
+and packaged requirements remain unchanged.
+
+- VA-01/02/03: real browser save/reopen/conflict, file picker/drop,
+  lazy/digest-bound library registration and media URL cleanup are verified.
+  Lost accepted-response coverage proves no automatic resubmission, not
+  automatic discovery of an unknown job ID.
+- VA-12/15: integrated review found and fixed premature terminal reporting
+  before cleanup. Delayed-cleanup API/browser tests and independent recheck pass.
+- VA-20: warm 21-reference project shell p95 223.93 ms; 20-item library page
+  p95 174.17 ms on the recorded Windows hardware. The frozen two-minute
+  timeline, seek/actions/export and A/V-sync benchmarks remain NOT RUN.
+- VA-04/13: earlier local boundary/auth/error fixtures remain evidence.
+  Physical byte-limit stress, broader hostile corpus, deployment access logs
+  and packaged/cross-platform execution are not promoted to PASS.
+
+Whole-phase completion still requires the final evidence/remaining-gap decision
+and stable integrated checkpoint. No contract target is silently reduced.
 
 ## WB-1 Backend Local Evidence
 

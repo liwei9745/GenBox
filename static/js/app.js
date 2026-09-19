@@ -184,6 +184,13 @@ function doLogin() {
     return _loadProvidersAfterLogin(attempt).then(function() {
       if (attempt !== _loginAttemptGeneration) return;
       return checkSetupWizard(attempt);
+    }).then(function() {
+      if (attempt === _loginAttemptGeneration && _adminKey) {
+        document.getElementById('loginKeyInput').value = '';
+        if (typeof window.dispatchEvent === 'function') {
+          window.dispatchEvent(new CustomEvent('genbox-authenticated'));
+        }
+      }
     });
   }).catch(function() {
     if (attempt !== _loginAttemptGeneration) return;
@@ -774,6 +781,12 @@ window.buildModelOptsGrouped = function(models, selectedModel, groupFn) {
 window.switchNav = function(name, el) {
   document.getElementById('pageGenerate').classList.toggle('hidden', name !== 'generate');
   document.getElementById('pageVideo').classList.toggle('hidden', name !== 'video');
+  var workbenchPage = document.getElementById('pageWorkbench');
+  if (workbenchPage) workbenchPage.classList.toggle('hidden', name !== 'workbench');
+  if (window.genboxWorkbench) {
+    if (name === 'workbench') window.genboxWorkbench.enter();
+    else window.genboxWorkbench.leave();
+  }
   document.getElementById('pageGallery').classList.toggle('hidden', name !== 'gallery');
   document.getElementById('pageHistory').classList.toggle('hidden', name !== 'history');
   document.getElementById('pageDashboard').classList.toggle('hidden', name !== 'dashboard');

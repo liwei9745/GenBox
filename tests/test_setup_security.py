@@ -1167,6 +1167,19 @@ def test_frontend_never_persists_admin_key_in_browser_storage():
                 assert "Number(localStorage.getItem(PRECISION_INSPECTOR_WIDTH_STORAGE_KEY))" in inspector_reader
                 assert "Number.isFinite(saved) && saved > 0" in inspector_reader
                 continue
+            if key_expression == "STORAGE+key":
+                assert script.name == "workbench.js" and store == "localStorage"
+                assert "var STORAGE = 'genbox.workbench.v1.';" in source
+                writer = _extract_js_function(source, "remember")
+                assert "key === 'project'" in writer and "key === 'jobs'" in writer
+                assert "/^prj_[0-9a-f]{32}$/" in writer
+                assert "/^job_[0-9a-f]{64}$/" in writer
+                assert "!pattern || !Array.isArray(ids)" in writer
+                assert "pattern.test(id)" in writer
+                assert "JSON.stringify(safeIDs)" in writer
+                for forbidden in ("_adminKey", "candidate", "prompt", "filename"):
+                    assert forbidden not in writer
+                continue
             if store == "localStorage":
                 assert key_expression in allowed_local_keys | allowed_dynamic_local_keys, (
                     script,

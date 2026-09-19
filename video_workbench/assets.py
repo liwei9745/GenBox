@@ -223,9 +223,14 @@ class AssetService:
         self._write_job(path, data)
         return path, data, True
 
-    @staticmethod
-    def _response(data):
-        return {"job": dict(data["view"]), "files": list(data["results"])}
+    def _response(self, data):
+        with self.runtime.lock:
+            view = dict(data["view"])
+            # The durable outcome is written before cleanup for crash recovery.
+            # Clients must keep polling until the owned worker has finalized it.
+            if view["state"] in _TERMINAL and view["job_id"] in self._active:
+                view.update(state="running", stage="cleanup")
+            return {"job": view, "files": list(data["results"])}
 
     def _for_listing(self, key, paths, verify):
         def fingerprint():

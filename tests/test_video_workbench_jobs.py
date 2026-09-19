@@ -27,7 +27,7 @@ def wait_job(service, job_id):
         result = service.job(WORKSPACE_OWNER, job_id)
         with service.runtime.lock:
             active = job_id in service._active
-        if not active:
+        if not active and result["job"]["state"] in {"succeeded", "failed", "cancelled", "interrupted"}:
             return result
         time.sleep(0.02)
     pytest.fail("job did not stop within five seconds")
@@ -78,6 +78,66 @@ def test_async_success_has_original_and_no_private_journal_fields(runtime):
     record = service.asset(WORKSPACE_OWNER, result["files"][0]["asset_id"])
     assert record.storage_path.read_bytes() == (FIXTURES / "cfr-h264.mp4").read_bytes()
     assert service.runtime._leases == {}
+
+
+@pytest.mark.parametrize("operation", ["import", "proxy"])
+def test_terminal_response_waits_for_owned_cleanup(runtime, monkeypatch, operation):
+    from video_workbench.media.ingest import _fail
+
+    client, service = runtime
+    entered, release = threading.Event(), threading.Event()
+    cleanup_snapshots = []
+    if operation == "proxy":
+        imported = upload(client)
+        identity = imported.json()["files"][0]["asset_id"]
+        original = service._recover_staging
+
+        def held_cleanup(path, data):
+            cleanup_snapshots.append(service._response(data))
+            entered.set()
+            assert release.wait(15)
+            data["view"].update(state="failed", stage="cleanup")
+            service._write_job(path, data)
+
+        monkeypatch.setattr(service, "_recover_staging", held_cleanup)
+        response = client.post(PREFIX + "/assets/" + identity + "/proxy",
+                               headers={**HEADERS, "X-Request-ID": "delayed-cleanup"})
+    else:
+        original = service.media.cleanup_staged
+
+        def held_cleanup(staged):
+            entered.set()
+            assert release.wait(15)
+            raise _fail("cleanup_pending", "cleanup", retryable=True)
+
+        monkeypatch.setattr(service.media, "cleanup_staged", held_cleanup)
+        response = upload(client, headers={**HEADERS, "Prefer": "respond-async"})
+    job_id = response.json()["job"]["job_id"]
+    try:
+        assert response.status_code == (202 if operation == "proxy" else 200)
+        assert entered.wait(10)
+        if operation == "proxy":
+            snapshot = cleanup_snapshots[0]
+        else:
+            snapshot = client.get(PREFIX + "/jobs/" + job_id, headers=HEADERS).json()
+        assert snapshot["job"]["state"] == "running"
+        assert snapshot["job"]["stage"] == "cleanup"
+    finally:
+        release.set()
+    try:
+        terminal = wait_job(service, job_id)
+        assert terminal["job"]["state"] == "failed"
+        assert terminal["job"]["stage"] == "cleanup"
+        assert service.list_assets(WORKSPACE_OWNER)["items"]
+    finally:
+        if operation == "proxy":
+            monkeypatch.setattr(service, "_recover_staging", original)
+            path = service.jobs / (job_id + ".json")
+            original(path, service._read_job(path, WORKSPACE_OWNER))
+        else:
+            monkeypatch.setattr(service.media, "cleanup_staged", original)
+            for staged in tuple(service.media._issued.values()):
+                original(staged)
 
 
 def test_store_lock_prevents_second_runtime_and_releases_on_close(tmp_path):

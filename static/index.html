@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/static/css/app.css?v=38">
   <link rel="stylesheet" href="/static/css/pages.css?v=17">
   <link rel="stylesheet" href="/static/css/video-workbench.css?v=10">
+  <link rel="stylesheet" href="/static/css/workbench.css?v=1">
 </head>
 <body>
 
@@ -264,6 +265,7 @@
       <div class="nav-item" id="navGallery" onclick="switchNav('gallery',this)" title="媒体库" data-i18n-title="nav.library"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="14" height="13" rx="2"/><path d="M8 6V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2"/><circle cx="8.5" cy="10" r="1.25"/><path d="m5.5 17 4-4 2.5 2.5 2-2 3.5 3.5"/></svg></span><span class="nav-label"><span data-i18n="nav.library">媒体库</span></span></div>
       <div class="nav-item" id="navHistory" onclick="switchNav('history',this)" title="历史" data-i18n-title="nav.history"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span><span class="nav-label"><span data-i18n="nav.history">历史</span></span></div>
       <div class="nav-item" id="navExtensions" onclick="switchNav('extensions',this)" title="扩展功能" data-i18n-title="nav.extensions"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h10M5 7v10m14-10v10M7 19h10"/></svg></span><span class="nav-label"><span data-i18n="nav.extensions">扩展功能</span></span></div>
+      <a class="nav-item" id="navWorkbench" href="#/workbench" title="剪辑工作台" aria-label="剪辑工作台"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-label"><span>剪辑工作台</span></span></a>
     </nav>
     <div class="sidebar-divider"></div>
     <nav class="sidebar-nav" style="flex:none;">
@@ -1111,6 +1113,7 @@
     </div>
 
     <!-- ════════════════ PAGE: Video ════════════════ -->
+    <div id="pageWorkbench" class="page-content hidden"></div>
     <div id="pageVideo" class="page-content hidden">
       <div class="creator-mode-bar"><div class="page-heading creator-heading"><div class="page-heading-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m9 9 4 3-4 3Zm7 1 5-3v10l-5-3"/></svg></div><div class="page-heading-copy"><span class="page-heading-kicker">GENBOX MOTION STUDIO</span><strong id="videoWorkbenchTitle"><span data-i18n="video.multi_title">多模型视频对比</span></strong><span id="videoWorkbenchHint"><span data-i18n="video.multi_hint">同时提交多个视频模型，集中比较生成结果。</span></span></div></div><label class="creator-single-picker"><span><span data-i18n="creator.current_model">当前模型</span></span><select id="videoSingleProvider" onchange="selectSingleCreatorProvider('video',this.value)"></select></label><div class="creator-mode-switch"><button id="videoModeMulti" class="active" onclick="setCreatorWorkbenchMode('video','multi')"><span data-i18n="creator.multi_mode">多模型对比</span></button><button id="videoModeSingle" onclick="setCreatorWorkbenchMode('video','single')"><span data-i18n="creator.single_mode">单模型工作台</span></button></div></div>
       <div class="generate-layout">
@@ -1759,6 +1762,9 @@
     <div class="dock-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m9 9 4 3-4 3Zm7 1 5-3v10l-5-3"/></svg></div>
     <div class="dock-dot"></div>
   </div>
+  <a class="dock-item" data-page="workbench" href="#/workbench" title="剪辑工作台" aria-label="剪辑工作台">
+    <div class="dock-icon" aria-hidden="true">▤</div><div class="dock-dot"></div>
+  </a>
   <div class="dock-item" data-page="gallery" onclick="switchNav('gallery',document.getElementById('navGallery'))" title="媒体库" data-i18n-title="nav.library">
     <div class="dock-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="14" height="13" rx="2"/><path d="M8 6V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2"/><circle cx="8.5" cy="10" r="1.25"/><path d="m5.5 17 4-4 2.5 2.5 2-2 3.5 3.5"/></svg></div>
     <div class="dock-dot"></div>
@@ -1976,7 +1982,8 @@
     })();
   </script>
   <script src="/static/js/i18n.js?v=36"></script>
-<script src="/static/js/app-all.js?v=59"></script>
+<script src="/static/js/workbench.js?v=1"></script>
+<script src="/static/js/app-all.js?v=60"></script>
 <script src="/static/js/video-preview-cards.js?v=1"></script>
 <script src="/static/js/google-video-ui.js?v=4"></script>
 <script src="/static/js/video-layout.js?v=2"></script>

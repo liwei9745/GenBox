@@ -1,7 +1,7 @@
 # Video Workbench Agent Collaboration Protocol
 
 Date: 2026-09-19 (UTC). Revision: 0.8.
-Status: **W1-2/W1-3 backends locally verified; W1-3 scoped review complete; UI not started.**
+Status: **W1-5 integrated review active after verified W1-4 UI.**
 
 The prior media/candidate checkpoints were coordinator-only. Following user
 approval to continue the recommended next stage, W1-3 uses a project-storage
@@ -10,11 +10,23 @@ Shared wiring stays coordinator-owned. Full W1-5 review is not implied.
 
 ## Current Collaboration Decision
 
-The user approved continuing the next development stage. W1-3 has disjoint
-ownership in `VIDEO-WORKBENCH-W1-3-PROJECTS.md`: the project Agent implements
-`video_workbench/projects/` and its unit tests; coordinator integrates routes,
-real asset/API/process tests and documents. A separate scoped reviewer reads
-the stable result. No Agent starts UI or AI work.
+W1-5: reuse the independent reviewer for read-only integrated checks; coordinator
+owns fixes, performance measurements, regressions and evidence. No new agent
+tree, parallel implementers, online adapters or release work. Review finding:
+terminal-before-cleanup task projection; fix and recheck tracked in
+`VIDEO-WORKBENCH-W1-5-INTEGRATION.md`.
+
+The user approved continuing the next development stage. W1-3 is preserved at
+`f057e47`. W1-4 has disjoint ownership in `VIDEO-WORKBENCH-W1-4-UI.md`:
+one UI implementer owns isolated `workbench.js`/`workbench.css`; coordinator
+owns shared navigation, real synthetic-backend browser tests, lab server and
+documents. A separate scoped reviewer reads the stable result. No AI work.
+
+W1-4 recovery checkpoint: coordinator closed the scoped review findings,
+verified four populated browser viewports, and obtained `2254 passed` in the
+whole-repository run. User then requested no key login in the isolated local
+lab; that opt-in delta has a clean scoped review and separate regression.
+This does not authorize production auth changes, WB-2, online models or release.
 
 After the media handoff is ready, the recommended bounded arrangement is:
 
@@ -27,8 +39,8 @@ After the media handoff is ready, the recommended bounded arrangement is:
 4. Independent reviewer: read-only review of a stable integrated commit;
    verify actual code/tests, not just worker reports.
 
-Project and UI implementation are dependency-ordered; UI is not started
-in parallel today. Disjoint test/UX work can overlap only with explicit task
+Project and UI implementation are dependency-ordered; project APIs are now
+available for UI integration. Disjoint test/UX work can overlap only with explicit task
 packets and delegation authorization. Maximum simultaneous implementers remains
 two, with shared-entry changes serialized. AI adapters stay deferred to WB-3.
 The project implementer and a separate read-only reviewer were dispatched for

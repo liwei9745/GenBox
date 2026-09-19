@@ -92,8 +92,12 @@ the legacy rich gallery response is not the workbench asset DTO.
 The [durable project shell](VIDEO-WORKBENCH-W1-3-PROJECTS.md) now has locally
 verified create/read/save, optimistic revisions, atomic replacement and
 restart recovery under the existing single-owner store boundary.
-Workbench UI/timeline/final-export/online-edit modules are still planned. Existing
-generation routes and transports remain unchanged.
+The independent `#/workbench` UI now connects local import/library selection,
+bounded authenticated previews, project references and revision-safe saves.
+W1-5 integrated review is in progress. Public task reads stay nonterminal while
+an owned worker finalizes cleanup; durable outcomes still support crash recovery.
+Timeline/final-export/online-edit modules remain planned. Existing generation
+routes and transports remain unchanged.
 
 ## Future Message Channel Architecture
 

@@ -447,7 +447,7 @@ function getVisibleAppPage(){
 function buildAppRoute(page){
   if(page==='generate')return '#/generate/'+(currentMode||'t2i')+'/'+(localStorage.getItem('igs_image_workbench')||'multi');
   if(page==='video')return '#/video/'+(currentVideoMode||'ti2vid')+'/'+(localStorage.getItem('igs_video_workbench')||'multi');
-  if(['dashboard','gallery','history','extensions'].indexOf(page)===-1)page='dashboard';
+  if(['dashboard','gallery','history','extensions','workbench'].indexOf(page)===-1)page='dashboard';
   return '#/'+page;
 }
 function updateAppRoute(page,replace){
@@ -464,7 +464,7 @@ function restoreAppRoute(){
   if(route===lastHandledAppRoute)return;
   var parts=route.replace(/^#\/?/,'').split('/').filter(Boolean);
   var page=parts[0]||'dashboard';
-  if(['dashboard','generate','video','gallery','history','extensions'].indexOf(page)===-1)page='dashboard';
+  if(['dashboard','generate','video','gallery','history','extensions','workbench'].indexOf(page)===-1)page='dashboard';
   appRouteApplying=true;
   if(page==='generate'){
     var imageWorkbench=parts[2]==='single'?'single':parts[2]==='precision'?'precision':'multi';
@@ -474,7 +474,7 @@ function restoreAppRoute(){
     setCreatorWorkbenchMode('video',parts[2]==='single'?'single':'multi');
     switchVideoSubTab(['ti2vid','i2vid','keyframes'].indexOf(parts[1])!==-1?parts[1]:'ti2vid');
   }
-  var navIds={dashboard:'navDashboard',generate:'navGen',video:'navVideo',gallery:'navGallery',history:'navHistory',extensions:'navExtensions'};
+  var navIds={dashboard:'navDashboard',generate:'navGen',video:'navVideo',gallery:'navGallery',history:'navHistory',extensions:'navExtensions',workbench:'navWorkbench'};
   switchNav(page,document.getElementById(navIds[page]));
   appRouteApplying=false;
   lastHandledAppRoute=buildAppRoute(page);
@@ -493,6 +493,12 @@ function switchNav(name, el) {
   document.getElementById('pageHistory').classList.toggle('hidden', name !== 'history');
   document.getElementById('pageDashboard').classList.toggle('hidden', name !== 'dashboard');
   document.getElementById('pageExtensions').classList.toggle('hidden', name !== 'extensions');
+  var workbenchPage = document.getElementById('pageWorkbench');
+  if (workbenchPage) workbenchPage.classList.toggle('hidden', name !== 'workbench');
+  if (window.genboxWorkbench) {
+    if (name === 'workbench') window.genboxWorkbench.enter();
+    else window.genboxWorkbench.leave();
+  }
 
   document.querySelectorAll('.nav-item').forEach(function(n){ n.classList.remove('active'); });
   if (el) el.classList.add('active');
@@ -5827,7 +5833,7 @@ function precisionWorkflowHistoryFilters() {
 }
 
 function precisionWorkflowHistoryCalendarState() {
-  return window.precisionWorkflowHistoryCalendarState || (window.precisionWorkflowHistoryCalendarState = {
+  return window._precisionWorkflowHistoryCalendarState || (window._precisionWorkflowHistoryCalendarState = {
     anchor: new Date(),
     dateFrom: '',
     dateTo: '',
@@ -14420,6 +14426,13 @@ function doLogin() {
     return _loadProvidersAfterLogin(attempt).then(function() {
       if (attempt !== _loginAttemptGeneration) return;
       return checkSetupWizard(attempt);
+    }).then(function() {
+      if (attempt === _loginAttemptGeneration && _adminKey) {
+        document.getElementById('loginKeyInput').value = '';
+        if (typeof window.dispatchEvent === 'function') {
+          window.dispatchEvent(new CustomEvent('genbox-authenticated'));
+        }
+      }
     });
   }).catch(function() {
     if (attempt !== _loginAttemptGeneration) return;
@@ -16036,6 +16049,7 @@ var WORKSPACE_FEATURES=[
   {id:'dashboard',label:i18nText('nav.dashboard'),required:true,selectors:['#navDashboard','.dock-item[data-page="dashboard"]']},
   {id:'generate',label:i18nText('nav.images'),selectors:['#navGen','.dock-item[data-page="generate"]']},
   {id:'video',label:i18nText('nav.video'),selectors:['#navVideo','.dock-item[data-page="video"]']},
+  {id:'workbench',label:'剪辑工作台',selectors:['#navWorkbench','.dock-item[data-page="workbench"]']},
   {id:'gallery',label:i18nText('nav.library'),selectors:['#navGallery','.dock-item[data-page="gallery"]']},
   {id:'history',label:i18nText('nav.history'),selectors:['#navHistory','.dock-item[data-page="history"]']},
   {id:'extensions',label:i18nText('nav.extensions'),selectors:['#navExtensions','.dock-item[data-page="extensions"]']},
@@ -16047,9 +16061,9 @@ var WORKSPACE_FEATURES=[
   {id:'theme',label:i18nText('nav.appearance'),required:true,selectors:['.sidebar .nav-item[onclick^="openThemeModal()"]','.dock-item[onclick^="openThemeModal()"]']}
 ];
 var WORKSPACE_PRESETS={
-  full:['dashboard','generate','video','gallery','history','extensions','models','prompt','logs','refresh','theme'],
-  create:['dashboard','generate','video','gallery','history','models','prompt','theme'],
-  media:['dashboard','gallery','history','extensions','logs','theme'],
+  full:['dashboard','generate','video','workbench','gallery','history','extensions','models','prompt','logs','refresh','theme'],
+  create:['dashboard','generate','video','workbench','gallery','history','models','prompt','theme'],
+  media:['dashboard','workbench','gallery','history','extensions','logs','theme'],
   simple:['dashboard','generate','gallery','history','theme']
 };
 var WORKSPACE_PRESET_LABELS=[['full',i18nText('workspace.mode_full')],['create',i18nText('workspace.mode_create')],['media',i18nText('workspace.mode_media')],['simple',i18nText('workspace.mode_simple')],['custom',i18nText('workspace.mode_custom')]];

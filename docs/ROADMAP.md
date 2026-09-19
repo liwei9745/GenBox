@@ -8,13 +8,13 @@ mock-based tests, UI, and live-environment verification are separate evidence.
 
 USER-CONFIRMED new direction on 2026-09-18; use separate WB phase IDs rather
 than renumbering extension phases. WB-0 is complete; current primary work is
-WB-1 W1-3 durable project backend, now locally verified after the media handoff.
+WB-1 W1-5 integrated verification after locally verified W1-4 independent UI.
 Existing extension and release obligations retain their recorded status.
 
 | Phase | Status | Gate |
 | --- | --- | --- |
 | WB-0: Scope, contracts and feasibility | **Complete (2026-09-18)** | W0.2-W0.5 evidence, frozen scope/contracts/limits/acceptance/ownership |
-| WB-1: Assets and projects | In Progress (W1-3 backend verified; UI pending) | External/library import and durable project acceptance |
+| WB-1: Assets and projects | In Progress (W1-4 locally verified; W1-5 review/measurements active) | External/library import and durable project acceptance |
 | WB-2: Basic editing and export | Planned | Non-destructive timeline and real rendered output |
 | WB-3: Online editing and provider extensions | Planned | Qualified adapter, candidate workflow and authorized live edit |
 | WB-4: Integrated acceptance | Planned | Regression, independent review and packaged-runtime evidence |
@@ -35,10 +35,18 @@ proxy/cancellation/recovery slices on its isolated branch.
 and [media boundary/index evidence](VIDEO-WORKBENCH-W1-2-BOUNDARIES.md)
 track the subsequent backend subgates. The candidate scope is now approved;
 its additive API contract and [backend evidence](VIDEO-WORKBENCH-W1-2-PICKER.md)
-track implementation separately from the future picker UI. The phase is not
-complete: remaining media acceptance, project/browser journeys, UI and independent
+track implementation separately from picker UI evidence. The phase is not
+complete: W1-5 individual acceptance, performance measurements and independent
 integrated review are outstanding. The [W1-3 project packet](VIDEO-WORKBENCH-W1-3-PROJECTS.md)
 records locally verified project persistence without declaring the broader phase complete.
+The [W1-4 UI packet](VIDEO-WORKBENCH-W1-4-UI.md) records actual synthetic-API
+browser journeys, four responsive viewports, scoped review and 2254 passing
+full-suite tests before the user-requested isolated DEV-no-login delta.
+That final delta passed 75 browser/lab/security checks; no full WB-1 completion
+is claimed.
+The [W1-5 packet](VIDEO-WORKBENCH-W1-5-INTEGRATION.md) owns current review,
+cleanup-finalization regression and measured local-shell baseline. Timeline,
+packaged-runtime and broader stress evidence remain separately identified.
 
 ## Phase 0: Project Fact And Documentation Baseline
 

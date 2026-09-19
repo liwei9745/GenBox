@@ -1,7 +1,7 @@
 # Video Workbench WB-1 Implementation Plan
 
 Date: 2026-09-19 (UTC). Revision: 0.9.
-Status: **W1-2/W1-3 backends locally verified; W1-4 UI not started; full WB-1 acceptance outstanding.**
+Status: **W1-4 locally verified; W1-5 integrated review and measurement active; full WB-1 acceptance outstanding.**
 
 This plan turns the frozen WB-0 contracts into an executable implementation
 strategy for the first vertical slice. It is subordinate to
@@ -146,6 +146,13 @@ Exit evidence:
 
 ### W1-4: Workbench UI Slice
 
+Active packet: `VIDEO-WORKBENCH-W1-4-UI.md` (2026-09-19).
+
+Recovery checkpoint: actual synthetic-API browser journeys and four populated
+viewports verified; whole-repository run `2254 passed` before the optional
+user-requested local DEV-no-login delta. See the packet for final delta tests,
+scoped review, response-loss limitation and remaining W1-5 gates.
+
 The UI worker connects the frozen local flow to real routes:
 
 ```text
@@ -166,6 +173,10 @@ Exit evidence:
 - no panel overlap, unbounded Base64 gallery or fabricated job progress.
 
 ### W1-5: Independent Review And Integration
+
+Active packet: `VIDEO-WORKBENCH-W1-5-INTEGRATION.md`. User approved continuing
+on 2026-09-19. The coordinator owns measurements/integration; the existing
+independent reviewer owns read-only findings. No online or release work.
 
 The reviewer checks the integrated commit, not worker summaries. The
 coordinator reruns the media, project, UI and existing generation regressions,
