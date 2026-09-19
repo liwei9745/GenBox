@@ -5,7 +5,7 @@ Status: **WB-0 and confirmed WB-1 local scope PASS; WB-2 internal interval slice
 verified. Full multi-phase cases and live/platform acceptance remain open.**
 No historical generation test result counts as workbench acceptance.
 
-## WB-2 Export Backend Evidence
+## WB-2 Export Evidence
 
 The [W2-3 packet](VIDEO-WORKBENCH-W2-3-EDITOR-RENDER.md) owns the auxiliary
 editor and mixed-media render evidence. The
@@ -22,9 +22,17 @@ subcases only at their tested scope:
 - Final export contract file: **71 passed in 51.58s**. Render suite:
   **35 passed in 90.48s**. Independent review's two findings were fixed and
   passed focused tests plus read-only re-review.
-- Export UI/refresh integration, combined browser acceptance and final
-  whole-phase evidence remain pending. No full VA-07/12/15 or WB-2 completion
-  is asserted; online AI and packaged-platform cases are unchanged.
+- VA-07/12/15 UI: 17 real export browser cases plus the scoped 20-clip timing
+  test passed together (**18 passed in 138.18s**) after independent review fixes.
+  Covers explicit confirmation, mixed output playback, publish, cancellation,
+  refresh, uncertain response/auth recovery, safe failures and cleanup pending.
+  Two concurrent cleanup cases and normal router shutdown also passed.
+- VA-20 local timeline sample: 120 seconds / 20 picture clips / independent
+  audio / 1080p source; ten warm opens max 46.60 ms, 100 move/undo/redo actions
+  p95 49.90 ms. Other edit-operation latency is not inferred from this sample.
+- Final whole-phase exact-source regression and acceptance reconciliation
+  remain pending. No whole WB-2 completion is asserted; online AI and
+  packaged-platform cases are unchanged.
 
 ## W1-5 Local Evidence Update
 

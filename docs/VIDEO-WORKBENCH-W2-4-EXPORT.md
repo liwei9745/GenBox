@@ -1,6 +1,6 @@
 # W2-4 Durable Local Export
 
-Date: 2026-09-19. Status: IMPLEMENTED BACKEND; acceptance pending.
+Date: 2026-09-19. Status: IMPLEMENTED API AND UI; final regression pending.
 Authority: approved WB-2 extension revision 0.1, sections B/C.
 Workspace: `GenBox-wb1-20260918`, branch `codex/wb1-baseline-20260918`.
 No new packages, model calls, private uploads, service restarts or releases.
@@ -64,17 +64,77 @@ not be summed as independent acceptance evidence.
 
 ## Remaining Gates
 
-1. Backend review findings are resolved with focused evidence. Preserve this
-   checkpoint before the frontend integration delta.
-2. Run final integrated-source regression after the UI packet; the old
-   2623-pass/one-failure run is superseded by the 2694-pass checkpoint, but the
-   final publication fixes have focused rather than exact-source full evidence.
-3. Connect the real plan, submit, poll, cancel, authenticated result preview and
-   explicit library publication flow in the workbench UI.
-4. Verify real API/browser workflows, responsive layout and refresh/recovery.
-   The existing source preview is not a final mixed-output preview.
-5. Accept WB-2 only with the required combined evidence. Then prepare WB-3
+1. Run final integrated-source whole-repository regression after the reviewed
+   UI/cleanup fixes below. A diagnostic full run was deliberately stopped
+   after independent review found two P2 defects; it is not passing evidence.
+2. Reconcile individual WB-2 criteria with the combined evidence and preserve
+   the reviewed local checkpoint.
+3. Accept WB-2 only with the required combined evidence. Then prepare WB-3
    contracts without starting unapproved online calls.
+
+## Integrated UI And Review
+
+The real UI now confirms immutable plans, submits only on explicit approval,
+polls/cancels jobs, previews authenticated mixed outputs and publishes to the
+library explicitly. Only opaque project/job/plan/request IDs enter browser
+storage; drafts, media and keys do not. An uncertain submission survives refresh
+and explicit reconciliation reuses the original key. Publication response loss
+also uses the original job and never rerenders.
+
+Independent read-only review found two additional P2 defects:
+
+- 401/403 and transient admission 409 could discard the uncertain intent.
+  They now preserve its IDs. Only a preflight conflict returned after existing
+  receipt lookup permits a new plan. Lost-ack/auth/conflict/refresh journeys
+  verify the same job and exactly one real render.
+- Concurrent pending-cleanup observers could regress succeeded to finalizing.
+  Pending settlement, terminal publication and resource release now share the
+  existing runtime lock with close. Real-service poll/poll and poll/close tests
+  verify a single cleanup owner, one release and no terminal regression.
+
+Independent re-review of both fixes found no further blocking issue. The
+reviewer did not run the full/browser suites; coordinator results follow:
+
+- Before these two fixes: export/render suites **110 passed in 139.94s**;
+  original browser suite **36 passed in 126.31s**. These are scoped historical
+  evidence, not the final source baseline.
+- After fixes: `python -m pytest -q
+  tests/test_video_workbench_export_contract.py -k pending_cleanup_has_one_owner
+  -W error::pytest.PytestUnhandledThreadExceptionWarning`
+  -> **2 passed, 71 deselected in 5.83s**.
+- `python -m pytest -q tests/test_video_workbench_timeline_performance.py
+  tests/test_video_workbench_export_browser.py
+  -W error::pytest.PytestUnhandledThreadExceptionWarning`
+  -> **18 passed in 138.18s** (17 export browser cases and one timing case).
+  Desktop 1440x900 and mobile 390x844 plan/result screenshots were inspected;
+  real synthetic output decoded and no horizontal page overflow was detected.
+- Normal router-lifespan shutdown test -> **1 passed, 36 deselected in 1.43s**.
+  The fixture bounds connection draining to one second and no longer uses
+  force_exit; it verifies the service closes through lifespan before the
+  explicit fallback close. Earlier forced-shutdown passes do not prove this.
+
+### Scoped Timeline Timing
+
+The 18-test run generated a real 120-second project with 20 picture clips,
+one independent audio clip and a 1920x1080/30-fps synthetic video source.
+Ten warm real-API opens: max/p95 **46.60 ms** (target <=2000 ms).
+100 DOM/rAF-timed move-right/undo/redo/undo actions: p95 **49.90 ms**,
+max **68.80 ms** (p95 target <=100 ms). This sample does not claim timing of
+every edit operation, cold decode, arbitrary user media or cloud inference.
+Server metadata/preview requests remained enabled; hashes and saved project
+were unchanged. Raw report: per-test `timeline-performance.json` in pytest's
+temporary artifact directory; the test regenerates it.
+
+Runtime: Windows 10 build 19045, Intel Family 6 Model 183, 10 physical /
+16 logical cores, 16772829184 bytes RAM, Python 3.14.3, Chromium 145.0.7632.6,
+FFmpeg 7.0.2 full Gyan build, viewport 1440x900. Warm process/filesystem;
+one excluded full open/source decode. Base HEAD `9ceb50e` plus reviewed delta;
+measured JS SHA-256:
+`a7899267a6b647ebf52fcca10f2ad8a07685de068c25d96598a2422292733269`.
+Video source SHA-256:
+`555b4b1510d7b5b230f708ec7d91f9e6ed81576b7b264bc7238c2dad446739fb`;
+audio fixture SHA-256:
+`a200c5a63ba9aad32bca927f6b33ad27fc64016cc08e28277347789e62e8181a`.
 
 ## Resume
 
@@ -83,7 +143,9 @@ Read `docs/STATUS.md`, the approved WB-2 contract and this packet. Inspect
 directories. Backend changes are in `video_workbench/exports.py`,
 `export_records.py`, the render metadata/executor and existing API/asset wiring.
 Export tests are `tests/test_video_workbench_exports.py` and
-`tests/test_video_workbench_export_contract.py`.
+`tests/test_video_workbench_export_contract.py`; UI/timing evidence is in
+`tests/test_video_workbench_export_browser.py` and
+`tests/test_video_workbench_timeline_performance.py`.
 Do not develop in the ambient release checkout or report design/mock results
 as delivered AI editing. AI prompt-directed editing remains the product's
 primary direction; this local export is supporting delivery infrastructure.

@@ -401,6 +401,89 @@ def test_persisted_unfinished_job_recovers_interrupted_without_render(runtime, m
         restored.close()
 
 
+@pytest.mark.parametrize("second_action", ["poll", "close"])
+def test_pending_cleanup_has_one_owner_and_terminal_state_cannot_regress(runtime, monkeypatch, second_action):
+    client, service = runtime
+    manager = service.exports
+    cleanup = manager._cleanup_render
+
+    def unavailable_cleanup(data):
+        raise _fail("cleanup_pending", "cleanup", retryable=True)
+
+    monkeypatch.setattr(manager, "_cleanup_render", unavailable_cleanup)
+    document, _ = project_with_clip(client)
+    identity = assert_envelope(submit(client, plan_for(client, document)), 202)["job"]["job_id"]
+    deadline = time.monotonic() + 30
+    pending = None
+    while time.monotonic() < deadline:
+        with manager._lock:
+            pending = manager._pending.get(identity)
+        if pending is not None:
+            break
+        time.sleep(.02)
+    assert pending is not None
+    resources = pending[1]
+    close_resources = resources.close
+    released, calls, responses, faults, states = [], [], [], [], []
+    entered, release, concurrent, attempted = (threading.Event() for _ in range(4))
+    write = manager._write
+
+    def counted_release():
+        released.append(1)
+        close_resources()
+
+    def record_write(path, data):
+        states.append(data["view"]["state"])
+        write(path, data)
+
+    def held_cleanup(data):
+        calls.append(1)
+        if len(calls) > 1:
+            concurrent.set()
+            raise _fail("cleanup_pending", "cleanup", retryable=True)
+        entered.set()
+        assert release.wait(10)
+        cleanup(data)
+
+    def observe(action):
+        try:
+            if action == "close":
+                manager.close()
+            else:
+                responses.append(manager.get(WORKSPACE_OWNER, identity))
+        except BaseException as error:
+            faults.append(error)
+
+    def second_observer():
+        attempted.set()
+        observe(second_action)
+
+    monkeypatch.setattr(resources, "close", counted_release)
+    monkeypatch.setattr(manager, "_write", record_write)
+    monkeypatch.setattr(manager, "_cleanup_render", held_cleanup)
+    first = threading.Thread(target=observe, args=("poll",))
+    second = threading.Thread(target=second_observer)
+    try:
+        first.start()
+        assert entered.wait(10)
+        second.start()
+        assert attempted.wait(5)
+        assert not concurrent.wait(.25), "Two observers entered pending cleanup"
+    finally:
+        release.set()
+        first.join(15)
+        if second.ident is not None:
+            second.join(15)
+        monkeypatch.setattr(manager, "_cleanup_render", cleanup)
+    assert not first.is_alive() and not second.is_alive()
+    assert not faults
+    assert calls == released == [1]
+    assert states == ["succeeded"]
+    assert responses and all(item["job"]["state"] == "succeeded" for item in responses)
+    assert manager._read(manager.journal.path(identity))["view"]["state"] == "succeeded"
+    assert identity not in manager._pending
+
+
 def test_derived_claim_owner_mismatch_cannot_authorize_asset_or_publication(runtime):
     client, service = runtime
     _, _, result = completed(runtime)

@@ -25,7 +25,13 @@ def running_lab(root, *, dev_no_login=False):
     app = create_lab(root, KEY, dev_no_login=dev_no_login)
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))
-    server = uvicorn.Server(uvicorn.Config(app, access_log=False, log_level="error"))
+    # Bound connection draining without skipping the router's lifespan close.
+    server = uvicorn.Server(uvicorn.Config(
+        app,
+        access_log=False,
+        log_level="error",
+        timeout_graceful_shutdown=1,
+    ))
     thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
     thread.start()
     try:
@@ -63,6 +69,26 @@ def wb(tmp_path):
         login(page)
         yield page, service, url, errors
         browser.close()
+
+
+def test_lab_shutdown_runs_router_lifespan_before_fallback_close(tmp_path, monkeypatch):
+    from urllib.request import Request, urlopen
+
+    closed_by = []
+    with running_lab(tmp_path) as (url, service):
+        close = service.close
+
+        def recorded_close():
+            close()
+            closed_by.append(threading.get_ident())
+
+        monkeypatch.setattr(service, "close", recorded_close)
+        with urlopen(Request(url + "/api/video-workbench/assets",
+                             headers={"X-Admin-Key": KEY}), timeout=15) as response:
+            assert response.status == 200
+    assert len(closed_by) == 2
+    assert closed_by[0] != threading.get_ident()
+    assert closed_by[1] == threading.get_ident()
 
 
 def login(page):

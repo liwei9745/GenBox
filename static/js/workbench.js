@@ -5,10 +5,13 @@
   var STORAGE = 'genbox.workbench.v1.';
   var MAX_PREVIEW = 64 * 1024 * 1024;
   var TERMINAL = new Set(['succeeded', 'failed', 'cancelled', 'interrupted']);
+  var EXPORT_STATES = new Set(['queued', 'preparing', 'running', 'finalizing', 'cancel_requested', 'succeeded', 'failed', 'cancelled', 'interrupted']);
   var LABELS = { image: '图片', video: '视频', audio: '音频', preparing: '准备中', queued: '排队中',
     running: '处理中', succeeded: '已完成', failed: '失败', cancelled: '已取消', interrupted: '已中断',
     admission: '检查请求', staging: '暂存', probe: '校验媒体', publish: '保存素材', proxy: '准备预览',
-    worker: '本地处理', cleanup: '清理暂存', import: '导入', library: '图库导入' };
+    worker: '本地处理', cleanup: '清理暂存', import: '导入', library: '图库导入',
+    export: '本地导出', finalizing: '收尾中', cancel_requested: '取消中', render: '生成成片',
+    preflight: '导出检查', recovery: '恢复检查', cancel: '取消', lookup: '读取记录' };
   var ERRORS = { auth_required: '请登录后重试。工作台需要管理员身份。',
     not_found: '素材或工程不存在，原有工程引用仍会保留。', job_not_found: '任务记录不存在。',
     conflict: '服务器状态已变化。请检查后重试，不会自动覆盖或重新提交。',
@@ -18,7 +21,10 @@
     duration_limit: '素材时长超过限制。', disk_space: '媒体暂存空间不足。',
     forbidden: '当前身份无权访问。', network: '连接未完成；结果可能已保存，请先检查服务器状态。',
     preview_limit: '素材超过浏览器预览上限。', probe_timeout: '媒体校验超时。',
-    unsupported_capability: '此操作尚不受支持。', internal: '本地处理未完成，请检查任务状态。' };
+    unsupported_capability: '此操作尚不受支持。', internal: '本地处理未完成，请检查任务状态。',
+    invalid_result: '导出结果未通过校验。', cleanup_pending: '清理尚未完成，任务仍在收尾。',
+    invalid_request: '工程或请求未满足导出要求，请检查已保存的片段。',
+    storage_unavailable: '无法保留导出请求记录，请允许本地存储后重试。' };
   var root, timer, dialog, dialogCleanup, dialogFocus, previewAbort, previewURL;
   var active = false, mounted = false, generation = 0, selection = 0, listing = 0, connecting = false;
   var project = null, refs = [], dirty = false, saving = false, conflict = false, importing = false;
@@ -26,6 +32,11 @@
   var tracks = emptyTracks(), clipSelection = null, previewClip = null;
   var undoStack = [], redoStack = [], lastDraft = null, draftEpoch = 0, editing = false;
   var rememberedJobs = readIDs('jobs', /^job_[0-9a-f]{64}$/);
+  var rememberedExports = readIDs('exports', /^exp_[0-9a-f]{32}$/);
+  var pendingIDs = readIDs('exportPending', /^(?:pln|req)_[0-9a-f]{32}$/);
+  var pendingExport = pendingIDs.length === 2 && /^pln_/.test(pendingIDs[0]) && /^req_/.test(pendingIDs[1]) ?
+    { plan_id: pendingIDs[0], idempotency_key: pendingIDs[1] } : null;
+  var exportPlanning = false, exportSubmitting = false;
   var latestProject = readIDs('project', /^prj_[0-9a-f]{32}$/)[0] || '';
 
   function byId(id) { return root.querySelector('#' + id); }
@@ -48,10 +59,12 @@
     } catch (_) { return []; }
   }
   function remember(key, ids) {
-    var pattern = key === 'project' ? /^prj_[0-9a-f]{32}$/ : key === 'jobs' ? /^job_[0-9a-f]{64}$/ : null;
+    var pattern = key === 'project' ? /^prj_[0-9a-f]{32}$/ : key === 'jobs' ? /^job_[0-9a-f]{64}$/ :
+      key === 'exports' ? /^exp_[0-9a-f]{32}$/ : key === 'exportPending' ? /^(?:pln|req)_[0-9a-f]{32}$/ : null;
     if (!pattern || !Array.isArray(ids)) return;
     var safeIDs = ids.filter(function (id) { return typeof id === 'string' && pattern.test(id); }).slice(-12);
-    try { localStorage.setItem(STORAGE + key, JSON.stringify(safeIDs)); } catch (_) { /* Storage may be unavailable. */ }
+    try { localStorage.setItem(STORAGE + key, JSON.stringify(safeIDs)); return true; }
+    catch (_) { return false; }
   }
   function requestID() { return 'req_' + crypto.randomUUID().replace(/-/g, ''); }
   function emptyTracks() { return [{ track_id: 'trk_picture', kind: 'picture', clips: [] }, { track_id: 'trk_audio', kind: 'audio', clips: [] }]; }
@@ -187,6 +200,7 @@
             <button type="button" id="wbSaveAs" class="wb-button">另存为</button>
             <button type="button" id="wbUpgrade" class="wb-button" hidden>另存新版</button>
             <button type="button" id="wbSave" class="wb-button wb-primary">保存</button>
+            <button type="button" id="wbExport" class="wb-button" disabled>导出</button>
           </div>
         </header>
         <div id="wbAuth" class="wb-auth" hidden><span>工作台需要管理员登录。</span><button type="button" id="wbLogin" class="wb-button">登录</button><button type="button" id="wbRetry" class="wb-button">重新连接</button></div>
@@ -237,6 +251,7 @@
         </section>
         <section class="wb-jobs" aria-label="本地任务">
           <div class="wb-section-heading"><h2>本地任务 <span id="wbJobCount">0</span></h2><button type="button" id="wbClearJobs" class="wb-button">清除已结束记录</button></div>
+          <div id="wbExportPending" class="wb-export-pending" role="status" hidden><span id="wbExportPendingText"></span><button type="button" id="wbExportRetry" class="wb-button">检查导出提交</button></div>
           <div id="wbJobList" class="wb-job-list" aria-live="polite"><p class="wb-muted">暂无任务</p></div>
         </section>
       </div>`;
@@ -245,6 +260,8 @@
     byId('wbNew').addEventListener('click', newProject);
     byId('wbOpen').addEventListener('click', openProjectDialog);
     byId('wbSave').addEventListener('click', function () { saveProject(false); });
+    byId('wbExport').addEventListener('click', planExport);
+    byId('wbExportRetry').addEventListener('click', submitExport);
     byId('wbSaveAs').addEventListener('click', function () { saveProject(true); });
     byId('wbUpgrade').addEventListener('click', function () { saveProject(true, true); });
     byId('wbUndo').addEventListener('click', function () { restoreHistory(false); });
@@ -305,8 +322,105 @@
     ['wbSave', 'wbSaveAs', 'wbUpgrade', 'wbNew', 'wbOpen', 'wbProjectTitle', 'wbProfile', 'wbReload', 'wbConflictSaveAs'].forEach(function (id) { byId(id).disabled = saving || editing; });
     byId('wbUpgrade').hidden = schemaVersion() !== 1;
     byId('wbConflict').hidden = !conflict;
+    renderExportState();
     renderAddState();
     renderTimeline();
+  }
+  function cleanExportProject() { return project && !dirty && !saving && !editing && !conflict; }
+  function renderExportState() {
+    byId('wbExport').disabled = !cleanExportProject() || exportPlanning || exportSubmitting || !!pendingExport;
+    byId('wbExport').title = cleanExportProject() ? '检查并确认本地导出' : '请先保存工程及所有更改';
+    byId('wbExportPending').hidden = !pendingExport;
+    byId('wbExportRetry').disabled = exportSubmitting;
+    byId('wbExportPendingText').textContent = exportSubmitting ? '正在确认导出提交…' :
+      '提交结果尚未确认。检查将复用原请求，不会创建重复导出。';
+  }
+  function exactKeys(value, keys) {
+    return value && typeof value === 'object' && !Array.isArray(value) &&
+      Object.keys(value).length === keys.length && keys.every(function (key) { return Object.prototype.hasOwnProperty.call(value, key); });
+  }
+  function exportEnvelope(result, expectedID, expectedRequest) {
+    var job = result && result.job, error = result && result.error;
+    if (!exactKeys(result, ['job', 'error']) ||
+        !exactKeys(job, ['job_id', 'operation', 'state', 'stage', 'progress', 'asset_ids', 'project_id', 'request_id', 'created_at', 'updated_at']) ||
+        !/^exp_[0-9a-f]{32}$/.test(job.job_id) || job.operation !== 'export' || !EXPORT_STATES.has(job.state) ||
+        (expectedID && job.job_id !== expectedID) || (expectedRequest && job.request_id !== expectedRequest) ||
+        !Array.isArray(job.asset_ids) || job.asset_ids.some(function (id) { return !/^ast_[0-9a-f]{32}$/.test(id); }) ||
+        (job.state === 'succeeded' && job.asset_ids.length !== 1) ||
+        (error !== null && !exactKeys(error, ['code', 'stage', 'message', 'retryable', 'field']))) throw failure('network');
+    return result;
+  }
+  async function planExport() {
+    if (!cleanExportProject() || exportPlanning || exportSubmitting || pendingExport) return;
+    var target = project, epoch = generation, draft = draftEpoch;
+    exportPlanning = true; renderExportState();
+    try {
+      var plan = await json('/export-plans', { method: 'POST', json: { project_id: target.project_id, expected_revision: target.revision } });
+      if (!active || epoch !== generation) return;
+      if (!cleanExportProject() || project !== target || draftEpoch !== draft) throw failure('conflict');
+      if (!exactKeys(plan, ['contract_version', 'plan_id', 'project_id', 'project_revision', 'snapshot_sha256', 'output_profile', 'duration_us', 'has_audio', 'warnings', 'created_at', 'expires_at']) ||
+          plan.contract_version !== 1 || !/^pln_[0-9a-f]{32}$/.test(plan.plan_id) ||
+          plan.project_id !== target.project_id || plan.project_revision !== target.revision ||
+          !exactKeys(plan.output_profile, ['profile_id', 'canvas', 'fps', 'fit_mode']) ||
+          plan.output_profile.profile_id !== target.output_profile.profile_id ||
+          !exactKeys(plan.output_profile.canvas, ['width', 'height']) ||
+          plan.output_profile.canvas.width !== target.output_profile.canvas.width ||
+          plan.output_profile.canvas.height !== target.output_profile.canvas.height ||
+          !exactKeys(plan.output_profile.fps, ['num', 'den']) || plan.output_profile.fps.num !== 30 ||
+          plan.output_profile.fps.den !== 1 || plan.output_profile.fit_mode !== 'contain' ||
+          !Number.isSafeInteger(plan.duration_us) || plan.duration_us <= 0 || typeof plan.has_audio !== 'boolean' ||
+          !Array.isArray(plan.warnings) || plan.warnings.some(function (code) { return !['black_tail', 'audio_gain_above_unity'].includes(code); })) throw failure('internal');
+      var body = showDialog('确认本地导出'), ownDialog = dialog;
+      var summary = element('dl', 'wb-export-plan'); summary.id = 'wbExportPlan';
+      [['画布', plan.output_profile.canvas.width + ' × ' + plan.output_profile.canvas.height + ' · 30 fps · MP4'],
+        ['时长', seconds(plan.duration_us) + ' 秒'], ['音频', plan.has_audio ? '含音频' : '无音频'],
+        ['工程版本', String(plan.project_revision)]].forEach(function (entry) {
+        summary.append(element('dt', '', entry[0]), element('dd', '', entry[1]));
+      });
+      plan.warnings.forEach(function (code) {
+        summary.append(element('dt', '', '注意'), element('dd', '', code === 'black_tail' ?
+          '音频超出画面部分将使用黑画面。' : '部分片段音量增益高于原始音量。'));
+      });
+      var status = element('p', 'wb-error-text'); status.setAttribute('role', 'status');
+      var actions = element('div', 'wb-export-actions');
+      var cancel = button('取消', closeDialog); cancel.id = 'wbExportPlanCancel';
+      var confirm = button('确认导出', function () {
+        if (dialog !== ownDialog || confirm.disabled || pendingExport || exportSubmitting) return;
+        if (!cleanExportProject() || project !== target || draftEpoch !== draft) {
+          status.textContent = '工程已变化，请关闭并重新检查导出。'; confirm.disabled = true; return;
+        }
+        pendingExport = { plan_id: plan.plan_id, idempotency_key: requestID() };
+        confirm.disabled = true; closeDialog(); submitExport();
+      }, 'wb-primary');
+      confirm.id = 'wbExportConfirm';
+      actions.append(cancel, confirm); body.append(summary, status, actions);
+    } catch (error) { report(error); }
+    finally { exportPlanning = false; renderExportState(); }
+  }
+  async function submitExport() {
+    if (!pendingExport || exportSubmitting) return;
+    var intent = pendingExport;
+    // Persist only opaque intent IDs before the POST, so lost acknowledgements
+    // can be reconciled explicitly with the same idempotency key after refresh.
+    if (!remember('exportPending', [intent.plan_id, intent.idempotency_key])) {
+      report(failure('storage_unavailable')); renderExportState(); return;
+    }
+    exportSubmitting = true; renderExportState();
+    try {
+      var result = exportEnvelope(await json('/exports', { method: 'POST', json: intent }), null, intent.idempotency_key);
+      if (!trackJob(result)) throw failure('storage_unavailable');
+      pendingExport = null; remember('exportPending', []);
+      announce('导出已受理，可在本地任务中查看成片。');
+    } catch (error) {
+      // Preflight conflict is returned only after the server has checked for
+      // the original receipt. Auth/admission failures cannot prove absence.
+      if (error.status === 409 && error.code === 'conflict' && error.stage === 'preflight') {
+        pendingExport = null; remember('exportPending', []); report(error);
+      } else {
+        announce('提交结果尚未确认，请检查原导出请求；不会自动重新提交。', true);
+        if (error.code === 'auth_required' || error.code === 'forbidden') report(error);
+      }
+    } finally { exportSubmitting = false; renderExportState(); }
   }
   function renderAddState() {
     var exists = selected && refs.some(function (ref) { return ref.asset_id === selected.asset_id; });
@@ -777,7 +891,8 @@
         unavailable.set(id, '素材内容已变化'); renderReferences(); throw failure('conflict');
       }
       selected = asset; unavailable.delete(id); renderAssets(); renderDetails(); renderAddState();
-      byId('wbPreviewKind').textContent = previewClip ? '源片段 · ' + seconds(previewClip.source_in_us) + '–' + seconds(previewClip.source_out_us) + ' 秒' : LABELS[asset.kind];
+      byId('wbPreviewKind').textContent = previewClip ? '源片段 · ' + seconds(previewClip.source_in_us) + '–' + seconds(previewClip.source_out_us) + ' 秒' :
+        asset.origin === 'derived' ? '导出成片' : LABELS[asset.kind];
       var path = '/assets/' + id + (useProxy ? '/proxy' : '/content');
       if (!previewClip && !useProxy && asset.kind === 'video' && (asset.byte_length > MAX_PREVIEW || asset.metadata.video_codec !== 'h264')) {
         try { await displayMedia(asset, '/assets/' + id + '/proxy', controller, token); }
@@ -865,7 +980,7 @@
     if (metadata.width) entries.push(['尺寸', metadata.width + ' × ' + metadata.height]);
     if (metadata.duration_us) entries.push(['时长', (metadata.duration_us / 1000000).toFixed(2) + ' 秒']);
     if (metadata.channels) entries.push(['声道', String(metadata.channels)]);
-    entries.push(['来源', selected.origin === 'library' ? 'GenBox 图库' : '外部导入']);
+    entries.push(['来源', selected.origin === 'library' ? 'GenBox 图库' : selected.origin === 'derived' ? '本地导出' : '外部导入']);
     entries.forEach(function (entry) { dl.append(element('dt', '', entry[0]), element('dd', '', entry[1])); });
     details.append(dl);
   }
@@ -897,12 +1012,42 @@
   }
   function persistJobs() {
     rememberedJobs = Array.from(jobs.keys()).filter(function (id) { return /^job_[0-9a-f]{64}$/.test(id); }).slice(-12);
+    rememberedExports = Array.from(jobs.keys()).filter(function (id) { return /^exp_[0-9a-f]{32}$/.test(id); }).slice(-12);
     remember('jobs', rememberedJobs);
+    return remember('exports', rememberedExports);
   }
   function trackJob(result, names) {
     var previous = jobs.get(result.job.job_id);
-    jobs.set(result.job.job_id, Object.assign({}, result, { names: names || (previous && previous.names) || [] }));
-    persistJobs(); renderJobs(); schedulePoll();
+    jobs.set(result.job.job_id, Object.assign({}, previous, result, {
+      names: names || (previous && previous.names) || [], observation: ((previous && previous.observation) || 0) + 1
+    }));
+    var persisted = persistJobs(); renderJobs(); schedulePoll();
+    return persisted;
+  }
+  function jobPath(job) { return (job.operation === 'export' ? '/exports/' : '/jobs/') + job.job_id; }
+  async function publishExport(id) {
+    var entry = jobs.get(id);
+    if (!entry || entry.job.state !== 'succeeded' || entry.publishing || entry.receipt) return;
+    entry.publishing = true; entry.publishError = ''; renderJobs();
+    try {
+      var receipt = await json('/exports/' + id + '/publish', { method: 'POST', json: {} });
+      if (!exactKeys(receipt, ['job_id', 'asset_id', 'library_item_id']) || receipt.job_id !== id ||
+          receipt.asset_id !== entry.job.asset_ids[0] || receipt.library_item_id !== 'genbox_' + id.slice(4)) throw failure('network');
+      entry = jobs.get(id);
+      if (entry) { entry.receipt = receipt; entry.publishUncertain = false; }
+      await loadAssets(false);
+      announce('成片已存入 GenBox 图库。');
+    } catch (error) {
+      entry = jobs.get(id);
+      if (entry) {
+        entry.publishUncertain = !(error.status >= 400 && error.status < 500);
+        entry.publishError = entry.publishUncertain ? '入库结果尚未确认，请确认原任务的入库结果。' : message(error);
+      }
+    } finally {
+      entry = jobs.get(id);
+      if (entry) entry.publishing = false;
+      renderJobs();
+    }
   }
   function renderJobs() {
     var list = byId('wbJobList'); list.replaceChildren();
@@ -910,19 +1055,42 @@
     if (!jobs.size) { list.append(element('p', 'wb-muted', '暂无任务')); return; }
     Array.from(jobs.values()).reverse().forEach(function (entry) {
       var job = entry.job, row = element('div', 'wb-job');
-      row.dataset.jobId = job.job_id;
+      row.dataset.jobId = job.job_id; row.dataset.state = job.state;
       var label = element('div', 'wb-job-heading');
       label.append(element('strong', '', LABELS[job.operation] || '本地任务'));
       var elapsed = Math.max(0, Math.floor(((TERMINAL.has(job.state) ? Date.parse(job.updated_at) : Date.now()) - Date.parse(job.created_at)) / 1000));
-      label.append(element('span', entry.error ? 'wb-error-text' : 'wb-muted', entry.error ? message(entry.error) : (LABELS[job.state] || job.state) + ' · ' + (LABELS[job.stage] || job.stage) + (Number.isFinite(elapsed) ? ' · ' + elapsed + ' 秒' : '')));
+      label.append(element('span', 'wb-muted', (LABELS[job.state] || job.state) + ' · ' + (LABELS[job.stage] || job.stage) + (Number.isFinite(elapsed) ? ' · ' + elapsed + ' 秒' : '')));
+      if (entry.error) label.append(element('span', 'wb-error-text', message(entry.error)));
       row.append(label);
       if (!TERMINAL.has(job.state) && !entry.missing) {
         var cancel = button('取消', async function () {
-          cancel.disabled = true;
-          try { trackJob(await json('/jobs/' + job.job_id + '/cancel', { method: 'POST' })); }
-          catch (error) { report(error); cancel.disabled = false; }
+          if (entry.cancelling || job.state === 'cancel_requested') return;
+          entry.cancelling = true; cancel.disabled = true;
+          try {
+            var options = job.operation === 'export' ? { method: 'POST', json: {} } : { method: 'POST' };
+            var result = await json(jobPath(job) + '/cancel', options);
+            trackJob(job.operation === 'export' ? exportEnvelope(result, job.job_id) : result);
+          } catch (error) { report(error.code ? error : failure('network')); }
+          finally {
+            var latest = jobs.get(job.job_id);
+            if (latest) latest.cancelling = false;
+            renderJobs();
+          }
         });
+        cancel.disabled = !!entry.cancelling || job.state === 'cancel_requested';
         row.append(cancel);
+      }
+      if (job.operation === 'export' && job.state === 'succeeded' && !entry.missing) {
+        var actions = element('div', 'wb-export-actions');
+        actions.append(button('预览成片', function () {
+          switchPanel('preview'); selectAsset(job.asset_ids[0]);
+          byId('wbPreview').scrollIntoView({ block: 'center' });
+        }));
+        var publish = button(entry.receipt ? '已存入图库' : entry.publishUncertain ? '确认入库结果' : '存入图库', function () { publishExport(job.job_id); });
+        publish.disabled = !!entry.publishing || !!entry.receipt;
+        actions.append(publish); row.append(actions);
+        if (entry.receipt) row.append(element('span', 'wb-export-receipt', '已存入图库 · ' + entry.receipt.library_item_id));
+        if (entry.publishError) row.append(element('span', 'wb-file-result wb-error-text', entry.publishError));
       }
       (entry.files || []).forEach(function (file) {
         var name = entry.names[file.index] || '文件 ' + (file.index + 1);
@@ -945,9 +1113,12 @@
       if (!active || epoch !== generation) return;
       if (TERMINAL.has(entry.job.state) || entry.missing) continue;
       try {
-        var result = await json('/jobs/' + id);
+        var observation = entry.observation;
+        var result = await json(jobPath(entry.job));
         if (!active || epoch !== generation) return;
-        jobs.set(id, Object.assign({}, result, { names: entry.names || [] }));
+        if (!jobs.has(id) || jobs.get(id).observation !== observation) continue;
+        if (entry.job.operation === 'export') result = exportEnvelope(result, id);
+        jobs.set(id, Object.assign({}, jobs.get(id), result));
         if (TERMINAL.has(result.job.state)) {
           changedAssets = true;
           if (result.job.state === 'succeeded' && result.job.operation === 'proxy' && selected && result.job.asset_ids.includes(selected.asset_id)) selectAsset(selected.asset_id, true);
@@ -1167,6 +1338,10 @@
       rememberedJobs.forEach(function (id) {
         if (!jobs.has(id)) jobs.set(id, { job: { job_id: id, operation: 'import', state: 'preparing', stage: 'lookup' }, files: [], names: [] });
       });
+      rememberedExports.forEach(function (id) {
+        if (!jobs.has(id)) jobs.set(id, { job: { job_id: id, operation: 'export', state: 'preparing', stage: 'lookup' }, names: [] });
+      });
+      renderExportState();
       renderJobs(); pollJobs();
     } finally {
       connecting = false;

@@ -352,8 +352,21 @@ class ExportService:
         with self._lock:
             if job_id in self._active:
                 return self._response(self._active[job_id][0])
-            if job_id in self._pending:
-                return self._response(self._pending[job_id][0])
+            pending = self._pending.get(job_id)
+            if pending is not None:
+                # Pollers and close must share one cleanup owner through
+                # terminal publication and release of the render reservation.
+                data, resources = pending
+                try:
+                    self._settle(path, data)
+                except Exception:
+                    pass
+                if data["view"]["state"] in records.TERMINAL:
+                    try:
+                        resources.close()
+                    finally:
+                        self._pending.pop(job_id, None)
+                return self._response(data)
         data = self._read(path, owner)
         if data["view"]["state"] not in records.TERMINAL:
             self._recover_one(path, data)

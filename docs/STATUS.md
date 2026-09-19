@@ -70,11 +70,20 @@
   Its collection/import preceded the final two export review fixes/five review
   tests; the 71-case final focused run covers those fixes. This is not final
   integrated UI-source acceptance.
-  Next: preserve the backend checkpoint, then connect
-  plan/submit/poll/cancel/result/publish in the real workbench UI. A bounded
-  frontend implementer has been cleared to change its owned static files
-  after completion of the existing regression. No user-facing export success or
-  completed WB-2 acceptance is claimed. Evidence/resume details:
+  W2-4 UI now connects plan/submit/poll/cancel/result/publish to real APIs.
+  Independent integration review found and verified fixes for uncertain intent
+  loss on auth/admission errors and concurrent cleanup terminal regression.
+  Final focused concurrency tests: **2 passed in 5.83s**. Revised export browser
+  plus performance suite: **18 passed in 138.18s**; normal router lifespan test:
+  **1 passed in 1.43s**. Performance: ten warm 20-clip/120-second opens max
+  **46.60 ms**, 100 move/undo/redo actions p95 **49.90 ms**; not all edit modes.
+  Desktop/mobile real export screenshots checked. Browser fixture now uses
+  bounded graceful shutdown without force_exit. Prior 110-case backend/render
+  and 36-case original-browser passes predate these final review fixes.
+  A diagnostic full run was stopped to apply review fixes; it is not a pass.
+  NEXT: final whole-repository regression on the reviewed integrated checkpoint,
+  acceptance ledger reconciliation, then WB-3 contract preparation only.
+  WB-2 is not yet accepted. Evidence/resume details:
   `VIDEO-WORKBENCH-W2-4-EXPORT.md`.
   `VIDEO-WORKBENCH-CROSS-PHASE-REVIEW.md` records later WB-3 contract gaps.
   Do not start cloud adapters to bypass WB-2 acceptance.
@@ -83,8 +92,9 @@
   the proposal decision and its recorded test commands. Implementation
   checkpoints: W2-1 `5e3c94e`, approval-gate handoff `55c7189`,
   approved W2-2 schema/audio `b416428`, W2-3 editor/private-render `f51e7ed`,
-  W2-3 regression-state `074b6a1`. The W2-4 backend preservation commit is
-  identified by `feat(workbench): add durable local export backend`;
+  W2-3 regression-state `074b6a1`, W2-4 backend `9ceb50e`.
+  The UI/review preservation commit is identified by
+  `feat(workbench): integrate reviewed durable export workflows`;
   inspect Git log, the export packet and current Git state before resuming.
   Explicit user approval is now recorded, not inferred from an automatic turn.
   Earlier checkpoints are

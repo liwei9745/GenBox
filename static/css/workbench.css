@@ -116,6 +116,11 @@
 #pageWorkbench .wb-job-list { max-height: 130px; overflow: auto; }
 #pageWorkbench .wb-job { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--border, #eee); font-size: 11px; }
 #pageWorkbench .wb-job-heading { display: flex; gap: 10px; flex-wrap: wrap; min-width: 0; }
+#pageWorkbench .wb-export-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; }
+#pageWorkbench .wb-export-pending { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 0; font-size: 11px; line-height: 1.6; }
+#pageWorkbench .wb-export-pending span { flex: 1 1 220px; overflow-wrap: anywhere; }
+#pageWorkbench .wb-export-plan { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 12px; font-size: 12px; line-height: 1.7; margin: 0; }
+#pageWorkbench .wb-export-receipt { flex: 1 1 100%; overflow-wrap: anywhere; color: var(--wb-muted); line-height: 1.6; }
 #pageWorkbench .wb-file-result { flex: 1 1 100%; overflow-wrap: anywhere; font-size: 11px; }
 #pageWorkbench .wb-muted { color: var(--wb-muted); font-size: 11px; line-height: 1.6; }
 #pageWorkbench .wb-error-text { color: var(--accent-red, #bd382e); line-height: 1.6; overflow-wrap: anywhere; }
