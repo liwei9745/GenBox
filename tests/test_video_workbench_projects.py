@@ -181,12 +181,12 @@ def test_client_cannot_change_server_timestamps(service, field):
     assert path_for(service, document).read_bytes() == before
 
 
-@pytest.mark.parametrize("field", ["candidate_refs", "clips"])
-def test_future_timeline_and_candidates_are_explicitly_unsupported(service, field):
+@pytest.mark.parametrize("field", ["candidate_refs", "audio_clips"])
+def test_future_audio_and_candidates_are_explicitly_unsupported(service, field):
     document = create(service)
     before = path_for(service, document).read_bytes()
-    if field == "clips":
-        document["tracks"][0]["clips"] = [{"clip_id": "clip_synthetic"}]
+    if field == "audio_clips":
+        document["tracks"][1]["clips"] = [{"clip_id": "clip_synthetic"}]
     else:
         document[field] = [{"asset_id": "ast_synthetic"}]
     with pytest.raises(MediaIngestError) as error:

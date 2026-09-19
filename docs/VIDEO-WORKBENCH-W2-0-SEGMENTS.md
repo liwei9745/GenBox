@@ -1,6 +1,7 @@
 # W2-0: AI Source-Segment Preparation
 
-Date: 2026-09-19. Status: first internal slice PASS; project/UI integration pending.
+Date: 2026-09-19. Status: first internal slice PASS.
+Video project integration continues in W2-1; source-selection UI remains pending.
 This packet is subordinate to the core contract and accepted W1-5 phase
 allocation. It does not enable online calls, migrate stored projects or change
 the current schema-1 API behavior.
@@ -58,6 +59,10 @@ Acceptance of this slice means tested domain math only, not WB-2 completion,
 saved source selection, timeline playback, export or live AI editing.
 
 ## Next Integration Packet
+
+The [W2-1 packet](VIDEO-WORKBENCH-W2-1-PROJECT-SEGMENTS.md) now implements
+the reviewed frozen video-clip subset. Audio/export additions remain in the
+separate unapproved WB-2 proposal. Original integration checklist:
 
 Before wiring selection into projects, review the complete clip validation
 and compatibility plan:

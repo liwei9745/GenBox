@@ -8,6 +8,7 @@ import uuid
 
 from ..media import MediaIngestError
 from ..media.ingest import _fail
+from ..timeline.intervals import VideoInterval
 from . import schema
 
 
@@ -68,7 +69,8 @@ class ProjectStore:
                 raise _fail("conflict", "save", field="expected_revision")
             if any(draft[field] != previous[field] for field in ("created_at", "updated_at")):
                 raise schema.invalid("timestamps")
-            self._validate_assets(owner, draft["asset_refs"], previous["asset_refs"])
+            assets = self._validate_assets(owner, draft["asset_refs"], previous["asset_refs"])
+            self._validate_clips(draft, previous, assets)
             draft["revision"] = previous["revision"] + 1
             # Clock adjustment must not produce an invalid chronological state.
             draft["updated_at"] = max(
@@ -79,6 +81,7 @@ class ProjectStore:
 
     def _validate_assets(self, owner, refs, previous):
         retained = {(ref["asset_id"], ref["kind"], ref["digest"]) for ref in previous}
+        assets = {}
         for ref in refs:
             try:
                 asset = self.service.asset(owner, ref["asset_id"])
@@ -88,11 +91,37 @@ class ProjectStore:
                     or "sha256:" + asset.content_sha256 != ref["digest"]
                 ):
                     raise _fail("conflict", "save", field="asset_refs")
+                assets[ref["asset_id"]] = asset
             except MediaIngestError as error:
                 if error.code not in {"not_found", "conflict"} or (
                     ref["asset_id"], ref["kind"], ref["digest"],
                 ) not in retained:
                     raise
+        return assets
+
+    def _validate_clips(self, draft, previous, assets):
+        retained = {
+            clip["clip_id"]: clip for clip in previous["tracks"][0]["clips"]
+        }
+        for clip in draft["tracks"][0]["clips"]:
+            asset = assets.get(clip["asset_id"])
+            if asset is None:
+                # A retained missing reference permits preservation, not new use.
+                if retained.get(clip["clip_id"]) != clip:
+                    raise _fail("conflict", "save", field="tracks")
+                continue
+            metadata = getattr(asset, "metadata", None)
+            if (
+                metadata is None or type(metadata.duration_us) is not int
+                or metadata.duration_us <= 0 or metadata.video_streams != 1
+            ):
+                raise _fail("conflict", "save", field="tracks")
+            try:
+                VideoInterval(
+                    metadata.duration_us, clip["source_in_us"], clip["source_out_us"],
+                )
+            except ValueError:
+                raise schema.invalid("tracks") from None
 
     def _read(self, path):
         self.service.media._assert_confined(path, self.root)

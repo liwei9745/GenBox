@@ -1,7 +1,7 @@
 # Video Workbench Agent Collaboration Protocol
 
-Date: 2026-09-19 (UTC). Revision: 0.8.
-Status: **WB-1 local gate passed; WB-2 internal interval slice reviewed.**
+Date: 2026-09-19. Revision: 0.9.
+Status: **Bounded cross-phase goal authorized; WB-2 is the active phase.**
 
 The prior media/candidate checkpoints were coordinator-only. Following user
 approval to continue the recommended next stage, W1-3 uses a project-storage
@@ -10,10 +10,15 @@ Shared wiring stays coordinator-owned. Full W1-5 review is not implied.
 
 ## Current Collaboration Decision
 
-Current: coordinator owns the W2-0 internal interval module, tests and shared
-documents; the existing independent reviewer verified the bounded slice and
-repeated 205 interval/project/API tests. No new worker tree. Further project/UI
-wiring requires a reviewed packet; the internal slice grants no schema change.
+Current: coordinator owns W2-1 frozen video-clip project persistence, scoped
+shell save-as preservation, tests and documents. Reuse the independent reviewer
+for contract and stable-code checks. No new worker tree.
+The [cross-phase review](VIDEO-WORKBENCH-CROSS-PHASE-REVIEW.md) and
+[WB-2 proposal](VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md) separate existing
+field implementation from additions needing explicit approval.
+After approval, at most two implementers may work in disjoint timeline/UI
+and render/test packets; coordinator serializes schemas/routes and integration.
+WB-3 workers remain dependent on WB-2 acceptance and their own contract review.
 
 Historical W1-5 arrangement:
 

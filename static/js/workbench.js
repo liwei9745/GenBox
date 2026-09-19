@@ -273,12 +273,13 @@
     if (!title || title.length > 200 || /[\u0000-\u001f\u007f]/.test(title)) { announce('请输入有效工程名称（1–200 字）。', true); return; }
     saving = true; renderProject(); renderReferences();
     var target = project, wantedRefs = structuredClone(refs), wantedProfile = profile(byId('wbProfile').value);
+    var wantedTracks = project ? structuredClone(project.tracks) : null;
     try {
       if (!target || asCopy) {
         target = await json('/projects', { method: 'POST', json: { title: title, output_profile: wantedProfile } });
         if (!asCopy) { project = target; rememberProject(); }
       }
-      var document = Object.assign({}, target, { title: title, output_profile: wantedProfile, asset_refs: wantedRefs });
+      var document = Object.assign({}, target, { title: title, output_profile: wantedProfile, asset_refs: wantedRefs, tracks: wantedTracks || target.tracks });
       var saved = await json('/projects/' + target.project_id, { method: 'PUT', json: { expected_revision: target.revision, document: document } });
       project = saved; refs = structuredClone(saved.asset_refs); dirty = false; conflict = false; rememberProject();
       byId('wbProjectTitle').value = saved.title;

@@ -2,10 +2,16 @@
 
 Date: 2026-09-18. Revision: 0.2.
 Status: **Frozen WB-0 contract; WB-1 local acceptance passed.
-Internal interval math is verified; timeline/export/online-edit routes remain planned.**
+Internal interval math and frozen video-clip persistence are implemented;
+timeline editing UI/export/online-edit routes remain planned.**
 No routes, schemas or modules described as proposed here exist by implication.
 Scope: [PRD](VIDEO-WORKBENCH-PRD.md). Gates: [plan](VIDEO-WORKBENCH-PLAN.md).
 Online model extension: [provider contract](VIDEO-WORKBENCH-PROVIDERS.md).
+
+Implementation packet: [W2-1](VIDEO-WORKBENCH-W2-1-PROJECT-SEGMENTS.md)
+enables existing video-clip fields without a schema extension.
+The [WB-2 audio/export proposal](VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md)
+is not part of this frozen revision until separately confirmed.
 
 ## AI-First Scope Clarification (2026-09-19)
 

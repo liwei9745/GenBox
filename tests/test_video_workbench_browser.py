@@ -227,6 +227,51 @@ def test_conflict_keeps_draft_and_save_as_preserves_remote(wb):
     assert not errors
 
 
+@pytest.mark.parametrize("conflicting", [False, True])
+def test_save_as_keeps_api_created_video_segments(wb, conflicting):
+    page, _, url, errors = wb
+    import_files(page, "cfr-h264.mp4")
+    expect(page.locator(".wb-asset")).to_have_count(1)
+    page.locator(".wb-asset").click()
+    expect(page.locator("#wbAddAsset")).to_be_enabled()
+    page.locator("#wbAddAsset").click()
+    identity = save(page, "Source segment project")
+    doc = api(page, url, "/projects/" + identity)
+    doc["tracks"][0]["clips"] = [{
+        "clip_id": "clip_browser_synthetic", "asset_id": doc["asset_refs"][0]["asset_id"],
+        "source_in_us": 100_000, "source_out_us": 1_000_000,
+        "timeline_start_us": 0, "duration_us": 900_000,
+        "playback_rate": {"num": 1, "den": 1},
+    }]
+    source = api(page, url, "/projects/" + identity, "put",
+                 {"expected_revision": doc["revision"], "document": doc})
+    page.reload(wait_until="domcontentloaded")
+    login(page)
+    expect(page.locator("#wbRevision")).to_have_text(str(source["revision"]), timeout=15000)
+    retained_tracks = source["tracks"]
+    if conflicting:
+        source["title"] = "Concurrent source edit"
+        source["tracks"][0]["clips"][0].update(source_in_us=200_000, duration_us=800_000)
+        source = api(page, url, "/projects/" + identity, "put",
+                     {"expected_revision": source["revision"], "document": source})
+        # Recover the browser's loaded draft, not the newer server interval.
+        retained_tracks = doc["tracks"]
+        page.locator("#wbProjectTitle").fill("Local segment draft")
+        page.locator("#wbSave").click()
+        expect(page.locator("#wbConflict")).to_be_visible()
+        page.locator("#wbConflictSaveAs").click()
+    else:
+        page.locator("#wbSaveAs").click()
+    expect(page.locator("#wbSaveState")).to_have_text("已保存", timeout=15000)
+    copy_id = page.locator("#wbProjectID").inner_text()
+    assert copy_id != identity
+    copied = api(page, url, "/projects/" + copy_id)
+    assert copied["tracks"] == retained_tracks
+    assert copied["asset_refs"] == doc["asset_refs"]
+    assert api(page, url, "/projects/" + identity) == source
+    assert not errors
+
+
 def test_missing_reference_survives_reopen_and_rename(wb):
     page, service, url, errors = wb
     import_files(page, "still.png")

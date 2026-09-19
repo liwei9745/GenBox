@@ -1,4 +1,4 @@
-"""Strict validation of the WB-1 project shell, without timeline semantics."""
+"""Strict schema-1 project validation with bounded video picture clips."""
 
 from datetime import datetime, timezone
 import json
@@ -6,6 +6,7 @@ import re
 import unicodedata
 
 from ..media.ingest import _fail, _safe_id
+from ..timeline.intervals import MAX_SELECTED_DURATION_US
 
 
 MAX_PROJECT_BYTES = 4 * 1024 * 1024
@@ -16,6 +17,11 @@ _FIELDS = {
     "schema_version", "project_id", "revision", "title", "output_profile",
     "asset_refs", "tracks", "candidate_refs", "created_at", "updated_at",
 }
+_CLIP_FIELDS = {
+    "clip_id", "asset_id", "source_in_us", "source_out_us",
+    "timeline_start_us", "duration_us", "playback_rate",
+}
+MAX_PICTURE_CLIPS = 20
 
 
 def invalid(field):
@@ -114,6 +120,44 @@ def _reject_constant(_value):
     raise ValueError
 
 
+def _video_clips(clips, refs):
+    if len(clips) > MAX_PICTURE_CLIPS:
+        raise invalid("tracks")
+    assets = {ref["asset_id"]: ref for ref in refs}
+    seen = set()
+    start = 0
+    for clip in clips:
+        _keys(clip, _CLIP_FIELDS, "tracks")
+        identity = _safe_id(clip["clip_id"], field="clip_id")
+        if identity in seen:
+            raise invalid("clip_id")
+        seen.add(identity)
+        asset_id = _safe_id(clip["asset_id"], field="asset_id")
+        if asset_id not in assets:
+            raise invalid("asset_refs")
+        if assets[asset_id]["kind"] != "video":
+            raise _fail("unsupported_capability", "validate", field="tracks")
+        if any(type(clip[field]) is not int for field in (
+            "source_in_us", "source_out_us", "timeline_start_us", "duration_us",
+        )):
+            raise invalid("tracks")
+        _keys(clip["playback_rate"], {"num", "den"}, "playback_rate")
+        if (
+            any(type(value) is not int for value in clip["playback_rate"].values())
+            or clip["playback_rate"] != {"num": 1, "den": 1}
+        ):
+            raise invalid("playback_rate")
+        if (
+            not 0 <= clip["source_in_us"] < clip["source_out_us"]
+            or clip["duration_us"] != clip["source_out_us"] - clip["source_in_us"]
+            or clip["timeline_start_us"] != start
+        ):
+            raise invalid("tracks")
+        start += clip["duration_us"]
+        if start > MAX_SELECTED_DURATION_US:
+            raise _fail("duration_limit", "validate", field="tracks")
+
+
 def decode(raw):
     if len(raw) > MAX_PROJECT_BYTES:
         raise invalid("document")
@@ -162,7 +206,9 @@ def validate(document, *, normalize_title=False):
         _keys(track, {"track_id", "kind", "clips"}, "tracks")
         if track["track_id"] != identity or track["kind"] != kind or type(track["clips"]) is not list:
             raise invalid("tracks")
-        if track["clips"]:
+        if kind == "picture":
+            _video_clips(track["clips"], refs)
+        elif track["clips"]:
             raise _fail("unsupported_capability", "validate", field="tracks")
     if type(document["candidate_refs"]) is not list:
         raise invalid("candidate_refs")

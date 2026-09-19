@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,7 @@ import pytest
 
 from test_video_workbench_api import runtime, PREFIX, HEADERS, upload, asset_id, FIXTURES
 from video_workbench.assets import AssetService
+from video_workbench.timeline.intervals import VideoInterval
 
 
 PROJECTS = PREFIX + "/projects"
@@ -33,6 +35,98 @@ def save(client, document, expected=None):
         PROJECTS + "/" + document["project_id"], headers=HEADERS,
         json={"expected_revision": document["revision"] if expected is None else expected, "document": document},
     )
+
+
+def video_document(client, identity):
+    asset = client.get(PREFIX + "/assets/" + identity, headers=HEADERS).json()
+    document = create(client)
+    document["asset_refs"] = [{
+        "asset_id": identity, "kind": "video", "digest": asset["content_sha256"],
+    }]
+    duration = asset["metadata"]["duration_us"]
+    interval = VideoInterval(duration, 100_000, duration - 100_000)
+    document["tracks"][0]["clips"] = [{
+        "clip_id": "clip_synthetic_video", "asset_id": identity,
+        "source_in_us": interval.source_in_us, "source_out_us": interval.source_out_us,
+        "timeline_start_us": 0, "duration_us": interval.duration_us,
+        "playback_rate": {"num": 1, "den": 1},
+    }]
+    return document
+
+
+@pytest.mark.parametrize("fixture", ["cfr-h264.mp4", "av-aac.mp4", "cfr-vp9.webm"])
+def test_video_clip_save_split_reopen_preserves_original(runtime, monkeypatch, fixture):
+    client, service = runtime
+    original = (FIXTURES / fixture).read_bytes()
+    digest = hashlib.sha256(original).hexdigest()
+    identity = asset_id(upload(client, fixture=fixture))
+    document = video_document(client, identity)
+    response = save(client, document)
+    assert response.status_code == 200, response.text
+    saved = response.json()
+    first = saved["tracks"][0]["clips"][0]
+    split_at = (first["source_in_us"] + first["source_out_us"]) // 2
+    first["source_out_us"] = split_at
+    first["duration_us"] = split_at - first["source_in_us"]
+    second = deepcopy(document["tracks"][0]["clips"][0])
+    second.update(
+        clip_id="clip_synthetic_second", source_in_us=split_at,
+        duration_us=second["source_out_us"] - split_at,
+        timeline_start_us=first["duration_us"],
+    )
+    saved["tracks"][0]["clips"].append(second)
+    split_response = save(client, saved)
+    assert split_response.status_code == 200, split_response.text
+    result = split_response.json()
+    assert result["revision"] == 3
+    assert sum(c["duration_us"] for c in result["tracks"][0]["clips"]) == document["tracks"][0]["clips"][0]["duration_us"]
+    assert save(client, document).status_code == 409
+    content_url = PREFIX + "/assets/" + identity + "/content"
+    assert hashlib.sha256(client.get(content_url, headers=HEADERS).content).hexdigest() == digest
+    project_path = service.projects.root / (result["project_id"] + ".json")
+    persisted = project_path.read_bytes()
+    service.close()
+    restored = AssetService(service.media.root, service.gallery, service.videos)
+    monkeypatch.setattr(main, "_workbench_asset_service", restored)
+    try:
+        assert client.get(PROJECTS + "/" + result["project_id"], headers=HEADERS).json() == result
+        assert project_path.read_bytes() == persisted
+        assert client.get(content_url, headers=HEADERS).content == original
+        invalid = deepcopy(result)
+        invalid["tracks"][0]["clips"][0]["source_out_us"] = 999_000_000
+        assert save(client, invalid).status_code == 422
+        assert project_path.read_bytes() == persisted
+        assert str(service.media.root) not in split_response.text
+    finally:
+        restored.close()
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_video_library_loss_keeps_old_clip_but_blocks_new_ranges(runtime, changed):
+    client, service = runtime
+    source = service.videos / "synthetic_segment.mp4"
+    source.write_bytes((FIXTURES / "cfr-h264.mp4").read_bytes())
+    imported = client.post(
+        PREFIX + "/library", headers={**HEADERS, "X-Request-ID": "req_segment_library"},
+        json={"library_kind": "video", "library_item_id": "synthetic_segment"},
+    )
+    document = video_document(client, asset_id(imported))
+    response = save(client, document)
+    assert response.status_code == 200, response.text
+    saved = response.json()
+    if changed:
+        source.write_bytes(source.read_bytes() + b"synthetic-change")
+    else:
+        source.unlink()
+    preserved = save(client, {**saved, "title": "Unavailable video"})
+    assert preserved.status_code == 200, preserved.text
+    draft = preserved.json()
+    draft["tracks"][0]["clips"][0]["source_in_us"] += 1
+    draft["tracks"][0]["clips"][0]["duration_us"] -= 1
+    rejected = save(client, draft)
+    assert rejected.status_code == 409, rejected.text
+    assert rejected.json()["error"]["field"] == "tracks"
+    assert client.get(PROJECTS + "/" + saved["project_id"], headers=HEADERS).json() == preserved.json()
 
 
 def test_create_read_save_and_reopen_with_real_asset(runtime, monkeypatch):
@@ -128,11 +222,11 @@ def test_invalid_document_never_changes_last_valid_snapshot(runtime, change):
     assert client.get(PROJECTS + "/" + document["project_id"], headers=HEADERS).json() == document
 
 
-def test_unimplemented_timeline_and_candidates_are_explicitly_rejected(runtime):
+def test_unimplemented_audio_and_candidates_are_explicitly_rejected(runtime):
     client, _ = runtime
     document = create(client)
     clip = deepcopy(document)
-    clip["tracks"][0]["clips"] = [{"clip_id": "clip_synthetic"}]
+    clip["tracks"][1]["clips"] = [{"clip_id": "clip_synthetic"}]
     candidate = deepcopy(document)
     candidate["candidate_refs"] = ["ast_synthetic"]
     for draft in (clip, candidate):
@@ -201,9 +295,16 @@ def test_two_simultaneous_saves_cannot_overwrite_each_other(runtime):
 
 
 @pytest.mark.parametrize("moment", ["before", "after"])
-def test_process_crash_at_replace_preserves_valid_snapshot_and_unknown_files(runtime, monkeypatch, moment):
+@pytest.mark.parametrize("with_clip", [False, True])
+def test_process_crash_at_replace_preserves_valid_snapshot_and_unknown_files(runtime, monkeypatch, moment, with_clip):
     client, service = runtime
-    document = create(client)
+    if with_clip:
+        document = video_document(client, asset_id(upload(client)))
+        response = save(client, document)
+        assert response.status_code == 200, response.text
+        document = response.json()
+    else:
+        document = create(client)
     folder = service.media.root / "projects"
     file = folder / (document["project_id"] + ".json")
     before = file.read_bytes()
@@ -241,7 +342,7 @@ os._exit(74)
         assert file.read_bytes() == before
     else:
         expected = json.loads(file.read_bytes())
-        assert expected["revision"] == 2
+        assert expected["revision"] == document["revision"] + 1
         assert expected["title"] == "Interrupted synthetic save"
     remnants = set(folder.iterdir()) - {file, unknown}
     assert bool(remnants) == (moment == "before")

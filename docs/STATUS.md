@@ -1,34 +1,45 @@
 # Current Project Status
 
-## Active Phase: WB-2 Source-Segment Preparation
+## Active Phase: WB-2 Video Persistence / Contract Decision
 
 - **WB-1 LOCAL PASS / 2026-09-19:** Confirmed gate ownership, scoped timing
   evidence and independent stable-difference review are complete.
   `python -m pytest -q -W error::pytest.PytestUnhandledThreadExceptionWarning`
   -> **2273 passed in 513.53s**, no skips, before adding the W2 internal module.
   This accepts WB-1 local scope only; WB-2/WB-4 deferred cases remain NOT RUN.
-- **IMPLEMENTED / W2 FIRST SLICE:** Immutable integer-microsecond video
-  intervals, derived duration, non-destructive trim and exact split in
-  `video_workbench/timeline/intervals.py`. Selected duration <=120 seconds;
-  long source videos and late source intervals remain valid.
-- **VERIFIED / W2:** `python -m pytest tests/test_video_workbench_intervals.py
-  tests/test_video_workbench_projects.py tests/test_video_workbench_project_api.py
-  -q -W error::pytest.PytestUnhandledThreadExceptionWarning`
-  -> **205 passed in 7.31s**; independent reviewer repeated **205 passed in
-  7.17s**, no actionable finding. No new full-suite run claimed after this
-  additive, currently unconnected module.
-- **BOUNDARY:** No changes to runtime project schema, stored data, routes,
-  media worker behavior or existing generation. No source-range UI/save,
-  export or online AI edit yet. No restart, private upload, paid call, push
-  or release. Prior research/name edits and four debug directories preserved.
-- **NEXT:** Follow `VIDEO-WORKBENCH-W2-0-SEGMENTS.md` Next Integration Packet:
-  review complete clip validation and schema compatibility, then wire source
-  bounds into revision-safe project save/reopen and bounded UI. New fields or
-  schema versions require explicit review; do not interpret this slice as
-  whole WB-2 completion or jump to cloud adapters.
+- **USER-CONFIRMED / GOAL:** Bounded unattended progress through WB-2 and,
+  after acceptance, WB-3 readiness for a separately authorized live trial.
+  All new contract/schema, paid/private upload, production, dependency and
+  push/release gates remain. Goal is active, not complete.
+- **IMPLEMENTED / W2-1:** Existing schema-1 seven-field video clips now save,
+  validate server-side source bounds and reopen without migration. At most
+  20 contiguous video clips / 120 seconds; strict types, rate 1 and digest/
+  ownership checks. Unavailable sources may preserve exact old clips only.
+  Shell save-as preserves tracks instead of losing them.
+- **VERIFIED / 2026-09-19:** Four interval/project/segment/API suites ->
+  **294 passed in 12.94s**; independent backend run **294 passed in 14.47s**.
+  Whole-repository `python -m pytest -q -W
+  error::pytest.PytestUnhandledThreadExceptionWarning` -> **2416 passed in
+  518.08s**. Collection preceded two added save-as browser cases; final
+  `tests/test_video_workbench_browser.py` separately passed **35 tests in
+  129.72s**, including both cases. Do not sum overlapping test runs.
+- **REVIEW:** Independent contract/backend review found one shell save-as
+  regression; fixed with scoped JS change and real API browser tests.
+  Final focused re-review passed; reviewer independently ran both new cases:
+  **2 passed in 13.18s**. Proposal review required an explicit safe asynchronous
+  export-error envelope; added to the still-unapproved proposal.
+- **BOUNDARY:** Video persistence is not a source-selection editor, audio
+  support, export or AI editing. No user-file rewrite, service restart, paid
+  call, private upload, dependency install, push or release. Preserve the four
+  existing untracked debug directories.
+- **NEXT HUMAN GATE:** Confirm `VIDEO-WORKBENCH-W2-CONTRACT-PROPOSAL.md`
+  for explicit Save As schema-2 conversion, audio controls and immutable local
+  export/publication. It is DRAFT, not silently frozen by this goal.
+  `VIDEO-WORKBENCH-CROSS-PHASE-REVIEW.md` records later WB-3 contract gaps.
+  Do not start cloud adapters to bypass WB-2 acceptance.
 - **RESUME:** Worktree `GenBox-wb1-20260918`, branch
-  `codex/wb1-baseline-20260918`; start with `git status --short`, the W2 packet
-  and the three-suite command above. Earlier dated checkpoints below are
+  `codex/wb1-baseline-20260918`; start with `git status --short`, W2-1 packet,
+  the proposal decision and its recorded test commands. Earlier checkpoints are
   historical context where they conflict with this active phase.
 
 ## 2026-09-19 W1-5 Timing And Confirmed Phase Ownership
