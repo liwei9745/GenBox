@@ -27,6 +27,7 @@ from .exports import ExportService
 from .ai.store import AIStore
 from .ai.lifecycle import AIWorkflow
 from .ai.candidates import AICandidateService
+from .ai.dispatcher import AIDispatcher
 
 
 WORKSPACE_OWNER = "genbox-admin"
@@ -60,6 +61,29 @@ class AssetService:
         self.ai = AIStore(self)
         self.ai_workflow = AIWorkflow(self, store=self.ai)
         self.ai_candidates = AICandidateService(self, self.ai_workflow)
+        self._ai_dispatcher = None
+
+    def configure_ai_fixture(self, callbacks, *, max_workers=2):
+        """Test/lab-only injection; production startup leaves this unset."""
+        with self.runtime.lock:
+            if self._ai_dispatcher is not None:
+                raise _fail("conflict", "submit", field="task")
+            self._ai_dispatcher = AIDispatcher(
+                self, callbacks, max_workers=max_workers,
+            )
+
+    def submit_ai(self, owner, consent_id):
+        self._owner(owner)
+        dispatcher = self._ai_dispatcher
+        if dispatcher is None:
+            raise _fail("unsupported_capability", "submit", field="execution")
+        return dispatcher.submit(owner, consent_id)
+
+    def close_ai_dispatcher(self):
+        dispatcher = self._ai_dispatcher
+        if dispatcher is None:
+            return False
+        return dispatcher.close()
 
     def _ready(self, owner):
         self._owner(owner)
@@ -124,6 +148,7 @@ class AssetService:
             self._write_job(path, data)
 
     def close(self):
+        ai_running = self.close_ai_dispatcher()
         with self.runtime.lock:
             for _, event in self._active.values():
                 event.set()
@@ -137,7 +162,7 @@ class AssetService:
             raise _fail("cleanup_pending", "shutdown", retryable=True)
         try:
             with self.runtime.lock:
-                if self._active or self._ai_active or any(thread.is_alive() for thread in threads):
+                if ai_running or self._active or self._ai_active or any(thread.is_alive() for thread in threads):
                     raise _fail("cleanup_pending", "shutdown", retryable=True)
                 self.runtime.close()
         finally:

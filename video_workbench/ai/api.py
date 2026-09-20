@@ -1,5 +1,7 @@
 """AI review/discovery routes attached to the existing workbench auth guard."""
 
+import json
+
 from fastapi import Request
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
@@ -16,7 +18,10 @@ def register_read_routes(router, resolve_service, json_body, no_query):
         value = await json_body(request, limit)
         if not isinstance(value, dict):
             records.invalid()
-        records.keys(value, fields)
+        if fields:
+            records.keys(value, fields)
+        elif value != {}:
+            records.invalid()
         records.canonical(value, limit=limit)
         return value
 
@@ -74,10 +79,26 @@ def register_read_routes(router, resolve_service, json_body, no_query):
         await empty(request)
         return await respond("consent", consent_id)
 
+    @router.post("/ai/submissions")
+    async def submit(request: Request):
+        value = await body(request, "consent_id", 4096)
+        result = await respond("submit", **value)
+        state = json.loads(result.body).get("state")
+        result.status_code = 200 if state in {
+            "completed", "failed", "cancelled", "upload_unknown",
+            "submission_unknown", "interrupted",
+        } else 202
+        return result
+
     @router.get("/ai/tasks/{task_id}")
     async def task(task_id: str, request: Request):
         await empty(request)
         return await respond("task", task_id)
+
+    @router.post("/ai/tasks/{task_id}/cancel")
+    async def cancel(task_id: str, request: Request):
+        await body(request, "", 1024)
+        return await respond("cancel", task_id)
 
     @router.get("/ai/analyses/{analysis_id}/result")
     async def analysis(analysis_id: str, request: Request):

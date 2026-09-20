@@ -551,13 +551,14 @@ class AIWorkflow:
             raise _fail("disk_space", "admission")
 
     @_port
-    def submit(self, owner, consent_id):
+    def submit(self, owner, consent_id, *, _return_created=False):
         r.identity(consent_id, "con")
         with self._locked(owner) as resources:
             snapshot, consent = self._locate(owner, "consents", "consent_id", consent_id)
             previous = next((item for item in snapshot["submits"] if item["consent_id"] == consent_id), None)
             if previous:
-                return deepcopy(next(item for item in snapshot["tasks"] if item["task_id"] == previous["task_id"]))
+                result = deepcopy(next(item for item in snapshot["tasks"] if item["task_id"] == previous["task_id"]))
+                return (result, False) if _return_created else result
             if consent["plan"]["operation"] == "analysis" and any(
                 item["plan"]["plan_id"] == consent["plan"]["plan_id"]
                 for item in snapshot["submits"]
@@ -595,7 +596,8 @@ class AIWorkflow:
                     "digest": None, "byte_length": None, "created_at": now, "updated_at": now,
                 })
             self._commit(snapshot)
-            return deepcopy(task)
+            result = deepcopy(task)
+            return (result, True) if _return_created else result
 
     @_port
     def get_task(self, owner, task_id):

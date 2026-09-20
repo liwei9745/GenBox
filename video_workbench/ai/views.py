@@ -98,8 +98,12 @@ class AIViews:
                         raise
                     continue
                 profiles.append(profile_view(profile))
-            # Profiles alone are not an executor. P2 owns dispatch activation.
-            return {"profiles": profiles, "execution_mode": "unavailable"}
+            # Profiles alone are not an executor. P2 owns dispatch activation,
+            # but an injected fixture registry is truthfully disclosed.
+            return {
+                "profiles": profiles,
+                "execution_mode": "offline_fixture" if profiles else "unavailable",
+            }
 
     @_port
     def save_instruction(self, owner, project_id, expected_head_revision, fields):
@@ -227,6 +231,16 @@ class AIViews:
                 "plan_ref": deepcopy(consent["plan"]),
                 "task_id": submit["task_id"] if submit else None,
             }
+
+    @_port
+    def submit(self, owner, consent_id):
+        task = self.service.submit_ai(owner, consent_id)
+        return self.task(owner, task["task_id"])
+
+    @_port
+    def cancel(self, owner, task_id):
+        task = self.workflow.cancel(owner, task_id)
+        return self.task(owner, task["task_id"])
 
     @_port
     def task(self, owner, task_id):

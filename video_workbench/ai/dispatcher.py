@@ -1,0 +1,122 @@
+"""Service-owned offline AI execution for explicitly injected fixtures."""
+
+from copy import deepcopy
+import threading
+
+from . import records as r
+from .runner import AIRunner, FixtureCallbacks
+from ..media import MediaIngestError
+from ..media.ingest import _fail
+
+
+class AIDispatcher:
+    """Bounded runner ownership; no default callbacks and no network transport."""
+
+    def __init__(self, service, callbacks, *, max_workers=2):
+        if type(callbacks) is not FixtureCallbacks:
+            raise ValueError("fixture callbacks required")
+        if type(max_workers) is not int or not 1 <= max_workers <= 2:
+            raise ValueError("invalid worker limit")
+        self.service = service
+        self.workflow = service.ai_workflow
+        self.callbacks = callbacks
+        self._slots = threading.BoundedSemaphore(max_workers)
+        self._lock = threading.RLock()
+        self._threads = {}
+        self._closed = False
+
+    def _task_info(self, owner, consent_id):
+        with self.workflow._locked(owner):
+            snapshot, consent = self.workflow._locate(
+                owner, "consents", "consent_id", consent_id,
+            )
+            previous = next((
+                item for item in snapshot["submits"]
+                if item["consent_id"] == consent_id
+            ), None)
+            if previous is not None:
+                task = next(item for item in snapshot["tasks"]
+                            if item["task_id"] == previous["task_id"])
+                return deepcopy(task), False
+            if consent["plan"]["operation"] == "edit":
+                _, plan = self.workflow._locate_plan(owner, consent["plan"])
+                output_digest = plan["binding"]["output_policy_digest"]
+                output = self.workflow._value(snapshot, output_digest, "output_policy")
+                if output["audio_policy"] != "silent":
+                    raise _fail("unsupported_capability", "submit", field="audio_policy")
+            return None, True
+
+    def _settle_unstarted(self, owner, task_id):
+        with self.workflow._locked(owner):
+            snapshot, task = self.workflow._locate(owner, "tasks", "task_id", task_id)
+            if task["state"] == "queued":
+                return self.workflow._finish_task(
+                    snapshot, task, "interrupted", reason_code="internal",
+                )
+            return deepcopy(task)
+
+    def submit(self, owner, consent_id):
+        r.identity(consent_id, "con")
+        existing, fresh = self._task_info(owner, consent_id)
+        if not fresh:
+            return existing
+        with self._lock:
+            if self._closed:
+                raise _fail("conflict", "submit", retryable=True, field="task")
+            if not self._slots.acquire(blocking=False):
+                raise _fail("conflict", "submit", retryable=True, field="task")
+        try:
+            task, created = self.workflow.submit(
+                owner, consent_id, _return_created=True,
+            )
+        except Exception:
+            self._slots.release()
+            raise
+        if not created:
+            self._slots.release()
+            return task
+        with self._lock:
+            if self._closed:
+                self._slots.release()
+                return self._settle_unstarted(owner, task["task_id"])
+            thread = threading.Thread(
+                target=self._run,
+                args=(owner, task["task_id"]),
+                name="genbox-ai-fixture",
+                daemon=True,
+            )
+            self._threads[task["task_id"]] = thread
+            try:
+                thread.start()
+            except RuntimeError:
+                self._threads.pop(task["task_id"], None)
+                self._slots.release()
+                return self._settle_unstarted(owner, task["task_id"])
+        return task
+
+    def _run(self, owner, task_id):
+        try:
+            AIRunner(self.workflow, self.callbacks).run(owner, task_id)
+        except Exception:
+            # Runner boundaries settle known/unknown states. This guard keeps
+            # worker exceptions out of the request thread and preserves records.
+            try:
+                self._settle_unstarted(owner, task_id)
+            except (MediaIngestError, OSError, RuntimeError):
+                pass
+        finally:
+            with self._lock:
+                self._threads.pop(task_id, None)
+                self._slots.release()
+
+    def close(self, timeout=5):
+        with self._lock:
+            self._closed = True
+            threads = list(self._threads.values())
+        with self.service.runtime.lock:
+            for event in self.service._ai_active.values():
+                event.set()
+        for thread in threads:
+            thread.join(timeout=timeout)
+        with self._lock:
+            return any(thread.is_alive() for thread in threads)

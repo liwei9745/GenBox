@@ -162,6 +162,15 @@
   not include submission, service-owned execution, candidate byte streaming,
   adoption, browser UI or live provider calls. A1 P2/P3 remain blocked on the
   revised non-silent admission and candidate-streaming implementation review.
+- **A1 P2 LOCAL / 2026-09-20:** Added an explicitly injected, service-owned
+  offline fixture dispatcher with a two-slot bound, durable submit replay,
+  legacy non-silent consent rejection, cancellation ownership and bounded
+  shutdown signaling. Application startup leaves the dispatcher unset; no
+  network or provider registry is activated. P2/API suites: **12 passed in
+  10.50s**; existing lifecycle/runner regression: **207 passed in 178.55s**.
+  The default HTTP submission path is covered for safe unavailable behavior;
+  configured-fixture HTTP integration remains an unclosed test gap.
+  Candidate streaming/adoption is not implemented.
 - **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the
   ambient release checkout. Read this section, final WB-2 acceptance and
   cross-phase review. Preserve four untracked `tmp-debug-media*` directories.

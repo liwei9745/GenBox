@@ -1,5 +1,7 @@
 """A1 offline projections and authenticated review routes."""
 
+import pytest
+
 from video_workbench.ai.views import AIViews
 
 from test_video_workbench_ai_lifecycle import (
@@ -16,6 +18,67 @@ def test_profiles_route_is_authenticated_and_truthfully_unavailable(runtime):
         "profiles": [], "execution_mode": "unavailable",
     }
     assert client.get(PREFIX + "/ai/profiles").status_code == 401
+
+
+def test_ai_mutations_reject_untrusted_origin_before_body_parsing(runtime):
+    client, _ = runtime
+    response = client.post(
+        PREFIX + "/ai/consents",
+        headers={**HEADERS, "Origin": "https://untrusted.invalid"},
+        content=b"not-json",
+    )
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "auth_required"
+
+
+@pytest.mark.parametrize("payload", [
+    b'{"plan_ref":{},"authorized_actions":[],"extra":1}',
+    b'{"plan_ref":{},"plan_ref":{},"authorized_actions":[]}',
+])
+def test_ai_json_contract_rejects_unknown_and_duplicate_keys(runtime, payload):
+    client, _ = runtime
+    response = client.post(
+        PREFIX + "/ai/consents",
+        headers={**HEADERS, "Content-Type": "application/json"},
+        content=payload,
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "invalid_request"
+
+
+def test_ai_json_routes_require_json_content_type_and_bound_body(runtime):
+    client, _ = runtime
+    missing_type = client.post(
+        PREFIX + "/ai/consents", headers=HEADERS, content=b"{}",
+    )
+    assert missing_type.status_code == 422
+    oversized = client.post(
+        PREFIX + "/ai/consents",
+        headers={**HEADERS, "Content-Type": "application/json"},
+        content=b"{" + b'"x":"' + b"a" * 5000 + b'"}',
+    )
+    assert oversized.status_code == 422
+    assert oversized.json()["error"]["code"] == "invalid_request"
+
+
+def test_ai_route_identity_is_validated_before_private_lookup(runtime):
+    client, _ = runtime
+    response = client.get(
+        PREFIX + "/ai/tasks/not-a-task-id", headers=HEADERS,
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "invalid_request"
+
+
+def test_submission_route_without_explicit_fixture_executor_is_unavailable(runtime):
+    client, _ = runtime
+    response = client.post(
+        PREFIX + "/ai/submissions",
+        headers={**HEADERS, "Content-Type": "application/json"},
+        json={"consent_id": "con_" + "1" * 32},
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "unsupported_capability"
 
 
 def test_ai_plan_and_consent_views_are_whitelisted_and_digest_free(rig):
