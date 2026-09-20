@@ -168,9 +168,15 @@
 - **REGRESSION REPAIR:** The first frozen-source whole-repository run was
   `3659 passed, 3 failed in 1547.58s`; all failures were staging-tamper tests
   caused by the candidate probe keyword changing an injected one-argument test
-  seam. The minimal internal `probe_candidate` wrapper now preserves that seam
-  while keeping VP8 candidate admission isolated. Affected tests pass:
-  `3 passed in 5.88s` and `15 passed in 59.17s`. Prior full run is invalidated.
+  replacement. An intermediate wrapper passed targeted tests, but independent
+  review recommended removing its unnecessary shared state. Final repair uses
+  explicit per-call admission and corrects/asserts the test replacement signature.
+  The second full run was `3661 passed, 1 failed in 1632.31s`: a browser
+  filechooser timeout; all four viewports passed on unchanged-source rerun.
+  The test now uses button-targeted Enter, retaining real keyboard/filechooser
+  coverage. Both failed full runs remain historical, not final acceptance.
+  Final scoped fix review found no P1/P2; allocation/format/media-boundary/
+  complete browser-file rerun: **107 passed in 203.04s**.
 - **NEXT:** Freeze this repair and run whole-repository regression again.
   Do not implement audio changes or silently waive shared safety requirements.
   Remaining local gate: final-source regression, including existing audio

@@ -778,9 +778,11 @@ def test_populated_preview_and_mobile_save_journey(wb, tmp_path, width, height):
     if width == 390:
         page.locator('button[data-panel="assets"]').click()
     # Real file chooser is also the keyboard alternative to dropping.
-    page.locator("#wbImport").focus()
+    import_button = page.locator("#wbImport")
+    expect(import_button).to_be_visible()
+    expect(import_button).to_be_enabled()
     with page.expect_file_chooser() as chooser:
-        page.keyboard.press("Enter")
+        import_button.press("Enter")
     chooser.value.set_files(str(FIXTURES / "cfr-h264.mp4"))
     expect(page.locator(".wb-asset")).to_have_count(1, timeout=20000)
     page.locator(".wb-asset").click()

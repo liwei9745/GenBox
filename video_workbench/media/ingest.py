@@ -262,7 +262,6 @@ class MediaIngestManager:
         self.limits = limits or MediaLimits()
         self._issued: dict[Path, StagedMedia] = {}
         self._probed: dict[Path, ProbeMetadata] = {}
-        self._candidate_probe_paths: set[Path] = set()
         self._reservation_token = object()
         self._assert_confined(self.root, self.root)
 
@@ -502,7 +501,6 @@ class MediaIngestManager:
 
     def probe(self, staged: StagedMedia, *, ai_candidate: bool = False) -> ProbeMetadata:
         self._owned_stage(staged, verify_bytes=True)
-        ai_candidate = ai_candidate or staged.path in self._candidate_probe_paths
         if Path(staged.filename).suffix.lower() == ".mp4":
             try:
                 check_self_contained_mp4(staged.path, timeout=self.limits.probe_timeout_seconds)
@@ -544,14 +542,6 @@ class MediaIngestManager:
             raise
         except (KeyError, TypeError, ValueError):
             raise _fail("media_corrupt", "probe", field="file") from None
-
-    def probe_candidate(self, staged: StagedMedia) -> ProbeMetadata:
-        """Probe an AI candidate without widening the ordinary import path."""
-        self._candidate_probe_paths.add(staged.path)
-        try:
-            return self.probe(staged)
-        finally:
-            self._candidate_probe_paths.discard(staged.path)
 
     def _decode_check(self, staged: StagedMedia) -> None:
         """Decode accepted input inside the same bounded worker boundary."""

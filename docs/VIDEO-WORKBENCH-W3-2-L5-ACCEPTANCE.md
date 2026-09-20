@@ -77,7 +77,7 @@ substitution; the cleanup path then released a reservation that the test
 intended to quarantine. This was a test-double compatibility regression, not
 an admission or cleanup-policy bypass.
 
-The minimal repair adds an internal `probe_candidate` entry point and keeps the
+An intermediate repair added an internal `probe_candidate` entry point and kept the
 existing `probe(staged)` call shape for injected media probes. Candidate-only
 VP8 admission remains confined to that internal path; ordinary probing and
 legacy WebM import behavior are unchanged. Affected tests then passed:
@@ -91,3 +91,31 @@ python -m pytest -q tests/test_video_workbench_ai_candidate_formats.py tests/tes
 
 The source-changing fix invalidated the earlier whole-repository run. A new
 frozen-source full regression is required before visual-local acceptance.
+
+The second run at `aec470d` completed with **3661 passed, 1 failed in
+1632.31s**. The unrelated existing 1024x768 browser scenario timed out awaiting
+a file chooser after separate focus and page-global Enter actions. An unchanged
+source rerun of all four viewports passed (**4 passed, 33 deselected in 18.96s**).
+This is not an all-green full run or proof of a production defect.
+
+Independent review rejected the intermediate wrapper as unnecessary production
+complexity for a test-signature problem. The final repair restores the
+explicit per-call `ai_candidate=True` argument and updates the tamper replacement
+to accept and assert that flag before performing its original fault injection.
+The temporary shared path set/wrapper is removed. This preserves the reviewed
+candidate-only admission rule with no ambient mutable policy.
+
+The browser test now targets Enter directly at the visible/enabled import
+button, avoiding the gap between a separate focus call and a page-global
+keypress. It still opens a real file chooser through keyboard activation; no
+direct input injection, timeout increase, retry or application UI change is added.
+
+Final scoped fix review found no actionable P1/P2; no reviewer test rerun.
+Coordinator reran all affected allocation/format/media-boundary/browser files:
+
+```text
+python -m pytest -q tests/test_video_workbench_ai_candidate_allocations.py tests/test_video_workbench_ai_candidate_formats.py tests/test_video_workbench_media_boundaries.py tests/test_video_workbench_browser.py -x -W error::pytest.PytestUnhandledThreadExceptionWarning
+107 passed in 203.04s
+```
+
+This is scoped evidence only. Final full-repository evidence remains pending.

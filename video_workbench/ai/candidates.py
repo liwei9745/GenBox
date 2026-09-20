@@ -873,7 +873,7 @@ class AICandidateService:
             suffix = ".mp4" if policy["container"] == "mp4" else ".webm"
         try:
             staged = self._stage_private(owner, task_id, asset_id, suffix, output)
-            metadata = self.service.media.probe_candidate(staged)
+            metadata = self.service.media.probe(staged, ai_candidate=True)
             facts = self._details(staged)
             project = self.service.projects._read(
                 self.service.projects._path(plan["binding"]["project_id"]),

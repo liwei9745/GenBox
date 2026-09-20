@@ -101,7 +101,8 @@ def test_uncertain_final_commit_reports_conflict_without_replaying_or_deleting(c
 def test_failed_decode_preserves_substituted_or_unknown_staging(candidate_rig, monkeypatch, tamper):
     preserved = []
 
-    def reject(staged):
+    def reject(staged, *, ai_candidate=False):
+        assert ai_candidate is True
         directory = staged.path.parent
         if tamper == "directory":
             directory.rename(directory.with_name("retained-issued-directory"))
