@@ -54,7 +54,7 @@ def _port(method):
 
 
 class AIWorkflow:
-    """L2 never dispatches callbacks; injected policies are trusted local fixtures."""
+    """Private lifecycle; only a separately injected offline runner dispatches."""
 
     def __init__(self, asset_service, *, profiles=None, output_policies=None,
                  transport_policies=None, store=None):
@@ -476,6 +476,11 @@ class AIWorkflow:
             previous = next((item for item in snapshot["submits"] if item["consent_id"] == consent_id), None)
             if previous:
                 return deepcopy(next(item for item in snapshot["tasks"] if item["task_id"] == previous["task_id"]))
+            if consent["plan"]["operation"] == "analysis" and any(
+                item["plan"]["plan_id"] == consent["plan"]["plan_id"]
+                for item in snapshot["submits"]
+            ):
+                raise _fail("conflict", "submit", field="analysis")
             if schema.timestamp(_now()) >= schema.timestamp(consent["expires_at"]):
                 raise _fail("conflict", "submit", field="expires_at")
             if any(item["state"] not in r.TERMINAL for item in snapshot["tasks"]):
@@ -517,6 +522,104 @@ class AIWorkflow:
             self.service._ready(owner)
             _, task = self._locate(owner, "tasks", "task_id", task_id)
             return deepcopy(task)
+
+    def _settle(self, snapshot, task_id):
+        """Spend only this task's measured growth, including the final revision."""
+        previous = self.store._read(self.store._path(snapshot["project_id"]))
+        task = next(item for item in snapshot["tasks"] if item["task_id"] == task_id)
+        if task["state"] in r.TERMINAL:
+            snapshot["metadata_reservations"] = [
+                item for item in snapshot["metadata_reservations"]
+                if item["operation_id"] != task_id
+            ]
+        else:
+            before = next(item for item in previous["metadata_reservations"]
+                          if item["operation_id"] == task_id)
+            after = next(item for item in snapshot["metadata_reservations"]
+                         if item["operation_id"] == task_id)
+            slots = max(0, sum(len(snapshot[name]) - len(previous[name]) for name in r.COLLECTIONS))
+            old_size = len(r.canonical(previous))
+            after["reserved_records"] = before["reserved_records"] - slots
+            # Reservation integer width itself affects the canonical byte delta.
+            for _ in range(8):
+                size = len(r.canonical({**snapshot, "store_revision": previous["store_revision"] + 1}))
+                remaining = before["reserved_bytes"] - max(0, size - old_size)
+                if after["reserved_bytes"] == remaining:
+                    break
+                after["reserved_bytes"] = remaining
+            else:
+                raise _fail("internal", "publish")
+            if after["reserved_bytes"] <= 0 or after["reserved_records"] <= 0:
+                raise _fail("disk_space", "publish")
+        return self._commit(snapshot, settlement_id=task_id)
+
+    @staticmethod
+    def _change_task(task, **changes):
+        task.update(changes)
+        task["revision"] += 1
+        task["updated_at"] = max((_now(), task["updated_at"]), key=schema.timestamp)
+
+    @staticmethod
+    def _uncertain_state(task, *, cancelled=False):
+        if task["post_boundary"] != "not_reached":
+            return "submission_unknown"
+        if task["upload_boundary"] == "possible":
+            return "upload_unknown"
+        return "cancelled" if cancelled else "interrupted"
+
+    def _finish_task(self, snapshot, task, state, *, reason_code=None, **changes):
+        self._change_task(task, state=state, reason_code=reason_code, **changes)
+        # Until L4 proves absence/issued cleanup, retain the full media reserve.
+        for material in snapshot["materializations"]:
+            if material["task_id"] == task["task_id"] and material["state"] in {"reserved", "staging"}:
+                material.update(state="quarantined", revision=material["revision"] + 1,
+                                updated_at=task["updated_at"])
+        self._settle(snapshot, task["task_id"])
+        return deepcopy(task)
+
+    @_port
+    def cancel(self, owner, task_id):
+        r.identity(task_id, "task")
+        with self._locked(owner):
+            snapshot, task = self._locate(owner, "tasks", "task_id", task_id)
+            if task["state"] in r.TERMINAL or task["cancel_requested"]:
+                return deepcopy(task)
+            # A live dispatch permit may already be outside the lock. Its
+            # receipt, if any, determines whether upload is known to have ended.
+            if task_id in self.service._ai_active and task["state"] != "queued":
+                self._change_task(task, cancel_requested=True)
+                self._settle(snapshot, task_id)
+                return deepcopy(task)
+            return self._finish_task(
+                snapshot, task, self._uncertain_state(task, cancelled=True),
+                cancel_requested=True,
+            )
+
+    def _recover_locked(self):
+        root = self.store.root
+        self.service.media._assert_confined(root, self.service.media.root)
+        if not root.exists():
+            return
+        directories = list(root.iterdir())
+        if len(directories) > r.MAX_PROJECTS:
+            raise _fail("internal", "recovery")
+        for directory in sorted(directories):
+            self.service.media._assert_confined(directory, root)
+            r.identity(directory.name, "prj")
+            if not directory.is_dir():
+                raise _fail("internal", "recovery")
+            # Startup cannot call public project.read -> _ready recursively.
+            self.service.projects._read(self.service.projects._path(directory.name))
+            snapshot = self.store._read(directory / "state.json", missing=True)
+            for task in snapshot["tasks"]:
+                if task["state"] not in r.TERMINAL and task["task_id"] not in self.service._ai_active:
+                    self._finish_task(snapshot, task, self._uncertain_state(task),
+                                      reason_code="internal")
+
+    @_port
+    def recover(self, owner):
+        with self._locked(owner):
+            self._recover_locked()
 
     @_port
     def accept_analysis(self, owner, analysis_id, expected_instruction_revision):

@@ -662,6 +662,12 @@ def _closure(data, indexes):
     for field in ("consent_id", "idempotency_key", "task_id"):
         if len({item[field] for item in data["submits"]}) != len(data["submits"]):
             invalid()
+    analysis_submits = [
+        item["plan"]["plan_id"] for item in data["submits"]
+        if item["plan"]["operation"] == "analysis"
+    ]
+    if len(analysis_submits) != len(set(analysis_submits)):
+        invalid()
     for task in data["tasks"]:
         submit = indexes["submits"][task["submit_id"]]
         referenced = plan(submit["plan"])

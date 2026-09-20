@@ -49,6 +49,7 @@ class AssetService:
         self._mutation = threading.Lock()
         self.runtime = StoreRuntime(self.media)
         self._active = {}
+        self._ai_active = {}
         self._threads = set()
         self._recovered = False
         self.proxies = ProxyRenderer(self.media)
@@ -65,6 +66,7 @@ class AssetService:
             if not self._recovered:
                 self._recover()
                 self.exports.recover()
+                self.ai_workflow._recover_locked()
                 self._recovered = True
 
     def _recover(self):
@@ -132,7 +134,7 @@ class AssetService:
             raise _fail("cleanup_pending", "shutdown", retryable=True)
         try:
             with self.runtime.lock:
-                if self._active or any(thread.is_alive() for thread in threads):
+                if self._active or self._ai_active or any(thread.is_alive() for thread in threads):
                     raise _fail("cleanup_pending", "shutdown", retryable=True)
                 self.runtime.close()
         finally:

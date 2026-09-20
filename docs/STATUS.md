@@ -66,16 +66,33 @@
   L1 P1/P2 blockers. Evidence:
   `VIDEO-WORKBENCH-W3-2-L1-ACCEPTANCE.md`. Next is L2 instruction/plan/
   consent/submit services; no online or public API work.
-- **W3-2 L2 IN PROGRESS / 2026-09-20:** Internal `AIWorkflow` service now
+- **W3-2 L2 LOCAL PASS / 2026-09-20:** Source checkpoint `fc5ed5b`.
+  Internal `AIWorkflow` service now
   covers manual instruction CAS, analysis/edit plan construction,
   analysis acceptance and operation-bound consent/queued submit.
   Initial focused run: **95 passed in 86.63s**. A subsequent review fix
   binds reviewed analysis to the exact source interval/references/project
-  and current analysis profile; new regression and re-review are pending.
-  The initial run is not evidence for that last fix. No fixture callback,
+  and current analysis profile. Final lifecycle suite: **103 passed in
+  109.70s**; independent review closed the finding with 95 original and
+  8 new provenance cases passing in separate runs. Existing scoped
+  AI/records/store/project/export regression: **914 passed in 96.95s**.
+  These are scoped overlapping test selections, not a whole-repository run.
+  Evidence: `VIDEO-WORKBENCH-W3-2-L2-ACCEPTANCE.md`. No fixture callback,
   real provider, upload or public route is active.
-- **NEXT:** Close L2 focused regression and independent review, then L3
-  offline callback boundaries/cancellation/recovery. Continue L1-L5 without
+- **W3-2 L3 LOCAL PASS / 2026-09-20:** Explicitly injected offline runner
+  implements separate/inline/no-upload dispatch boundaries, sync/async
+  analysis results, bounded polling, conservative cancellation and startup
+  recovery. It has no application-default callbacks or network adapter.
+  Review found duplicate analysis-plan dispatch through separate consents;
+  service admission and record closure now reject this before callbacks.
+  Scoped AI/records/store/lifecycle/storage/jobs regression:
+  **723 passed in 89.43s**. Final runner suite: **104 passed in 111.30s**.
+  Independent review closed the finding; no remaining L3 blocker identified.
+  Evidence/limits: `VIDEO-WORKBENCH-W3-2-L3-ACCEPTANCE.md`.
+  Edit candidate decoding remains L4; fixtures do not prove online capability.
+- **NEXT:** Implement L4 decoded candidate qualification, independent private
+  claims, allocation accounting and journaled populated-fork acceptance.
+  Continue L1-L5 without
   routine per-wave approval; do not skip unresolved acceptance findings.
   A separate authenticated API gate precedes UI; real adapter/live use,
   privacy/cost, dependencies and release remain gated.
