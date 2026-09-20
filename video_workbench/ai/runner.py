@@ -174,6 +174,7 @@ class AIRunner:
 
     def _output(self, owner, task_id, output):
         flow = self.workflow
+        edit = False
         with flow._locked(owner):
             snapshot, task, submit, plan = self._task(owner, task_id)
             if task["state"] in r.TERMINAL:
@@ -181,28 +182,33 @@ class AIRunner:
             if task["cancel_requested"]:
                 return flow._finish_task(snapshot, task, "submission_unknown")
             if submit["plan"]["operation"] == "edit":
-                # L4 supplies decoded candidate publication. Never fabricate
-                # CandidateFacts or mark an edit completed from fixture metadata.
-                return flow._finish_task(snapshot, task, "failed", reason_code="invalid_result")
-            try:
-                r.keys(output, "target_description ambiguity changes preserve unresolved")
-                now = lifecycle._now()
-                result = {
-                    **deepcopy(output), "record_version": 1, "analysis_id": plan["analysis_id"],
-                    "result_revision": 1, "plan": deepcopy(submit["plan"]), "task_id": task_id,
-                    "created_at": now, "expires_at": lifecycle._expires(now, 24 * 60),
-                }
-                r.validate_record("results", result)
-                # Validate suggestions against the unchanged visible preset.
-                ins = flow._instruction(snapshot, plan["binding"]["instruction"], head=False)
-                r._edits({**ins, **output})
-            except Exception:
-                return flow._finish_task(snapshot, task, "failed", reason_code="invalid_result")
-            snapshot["results"].append(result)
-            return flow._finish_task(
-                snapshot, task, "completed",
-                result_ref={"kind": "analysis", "id": plan["analysis_id"], "revision": 1},
-            )
+                edit = True
+            else:
+                try:
+                    r.keys(output, "target_description ambiguity changes preserve unresolved")
+                    now = lifecycle._now()
+                    result = {
+                        **deepcopy(output), "record_version": 1, "analysis_id": plan["analysis_id"],
+                        "result_revision": 1, "plan": deepcopy(submit["plan"]), "task_id": task_id,
+                        "created_at": now, "expires_at": lifecycle._expires(now, 24 * 60),
+                    }
+                    r.validate_record("results", result)
+                    # Validate suggestions against the unchanged visible preset.
+                    ins = flow._instruction(snapshot, plan["binding"]["instruction"], head=False)
+                    r._edits({**ins, **output})
+                except Exception:
+                    return flow._finish_task(snapshot, task, "failed", reason_code="invalid_result")
+                snapshot["results"].append(result)
+                return flow._finish_task(
+                    snapshot, task, "completed",
+                    result_ref={"kind": "analysis", "id": plan["analysis_id"], "revision": 1},
+                )
+        # Candidate qualification owns decoded facts, private materialization
+        # and final task/result closure. It must acquire the lock itself.
+        candidate_service = getattr(self.service, "ai_candidates", None)
+        if edit and candidate_service is not None:
+            return candidate_service.complete_edit(owner, task_id, output)
+        return flow.get_task(owner, task_id)
 
     @lifecycle._port
     def run(self, owner, task_id):

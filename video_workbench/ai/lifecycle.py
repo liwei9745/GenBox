@@ -63,6 +63,14 @@ class AIWorkflow:
         self.profiles = profiles if profiles is not None else MappingProxyType({})
         self.output_policies = output_policies if output_policies is not None else MappingProxyType({})
         self.transport_policies = transport_policies if transport_policies is not None else MappingProxyType({})
+        # An explicitly constructed workflow is the service's current private
+        # AI coordinator. Tests inject fixture profiles this way; production
+        # constructs exactly one default workflow. Keep the candidate service
+        # on the same coordinator rather than retaining a stale empty registry.
+        asset_service.ai_workflow = self
+        candidate_service = getattr(asset_service, "ai_candidates", None)
+        if candidate_service is not None:
+            candidate_service.workflow = self
 
     @contextmanager
     def _locked(self, owner):

@@ -75,7 +75,7 @@ def _windows_job():
 def main() -> int:
     kind = sys.argv[1] if len(sys.argv) > 1 else ""
     command = sys.argv[2:]
-    if not command or kind not in {"probe", "render"}:
+    if not command or kind not in {"probe", "decode", "render"}:
         return 125
     try:
         if os.name == "nt":
@@ -83,8 +83,8 @@ def main() -> int:
         else:
             import resource
 
-            cpu_seconds = 120 if kind == "render" else 10
-            output_bytes = 512 * 1024 * 1024 if kind == "render" else MAX_OUTPUT_FILE_BYTES
+            cpu_seconds = 120 if kind in {"decode", "render"} else 10
+            output_bytes = 512 * 1024 * 1024 if kind in {"decode", "render"} else MAX_OUTPUT_FILE_BYTES
             resource.setrlimit(resource.RLIMIT_AS, (MEMORY_BYTES, MEMORY_BYTES))
             resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
             resource.setrlimit(resource.RLIMIT_FSIZE, (output_bytes, output_bytes))

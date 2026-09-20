@@ -60,9 +60,9 @@ class WorkerLimitError(Exception):
 def run_media(
     command: list[str], *, cwd: Path, timeout: float, kind: str = "probe",
 ) -> subprocess.CompletedProcess:
-    if kind not in {"probe", "render"} or (
+    if kind not in {"probe", "decode", "render"} or (
         type(timeout) not in (int, float) or not math.isfinite(timeout)
-        or not 0 < timeout <= (120 if kind == "render" else 10)
+        or not 0 < timeout <= (120 if kind in {"decode", "render"} else 10)
     ):
         raise WorkerLimitError
     check_cancelled()
@@ -71,7 +71,7 @@ def run_media(
         # A packaged launcher requires WB-4 verification. Never invoke a
         # desktop executable as if it were a Python interpreter.
         raise FileNotFoundError
-    slots = _SLOTS if kind == "probe" else _RENDER_SLOT
+    slots = _SLOTS if kind in {"probe", "decode"} else _RENDER_SLOT
     if not slots.acquire(blocking=False):
         raise WorkerLimitError
     process = None

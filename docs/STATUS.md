@@ -90,9 +90,20 @@
   Independent review closed the finding; no remaining L3 blocker identified.
   Evidence/limits: `VIDEO-WORKBENCH-W3-2-L3-ACCEPTANCE.md`.
   Edit candidate decoding remains L4; fixtures do not prove online capability.
-- **NEXT:** Implement L4 decoded candidate qualification, independent private
-  claims, allocation accounting and journaled populated-fork acceptance.
-  Continue L1-L5 without
+- **W3-2 L4 IN PROGRESS / 2026-09-20:** Candidate qualification now derives
+  actual container, stream count, rotation, decoded frame cadence, first PTS,
+  integer duration and bounded canonical PCM facts. Complete but policy-
+  incompatible output is retained as a private `mismatch` candidate for
+  comparison; decode/probe failures do not create candidates. Populated-fork
+  acceptance and crash recovery remain covered by the local candidate suite.
+  Candidate-focused regression: **11 passed in 25.55s**. L1-L3 records,
+  lifecycle and runner regression: **445 passed in 277.61s**. Compilation and
+  `git diff --check` passed. Evidence/limits:
+  `VIDEO-WORKBENCH-W3-2-L4-ACCEPTANCE.md`.
+- **NEXT:** Add explicit generated/preserved-audio fixtures, VFR and wrong-
+  parameter negatives, allocation/quarantine fault coverage, acceptance
+  corruption/restart cases, then perform independent review and L5 integrated
+  local restart/privacy/full regression. Continue L1-L5 without
   routine per-wave approval; do not skip unresolved acceptance findings.
   A separate authenticated API gate precedes UI; real adapter/live use,
   privacy/cost, dependencies and release remain gated.

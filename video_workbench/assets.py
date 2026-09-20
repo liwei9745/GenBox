@@ -26,6 +26,7 @@ from .projects import ProjectStore
 from .exports import ExportService
 from .ai.store import AIStore
 from .ai.lifecycle import AIWorkflow
+from .ai.candidates import AICandidateService
 
 
 WORKSPACE_OWNER = "genbox-admin"
@@ -58,6 +59,7 @@ class AssetService:
         self.projects = ProjectStore(self)
         self.ai = AIStore(self)
         self.ai_workflow = AIWorkflow(self, store=self.ai)
+        self.ai_candidates = AICandidateService(self, self.ai_workflow)
 
     def _ready(self, owner):
         self._owner(owner)
@@ -67,6 +69,7 @@ class AssetService:
                 self._recover()
                 self.exports.recover()
                 self.ai_workflow._recover_locked()
+                self.ai_candidates._recover_locked()
                 self._recovered = True
 
     def _recover(self):
@@ -297,6 +300,8 @@ class AssetService:
     def _asset_authorized(self, owner, asset_id):
         self._owner(owner)
         _safe_id(asset_id, field="asset_id")
+        if self.ai_candidates.claim_accepted(owner, asset_id) is not None:
+            return
         if not self.jobs.exists():
             raise _fail("not_found", "lookup", field="asset_id")
         self.media._assert_confined(self.jobs, self.media.root)
@@ -322,6 +327,11 @@ class AssetService:
         directory = self.media.assets_root / asset_id
         record = self.media._read_record(directory)
         if record is None:
+            raise _fail("not_found", "lookup", field="asset_id")
+        if record.origin == "ai_candidate" and self.ai_candidates.claim_accepted(owner, asset_id) is None:
+            # Private AI candidates require the separate candidate claim and
+            # populated-fork acceptance path; ordinary asset reads never grant
+            # preview or project admission.
             raise _fail("not_found", "lookup", field="asset_id")
         return record
 
@@ -754,6 +764,10 @@ class AssetService:
             asset_id: {"operation": "export"}
             for asset_id in self.exports.list_claims(owner)
         })
+        claims.update({
+            asset_id: {"operation": "ai_candidate"}
+            for asset_id in self.ai_candidates.accepted_asset_ids(owner)
+        })
         selected = []
         source_index = {}
         for asset_id in sorted(claims):
@@ -766,6 +780,10 @@ class AssetService:
                 # metadata alone is never added to the response.
                 metadata = self.media._read_record(directory, verify_content=False)
                 if metadata is None or (kind is not None and metadata.kind != kind):
+                    continue
+                if metadata.origin == "ai_candidate" and self.ai_candidates.claim_accepted(
+                    owner, asset_id,
+                ) is None:
                     continue
                 record = self._for_listing(
                     ("asset", asset_id),

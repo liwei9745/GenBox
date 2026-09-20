@@ -642,7 +642,7 @@ class MediaIngestManager:
                 data.get("asset_id") != directory.name
                 or not _SAFE_ID.fullmatch(directory.name)
                 or data.get("kind") not in {"image", "video", "audio"}
-                or data.get("origin") not in {"upload", "library", "derived"}
+                or data.get("origin") not in {"upload", "library", "derived", "ai_candidate"}
                 or data.get("state") != "ready"
                 or type(data.get("byte_length")) is not int
                 or not 0 < data["byte_length"] <= self.limits.byte_limit_for(data["kind"])
@@ -781,7 +781,7 @@ class MediaIngestManager:
         origin: str = "upload",
         asset_id: Optional[str] = None,
     ) -> AssetRecord:
-        if origin not in {"upload", "library", "derived"}:
+        if origin not in {"upload", "library", "derived", "ai_candidate"}:
             raise _fail("invalid_request", "publish", field="origin")
         self._owned_stage(staged, verify_bytes=True)
         if self._probed.get(staged.path) is not metadata:

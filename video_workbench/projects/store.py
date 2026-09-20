@@ -82,6 +82,35 @@ class ProjectStore:
             self._write(path, schema.encode(draft))
             return draft
 
+    def _write_populated_fork(self, owner, document, assets):
+        """Publish one complete revision-1 project under the caller-held lock.
+
+        This is intentionally internal. Candidate acceptance supplies the
+        independently validated asset map; normal callers must continue to use
+        ``create``/``save`` and cannot use this path to bypass asset claims.
+        """
+        self.service._owner(owner)
+        draft = schema.validate(document)
+        if draft["revision"] != 1:
+            raise schema.invalid("revision")
+        path = self._path(draft["project_id"])
+        if path.exists():
+            raise _fail("conflict", "publish", field="project_id")
+        refs = {ref["asset_id"]: ref for ref in draft["asset_refs"]}
+        if set(refs) != set(assets):
+            raise _fail("conflict", "publish", field="asset_refs")
+        for asset_id, asset in assets.items():
+            ref = refs[asset_id]
+            if (
+                asset.asset_id != asset_id or asset.state != "ready"
+                or asset.kind != ref["kind"]
+                or "sha256:" + asset.content_sha256 != ref["digest"]
+            ):
+                raise _fail("conflict", "publish", field="asset_refs")
+        self._validate_clips(draft, {"tracks": []}, assets)
+        self._write(path, schema.encode(draft))
+        return draft
+
     def _validate_assets(self, owner, refs, previous):
         retained = {(ref["asset_id"], ref["kind"], ref["digest"]) for ref in previous}
         assets = {}

@@ -120,7 +120,7 @@ class StagedMedia:
 class AssetRecord:
     asset_id: str
     kind: MediaKind
-    origin: Literal["upload", "library", "derived"]
+    origin: Literal["upload", "library", "derived", "ai_candidate"]
     content_sha256: str
     byte_length: int
     state: str
