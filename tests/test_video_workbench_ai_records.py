@@ -747,3 +747,22 @@ def test_acceptance_record_binds_exact_source_and_candidate_revisions(evidence, 
         forged = deepcopy(snapshot)
         forged["acceptances"][0][field] = 999
         reject(records.validate_snapshot, forged, PROJECT)
+
+
+@pytest.mark.parametrize("state", ["interrupted", "conflict"])
+def test_discarded_candidate_may_settle_only_interrupted_or_conflict_acceptance(
+    evidence, state,
+):
+    snapshot = acceptance_snapshot(state)
+    candidate = snapshot["candidates"][0]
+    candidate.update(disposition="discarded", revision=2)
+    assert records.validate_snapshot(snapshot, PROJECT) == snapshot
+    prepared = acceptance_snapshot("prepared")
+    prepared["candidates"][0].update(disposition="discarded", revision=2)
+    reject(records.validate_snapshot, prepared, PROJECT)
+
+
+def test_completed_acceptance_cannot_point_to_discarded_candidate(evidence):
+    snapshot = acceptance_snapshot("completed")
+    snapshot["candidates"][0].update(disposition="discarded", acceptance_id=None)
+    reject(records.validate_snapshot, snapshot, PROJECT)

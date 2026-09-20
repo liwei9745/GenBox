@@ -383,8 +383,8 @@ def test_other_malformed_store_is_counted_and_unreadable_accounting_fails_closed
     assert other_path.read_bytes() == b"malformed synthetic snapshot" * 50
 
 
-def queued_store(ai, project, *, operation="analysis"):
-    draft = task_snapshot(project["project_id"], operation=operation)
+def queued_store(ai, project, *, operation="analysis", delivery="none"):
+    draft = task_snapshot(project["project_id"], operation=operation, delivery=delivery)
     return ai.commit(OWNER, project["project_id"], 0, draft)
 
 
@@ -553,6 +553,42 @@ def test_full_reserved_project_and_root_still_allow_terminal_settlement(
     assert settled["tasks"][0]["state"] == "interrupted"
     assert settled["metadata_reservations"] == []
     assert len(records.canonical(settled)) < accounted_bytes
+
+
+def test_store_revision_nine_to_ten_counts_final_snapshot_at_full_quota(
+    ai, service, project, evidence, monkeypatch,
+):
+    current = queued_store(ai, project, operation="analysis", delivery="none")
+    task_id = current["tasks"][0]["task_id"]
+    current["tasks"][0].update(
+        state="submitted", revision=2, post_boundary="possible",
+        updated_at="2026-09-20T00:00:01Z",
+    )
+    current = ai.commit(OWNER, project["project_id"], current["store_revision"], current)
+    current["tasks"][0].update(
+        state="polling", revision=3, post_boundary="confirmed",
+        updated_at="2026-09-20T00:00:02Z",
+    )
+    current = ai.commit(OWNER, project["project_id"], current["store_revision"], current)
+    while current["store_revision"] < 9:
+        current["tasks"][0].update(
+            state="polling", revision=current["tasks"][0]["revision"] + 1,
+            updated_at=f"2026-09-20T00:00:{current['store_revision'] + 1:02d}Z",
+        )
+        current = ai.commit(OWNER, project["project_id"], current["store_revision"], current)
+    assert current["store_revision"] == 9
+    reserve = current["metadata_reservations"][0]
+    quota = len(records.canonical(current)) + reserve["reserved_bytes"]
+    lower_limit(monkeypatch, "MAX_ROOT_BYTES", quota)
+    draft = deepcopy(current)
+    draft["tasks"][0].update(
+        revision=draft["tasks"][0]["revision"] + 1,
+        updated_at="2026-09-20T00:00:10Z",
+    )
+    before = path_for(service, project).read_bytes()
+    assert error_code(ai.commit, OWNER, project["project_id"], 9, draft) == "disk_space"
+    assert path_for(service, project).read_bytes() == before
+    assert ai.read(OWNER, project["project_id"])["store_revision"] == 9
 
 
 @pytest.mark.parametrize("mutation", ["reason", "cancel", "restart"])
