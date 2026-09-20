@@ -9,6 +9,7 @@ from video_workbench.ai import records
 from video_workbench.media import MediaIngestError
 from video_workbench.ai.runner import FixtureCallbacks, FixtureReceipt
 from video_workbench.ai.views import AIViews
+import video_workbench.ai.dispatcher as dispatcher_module
 
 from test_video_workbench_ai_lifecycle import (
     OWNER, PROFILE_ID, consent, rig, save,
@@ -108,3 +109,30 @@ def test_dispatcher_close_is_bounded_and_keeps_unknown_callback_owned(rig):
     release.set()
     _wait_terminal(rig, task["task_id"])
     assert rig.service._ai_dispatcher.close(timeout=2) is False
+
+
+def test_dispatcher_exception_after_provider_boundary_settles_unknown_state(rig, monkeypatch):
+    """A worker crash must not strand a durable nonterminal task."""
+    granted = consent(rig, "analysis")
+
+    class ExplodingRunner:
+        def __init__(self, workflow, callbacks):
+            self.workflow = workflow
+
+        def run(self, owner, task_id):
+            with self.workflow._locked(owner):
+                snapshot, task = self.workflow._locate(owner, "tasks", "task_id", task_id)
+                self.workflow._change_task(
+                    task, state="submitted", post_boundary="possible",
+                )
+                self.workflow._settle(snapshot, task_id)
+            raise RuntimeError("synthetic worker crash")
+
+    monkeypatch.setattr(dispatcher_module, "AIRunner", ExplodingRunner)
+    rig.service.configure_ai_fixture(FixtureCallbacks(
+        submit=lambda *_: FixtureReceipt("complete", result=_analysis_result()),
+    ))
+    task = rig.service.submit_ai(OWNER, granted["consent_id"])
+    settled = _wait_terminal(rig, task["task_id"])
+    assert settled["state"] == "submission_unknown"
+    assert settled["reason_code"] == "internal"

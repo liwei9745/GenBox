@@ -1,13 +1,15 @@
 # W3-2 A0: Private AI Workflow API Proposal
 
-Revision: 0.2. Date: 2026-09-20. Status: PROPOSED; A1 P1 IMPLEMENTED LOCALLY.
+Revision: 0.2. Date: 2026-09-20. Status: APPROVED LOCAL CONTRACT; A1 P1/P2
+IMPLEMENTED LOCALLY and A1 P3 PARTIAL LOCALLY.
 
 This document completes the route gate in section 10 of
 [W3-2 contract 1.0-rc3](VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md).
-It proposes a local authenticated API over the accepted visual-local core.
-A1 P1 read/review routes are implemented locally; P2/P3 execution and
-candidate-byte routes are not implemented. Nothing here enables a model or
-establishes live AI quality.
+It defines a local authenticated API over the accepted visual-local core.
+A1 P1 read/review routes and the bounded fixture-only P2 dispatcher are
+implemented locally; P3 candidate metadata/byte routes are partial locally
+with targeted safety coverage. Nothing here enables a model or establishes
+live AI quality.
 The previous instruction to continue authorizes preparation, not approval of
 these newly specified clauses.
 
@@ -60,7 +62,7 @@ Code inspection at `eaa9fea`:
 - `assets.py`: shutdown checks active AI tasks, but does not yet own/signal/join
   an AI executor. An API must not abandon a runner when an HTTP request ends.
 
-These gaps require implementation and tests after approval. Reusing internal
+The remaining gaps require additional implementation and tests. Reusing internal
 records verbatim, putting `AIRunner.run` on an unowned HTTP background task,
 or authorizing media once and reopening its pathname are not acceptable.
 

@@ -65,7 +65,10 @@ def expected_output_view(policy):
         "fps_den": policy["fps"]["den"],
         "expected_duration_us": policy["expected_duration_us"],
         "audio_policy": policy["audio_policy"],
-        "audio_mode": policy["audio"]["codec"] if policy["audio"] else "silent",
+        # `audio_mode` is the public behavior enum, not a codec name.  The
+        # codec remains an internal output detail and must not redefine the
+        # preserve/use-generated/silent contract.
+        "audio_mode": policy["audio_policy"],
     }
 
 

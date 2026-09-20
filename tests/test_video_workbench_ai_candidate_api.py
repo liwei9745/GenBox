@@ -1,7 +1,11 @@
 """P3 candidate projection and same-handle preview authorization."""
 
+import socket
+
+from fastapi.testclient import TestClient
 import pytest
 
+import main
 from video_workbench.ai.views import AIViews
 from video_workbench.media import MediaIngestError
 
@@ -9,6 +13,26 @@ from test_video_workbench_ai_candidates import (
     candidate_record, candidate_rig, run_candidate,
 )
 from test_video_workbench_ai_lifecycle import OWNER, rig
+from test_video_workbench_api import HEADERS, PREFIX
+
+_REAL_CREATE_CONNECTION = socket.create_connection
+_REAL_SOCKET_CONNECT = socket.socket.connect
+
+
+@pytest.fixture
+def http_candidate(candidate_rig, monkeypatch):
+    monkeypatch.setenv("APP_MODE", "prod")
+    monkeypatch.setenv("ADMIN_KEY", HEADERS["X-Admin-Key"])
+    monkeypatch.setattr(main, "_workbench_asset_service", candidate_rig.service)
+    # The shared lifecycle rig denies networking; TestClient itself needs a
+    # loopback socketpair for its event-loop portal.
+    monkeypatch.setattr(socket, "create_connection", _REAL_CREATE_CONNECTION)
+    monkeypatch.setattr(socket.socket, "connect", _REAL_SOCKET_CONNECT)
+    finished, _, _ = run_candidate(candidate_rig)
+    assert finished["state"] == "completed"
+    candidate = candidate_record(candidate_rig)
+    with TestClient(main.app) as client:
+        yield client, candidate_rig, candidate
 
 
 def test_private_candidate_view_and_same_handle_preview(candidate_rig):
@@ -43,3 +67,60 @@ def test_discarded_candidate_cannot_open_preview(candidate_rig):
             OWNER, candidate["candidate_id"],
         )
     assert caught.value.code == "conflict"
+
+
+def test_candidate_http_metadata_content_range_and_empty_body_contract(http_candidate):
+    client, candidate_rig, candidate = http_candidate
+    base = PREFIX + "/ai/candidates/" + candidate["candidate_id"]
+    metadata = client.get(base, headers=HEADERS)
+    assert metadata.status_code == 200
+    assert metadata.json()["preview_available"] is True
+    content_url = base + "/content"
+    full = client.get(content_url, headers=HEADERS)
+    assert full.status_code == 200
+    assert full.content == (candidate_rig.service.media.assets_root
+                            / candidate["asset_id"] / "original").read_bytes()
+    partial = client.get(content_url, headers={**HEADERS, "Range": "bytes=10-19"})
+    assert partial.status_code == 206
+    assert partial.content == full.content[10:20]
+    assert partial.headers["content-range"] == f"bytes 10-19/{len(full.content)}"
+    invalid = client.get(content_url, headers={**HEADERS, "Range": "bytes=999999999-"})
+    assert invalid.status_code == 416
+    assert invalid.headers["cache-control"] == "private, no-store"
+    with_body = client.request("GET", content_url, headers=HEADERS, content=b"{}")
+    assert with_body.status_code == 422
+    assert with_body.json()["error"]["code"] == "invalid_request"
+
+
+def test_candidate_http_accept_and_discard_are_private_and_cas(http_candidate):
+    client, candidate_rig, candidate = http_candidate
+    base = PREFIX + "/ai/candidates/" + candidate["candidate_id"]
+    discarded = client.post(
+        base + "/discard", headers={**HEADERS, "Content-Type": "application/json"},
+        json={"expected_candidate_revision": candidate["revision"]},
+    )
+    assert discarded.status_code == 200
+    assert discarded.json()["disposition"] == "discarded"
+    denied = client.get(base + "/content", headers=HEADERS)
+    assert denied.status_code == 409
+    assert denied.json()["error"]["code"] == "conflict"
+    ordinary = client.get(
+        PREFIX + "/assets/" + candidate["asset_id"], headers=HEADERS,
+    )
+    assert ordinary.status_code == 404
+
+
+def test_candidate_preview_rejects_path_swap(candidate_rig):
+    run_candidate(candidate_rig)
+    candidate = candidate_record(candidate_rig)
+    path = candidate_rig.service.media.assets_root / candidate["asset_id"] / "original"
+    replacement = path.with_name("replacement")
+    path.rename(replacement)
+    path.write_bytes(b"swapped synthetic candidate")
+    with pytest.raises(MediaIngestError) as caught:
+        candidate_rig.service.ai_candidates.open_preview(
+            OWNER, candidate["candidate_id"],
+        )
+    assert caught.value.code in {"conflict", "not_found"}
+    assert path.read_bytes() == b"swapped synthetic candidate"
+    assert replacement.read_bytes() != b"swapped synthetic candidate"

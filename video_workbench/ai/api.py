@@ -38,7 +38,12 @@ def register_read_routes(router, resolve_service, json_body, no_query, candidate
 
     async def candidate_bytes(candidate_id, request):
         no_query(request)
-        return candidate_response(resolve_service(), candidate_id, request)
+        await empty(request)
+        # Candidate authorization hashes and opens the exact claimed file.
+        # Keep that bounded but potentially expensive work off the event loop.
+        return await run_in_threadpool(
+            candidate_response, resolve_service(), candidate_id, request,
+        )
 
     @router.get("/ai/profiles")
     async def profiles(request: Request):

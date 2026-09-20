@@ -177,6 +177,23 @@
   projection. Native candidate service tests: **2 passed in 5.41s**. The
   full P3 route/concurrency matrix and populated-fork HTTP acceptance remain
   to be completed; no candidate is exposed through ordinary asset routes.
+- **A1 P3 SAFETY FIX CHECKPOINT / 2026-09-20:** Independent review found and
+  the local checkpoint fixes four bounded issues without changing the
+  contract or audio scope: worker exceptions after a provider boundary now
+  settle to the existing uncertainty terminal state; candidate authorization
+  and full-file hash/open work runs off the event loop; `audio_mode` projects
+  the validated behavior enum rather than a codec; candidate content GET
+  rejects request bodies. Added HTTP metadata/content/Range/416/empty-body,
+  discard/CAS/private-bypass, handle/path-swap and worker-boundary tests.
+  Targeted repair suite: **19 passed in 22.55s**. AI candidate allocation/
+  execution/audio/API support suites: **113 passed in 265.09s**,
+  dispatcher/runner/process-journey: **114 passed in 173.03s**, and
+  API/records/contracts/lifecycle: **652 passed in 82.47s**. These are local
+  fixture results only; no online provider, upload, paid call or public API
+  capability is claimed. Remaining P3 blockers are populated-fork HTTP
+  acceptance, discard/open and accept/open concurrency evidence, exact
+  candidate replay over HTTP, and the bounded P4 refresh/restart comparison
+  journey. Full-repository regression remains deferred until source freeze.
 - **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the
   ambient release checkout. Read this section, final WB-2 acceptance and
   cross-phase review. Preserve four untracked `tmp-debug-media*` directories.

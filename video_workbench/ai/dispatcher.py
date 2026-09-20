@@ -49,11 +49,17 @@ class AIDispatcher:
     def _settle_unstarted(self, owner, task_id):
         with self.workflow._locked(owner):
             snapshot, task = self.workflow._locate(owner, "tasks", "task_id", task_id)
-            if task["state"] == "queued":
-                return self.workflow._finish_task(
-                    snapshot, task, "interrupted", reason_code="internal",
-                )
-            return deepcopy(task)
+            if task["state"] in r.TERMINAL:
+                return deepcopy(task)
+            # A runner can fail after it has crossed an upload or provider
+            # boundary.  Do not leave that durable task looking active: the
+            # existing uncertainty classifier maps the last boundary to the
+            # correct non-replayable terminal state.
+            return self.workflow._finish_task(
+                snapshot, task, self.workflow._uncertain_state(
+                    task, cancelled=task["cancel_requested"],
+                ), reason_code="internal",
+            )
 
     def submit(self, owner, consent_id):
         r.identity(consent_id, "con")

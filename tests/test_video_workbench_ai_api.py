@@ -108,6 +108,19 @@ def test_ai_plan_and_consent_views_are_whitelisted_and_digest_free(rig):
     }
 
 
+def test_expected_output_audio_mode_is_behavior_not_codec():
+    from video_workbench.ai.views import expected_output_view
+
+    policy = {
+        "mime_type": "video/mp4", "container": "mp4", "video_codec": "h264",
+        "pixel_format": "yuv420p", "canvas": {"width": 640, "height": 360},
+        "fps": {"num": 30, "den": 1}, "expected_duration_us": 2_000_000,
+        "audio_policy": "preserve_source",
+        "audio": {"codec": "aac", "sample_rate_hz": 48_000, "channels": 2},
+    }
+    assert expected_output_view(policy)["audio_mode"] == "preserve_source"
+
+
 def test_ai_instruction_and_history_views_do_not_leak_private_values(rig):
     instruction = save(rig)
     views = AIViews(rig.service)
