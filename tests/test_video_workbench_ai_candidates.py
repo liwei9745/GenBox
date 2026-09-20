@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 import hashlib
+import io
 import json
 from pathlib import Path
 import time
@@ -786,8 +787,10 @@ def test_private_candidate_cannot_enter_ordinary_save_or_export(candidate_rig):
     assert candidate_record(candidate_rig)["disposition"] == "private"
 
 
-def test_accepted_candidate_reuses_existing_save_and_export(candidate_rig):
-    run_candidate(candidate_rig)
+def test_accepted_candidate_reuses_existing_save_and_export(candidate_rig, one_second_candidate):
+    _select_project(candidate_rig, deepcopy(candidate_rig.project), 500_000, 1_500_000)
+    source_project_bytes = project_path(candidate_rig).read_bytes()
+    run_candidate(candidate_rig, one_second_candidate)
     candidate = candidate_record(candidate_rig)
     service = candidate_rig.service
     destination = service.ai_candidates.accept_candidate(
@@ -811,10 +814,79 @@ def test_accepted_candidate_reuses_existing_save_and_export(candidate_rig):
     exported = service.asset(OWNER, result["job"]["asset_ids"][0])
     assert exported.origin == "derived"
     assert exported.metadata.duration_us == 2_000_000
-    assert candidate_path(candidate_rig).read_bytes() == copied_candidate_bytes(candidate_rig)
+    assert candidate_path(candidate_rig).read_bytes() == one_second_candidate
     assert source_path(candidate_rig).read_bytes() == copied_candidate_bytes(candidate_rig)
+    assert project_path(candidate_rig).read_bytes() == source_project_bytes
+    # Decode every frame at a small fixed size. This verifies the actual output
+    # pixels and splice boundaries, not just project refs or container duration.
+    decoded = []
+    frame_size = 16 * 9 * 3
+    for path in (source_path(candidate_rig), exported.storage_path):
+        pixels = io.BytesIO()
+        result = run_media([
+            service.media.ffmpeg, "-hide_banner", "-v", "error", "-nostdin",
+            "-i", str(path), "-map", "0:v:0", "-an", "-sn", "-dn",
+            "-vf", "scale=16:9:flags=area", "-pix_fmt", "rgb24", "-threads", "1",
+            "-f", "rawvideo", "pipe:1",
+        ], cwd=path.parent, timeout=15, kind="decode",
+            stdout_sink=pixels, stdout_limit=frame_size * 61)
+        assert result.returncode == 0
+        raw = pixels.getvalue()
+        assert len(raw) == frame_size * 60
+        decoded.append([raw[index:index + frame_size] for index in range(0, len(raw), frame_size)])
+    source_frames, output_frames = decoded
+    green = bytes((0, 128, 0)) * (16 * 9)
+    for index, frame in enumerate(output_frames):
+        expected = green if 15 <= index < 45 else source_frames[index]
+        assert sum(abs(a - b) for a, b in zip(frame, expected)) / frame_size < 5, index
+    assert all(
+        sum(abs(a - b) for a, b in zip(frame, green)) / frame_size > 25
+        for frame in source_frames[15:45]
+    )
     assert not service.gallery.exists() or not list(service.gallery.iterdir())
     assert not service.videos.exists() or not list(service.videos.iterdir())
+
+
+@pytest.mark.parametrize("schema_version", [1, 2])
+def test_partial_adoption_of_already_trimmed_source(
+    candidate_rig, one_second_candidate, schema_version,
+):
+    service = candidate_rig.service
+    document = service.projects.create(
+        OWNER, "Already trimmed source", candidate_rig.project["output_profile"],
+        schema_version=schema_version,
+    )
+    document["asset_refs"] = deepcopy(candidate_rig.project["asset_refs"])
+    clip = deepcopy(candidate_rig.project["tracks"][0]["clips"][0])
+    clip.update(source_in_us=500_000, source_out_us=2_000_000, duration_us=1_500_000)
+    if schema_version == 2:
+        clip["audio"] = None
+    document["tracks"][0]["clips"] = [clip]
+    project = _select_project(candidate_rig, document, 750_000, 1_750_000)
+    before = project_path(candidate_rig).read_bytes()
+    result, _, _ = run_candidate(candidate_rig, one_second_candidate)
+    assert result["state"] == "completed"
+    candidate = candidate_record(candidate_rig)
+    destination = service.ai_candidates.accept_candidate(
+        OWNER, candidate["candidate_id"], 1, project["revision"],
+    )
+    clips = destination["tracks"][0]["clips"]
+    assert [
+        (item["asset_id"], item["source_in_us"], item["source_out_us"],
+         item["timeline_start_us"], item["duration_us"])
+        for item in clips
+    ] == [
+        (candidate_rig.asset.asset_id, 500_000, 750_000, 0, 250_000),
+        (candidate["asset_id"], 0, 1_000_000, 250_000, 1_000_000),
+        (candidate_rig.asset.asset_id, 1_750_000, 2_000_000, 1_250_000, 250_000),
+    ]
+    assert clips[0]["clip_id"] == clip["clip_id"]
+    assert len({item["clip_id"] for item in clips}) == 3
+    if schema_version == 2:
+        assert all(item["audio"] is None for item in clips)
+    assert destination["schema_version"] == schema_version
+    assert project_path(candidate_rig).read_bytes() == before
+    assert source_path(candidate_rig).read_bytes() == copied_candidate_bytes(candidate_rig)
 
 
 def test_prepared_destination_blocks_ordinary_save_and_discard(candidate_rig, monkeypatch):

@@ -274,7 +274,7 @@ read-only review found no P1/P2 defect in the appended tests and confirmed the
 named paths are exercised. Reviewer did not rerun pytest. Compilation and
 whitespace checks passed. Saved test checkpoint: `21a1b26`.
 
-Review limitations retained:
+Review limitations at `21a1b26`:
 
 - The exported candidate equals the source fixture; no decoded output-pixel
   assertion proves a visual edit. Distinct green partial candidates are
@@ -285,6 +285,42 @@ Review limitations retained:
 - Partial replacement starts from an untrimmed saved source clip, not a clip
   with an already nonzero source-in point.
 
+### R1 Trimmed Selection And Distinct Visual Export Follow-Up
+
+2026-09-20, after `37c6e44`; production and contract unchanged.
+
+```text
+python -m pytest -q tests/test_video_workbench_ai_candidates.py -k "accepted_candidate_reuses_existing_save_and_export or partial_adoption_of_already_trimmed_source" -x -W error::pytest.PytestUnhandledThreadExceptionWarning
+3 passed, 57 deselected in 16.22s
+```
+
+The first selected run failed because the new native pixel-verification call
+used the default probe worker with a decode timeout. The test now explicitly
+uses `kind="decode"`; no production limit was changed. The successful command
+above reruns all changed/added tests. Compilation and whitespace checks passed.
+The 58-case previous run remains historical, not a run of all 60 current cases.
+
+- A one-second green synthetic candidate replaces the middle of a two-second
+  source, is adopted, ordinarily saved and exported through the existing service.
+  Both source and export are natively decoded into 60 frames at 16x9 RGB.
+  Every output frame is compared: first/last 15 match the corresponding source
+  frames within mean per-channel error <5; middle 30 match green within <5,
+  while original middle frames differ from green by >25. Native frame count,
+  duration, unchanged source/project/candidate bytes and no publication are
+  also asserted.
+- Schema-1/2 clips already trimmed to source [0.5s,2s) accept a [0.75s,1.75s)
+  candidate selection. Exact retained source intervals, new timeline offsets,
+  clip IDs and original bytes are asserted.
+
+This closes the two named local evidence gaps (trimmed source and distinct
+visual output through export). It is downsampled synthetic-pixel verification,
+not full-resolution/perceptual fidelity or actual model instruction-following.
+Process-level restart/privacy and final-source regression remain open.
+Independent read-only recheck found no actionable P1/P2 in the test-only
+follow-up. Reviewer confirmed the named assertions and retained the limits:
+one silent synthetic H.264 fixture, not general native-PTS/VFR, provider or
+full-resolution fidelity evidence. No reviewer test rerun; no L4/L5 acceptance.
+
 L4 and L5 remain unaccepted. The user's subsequent instruction prohibits new
 features/audio expansion in this turn and requests report revalidation and a
 minimal proposal. `VIDEO-WORKBENCH-W3-2-VISUAL-FIRST-PROPOSAL.md` classifies:
@@ -292,8 +328,9 @@ minimal proposal. `VIDEO-WORKBENCH-W3-2-VISUAL-FIRST-PROPOSAL.md` classifies:
 - Mandatory safety/correctness: remaining integrated restart/privacy and exact
   destination/write-count evidence; keep all closed quota/claim/source-retention
   fixes, without adding another generic hardening campaign.
-- Current non-audio contract: silent VP8 candidate admission, trimmed-source
-  selection, distinct visual output through export and long-source selection.
+- Current non-audio contract: silent VP8 candidate admission and long-source
+  visual selection; trimmed selection/distinct export gaps now have the scoped
+  evidence above.
 - Current audio contract: native delayed/gap/sample-boundary/long-source and
   WebM-audio qualification. Still pending, not waived; do not expand this work
   while the visual-first scope amendment awaits a decision.

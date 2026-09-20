@@ -125,9 +125,13 @@
   owner, actual accepted export and acceptance-commit/replay fault cases.
   Production source is unchanged. Test checkpoint: `21a1b26`. Independent
   scoped review found no P1/P2 in the new tests; no reviewer pytest rerun.
-  Limitations: structural edits, same-fixture native export, commit-level
-  injections and untrimmed source clips do not prove visual fidelity, real
-  process/fsync recovery, or every selection boundary. This is not L4/L5 acceptance.
+  Follow-up: **3 passed, 57 deselected in 16.22s** for already-trimmed source
+  selections in schema 1/2 and distinct synthetic green output verified across
+  all 60 downsampled exported frames. Source/contract unchanged; no full-suite
+  rerun at this test-only checkpoint. Process-level restart/privacy and
+  final-source regression remain open; these tests do not prove model fidelity.
+  Independent follow-up review found no P1/P2; no reviewer test rerun.
+  This is not L4/L5 acceptance.
 - **USER-CONFIRMED STRATEGY REFINEMENT:** Do not expand audio processing.
   Save this non-audio checkpoint, independently recheck the supplied Omni-Video
   2 report, and propose the minimum contract amendment separating visual AI
@@ -146,8 +150,8 @@
   independent contract. No normative contract/runtime change was made.
 - **NEXT:** Obtain the C1-C3 decision before changing acceptance scope.
   Do not implement audio changes or silently waive current requirements.
-  Remaining safe local evidence: trimmed-source selection, distinct visual
-  export, silent VP8 admission, long-source visual selection, integrated
+  Remaining safe local evidence: silent VP8 admission, long-source visual
+  selection, integrated
   process restart/privacy/write counters and final-source regression.
   R2 integrated restart/privacy and frozen-source regression, A0 approval,
   approved API + one qualified provider + AI-first UI, and authorized live
