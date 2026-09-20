@@ -103,9 +103,14 @@ and limits remain in [W2-0](VIDEO-WORKBENCH-W2-0-SEGMENTS.md).
 
 W3-1 types, presets, validation and two fake protocols have
 [local acceptance](VIDEO-WORKBENCH-W3-1-ACCEPTANCE.md): 3033 full-suite
-tests and independent review. Next prepare the W3-2 private lifecycle, candidate
-acceptance and separately bound analysis/edit consent proposal. Obtain explicit
-approval of those new contracts before implementation.
+tests and independent review. The W3-2 private lifecycle, candidate acceptance
+and separately bound analysis/edit consent now have a
+[consolidated proposal](VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md) and
+[ordered execution/Agent packet](VIDEO-WORKBENCH-W3-2-EXECUTION.md).
+Independent rc3 documentation review is complete; obtain explicit approval
+before implementation.
+L1-L5 can then proceed without routine per-wave approvals; a separate API
+contract/implementation gate must pass before the AI-first UI.
 The [readiness queue](VIDEO-WORKBENCH-WB3-READINESS.md) separates W3-0..W3-5.
 The [approved W3-1 packet](VIDEO-WORKBENCH-W3-1-CONTRACT-PROPOSAL.md) is a bounded
 pure-local foundation, not approval for later persistent/remote protocols.

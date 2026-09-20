@@ -41,18 +41,27 @@
   source-video admission (120 seconds bounds selection/project, not source).
   W3-1 approval was subsequently received as recorded above. Next new-contract
   gate is W3-2; neither that protocol nor live calls are authorized.
-- **NEXT:** Prepare and independently review exact W3-2 private-intent,
-  separate analysis/edit consent, unknown-submit/recovery and candidate
-  acceptance contracts. Request explicit approval before implementation.
-- **W3-2 WORKING DRAFT / 2026-09-19:** The latest "批准" followed the
-  proposal to prepare a W3-2 contract review. Preparation has proceeded;
-  it is not retroactive approval of fields authored afterward.
-  `VIDEO-WORKBENCH-W3-2-CONTRACT-PROPOSAL.md` revision 0.2 received
-  **REVISE BEFORE APPROVAL**, not PASS. Section 11 owns eight remaining
-  decisions covering analysis consent/provenance, record composition,
-  store/task transactions, recovery, output policy, candidate application
-  and route ownership. No W3-2 runtime code changed. Refine these decisions
-  before presenting one implementation-ready contract for explicit approval.
+- **W3-2 PREPARATION / 2026-09-20:** Current consolidated proposal:
+  `VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md` revision **1.0-rc3**; implementation
+  strategy: `VIDEO-WORKBENCH-W3-2-EXECUTION.md`. Resolves D1-D8 with separate
+  analysis/edit consent, immutable record composition, metadata/media quotas,
+  atomic consumption, upload/POST uncertainty, decoded output rules,
+  independently authorized candidates and journaled accept-as-new-project.
+  No W3-2 runtime code changed; no new tests or online AI claims.
+  Independent rc1/rc2 review found admission-bypass, transport, allocation
+  and audio-alignment gaps; rc3 includes fixes. Final independent read-only
+  recheck found no remaining P1/P2 blockers and judged rc3 approval-ready.
+  Historical 0.2 remains REVISE BEFORE APPROVAL, not a frozen contract.
+- **NEXT:** Request one explicit approval
+  of the exact local contract and L1-L5 execution packet. After approval,
+  coordinator plus bounded test implementer can proceed through local
+  development/recovery tests/review without routine per-wave confirmation.
+  A separate authenticated API gate precedes UI; real adapter/live use
+  and privacy/cost gates remain. Earlier "批准" authorized preparation,
+  not retrospective approval of these new persistence/admission contracts.
+- **DOC CHECK / 2026-09-20:** Local Markdown target checks and scoped
+  whitespace checks passed. No runtime tests were rerun for this docs-only
+  change; the 3033/311 counts above remain the W3-1 historical evidence.
 - **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the
   ambient release checkout. Read this section, final WB-2 acceptance and
   cross-phase review. Preserve four untracked `tmp-debug-media*` directories.

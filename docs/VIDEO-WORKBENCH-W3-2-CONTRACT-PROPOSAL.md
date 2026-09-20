@@ -3,6 +3,11 @@
 Date: 2026-09-19. Revision: 0.2. Status: WORKING DRAFT; NOT APPROVAL-READY.
 Prerequisite: [W3-1 local acceptance](VIDEO-WORKBENCH-W3-1-ACCEPTANCE.md).
 
+Superseded for current preparation on 2026-09-20 by
+[the consolidated contract](VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md).
+This historical draft and its unresolved review outcome are retained; its
+fields are not normative for the replacement proposal.
+
 The latest user message was "批准", following a proposal to prepare the W3-2
 contract review. This is recorded as approval to proceed with preparation,
 not as retrospective approval of fields written afterward. The draft below

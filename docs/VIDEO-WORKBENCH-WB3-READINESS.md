@@ -1,6 +1,6 @@
 # WB-3 Readiness And Execution Queue
 
-Date: 2026-09-19. Status: W3-1 LOCAL PASS; W3-2 working draft requires revision.
+Date: 2026-09-20. Status: W3-1 LOCAL PASS; W3-2 proposal reviewed, approval pending.
 WB-2 accepted locally at production `fd58b6e`; evidence/test checkpoint `3f3f8d0`.
 
 ## Phase Objective
@@ -18,8 +18,9 @@ auxiliary; do not expand it to avoid the AI workflow.
 | W3-0 | Resolve exact types/consent/recovery decisions in bounded proposals | WB-2 local acceptance | Reviewed decision documents and explicit approval |
 | W3-1 | COMPLETE locally: provider-neutral validation, six presets/free edit, two fake protocols | Approved 2026-09-19 | 3033 full-suite tests; 311 focused; independent review; no claim of real AI |
 | W3-2 | Durable private intent, separate understanding/edit plans, consent and task/candidate lifecycle | Exact protocol proposal reviewed and approved | Revision/restart/unknown-submit/candidate fault tests |
+| W3-2 API gate | Authenticated AI routes, review/error DTOs and candidate streaming | Local W3-2 accepted; separate route proposal approved | Owner/auth/CSRF and synthetic API journeys |
 | W3-3 | First operation-qualified real adapter implementation | Current official source review, exact profile fixtures, W3-2 stable | Offline request/response/security tests; remains non-live-qualified |
-| W3-4 | AI-first UI target review, parameters, progress and candidate comparison | Frozen W3-2 routes and reviewed W3-3 boundary | Real local browser/API flows; fake model results labelled |
+| W3-4 | AI-first UI target review, parameters, progress and candidate comparison | W3-2 API gate implemented and reviewed W3-3 boundary | Real local browser/API flows; fake model results labelled |
 | W3-5 | Bounded authorized live edit and quality evaluation | Explicit input/model/privacy/possible-cost consent per attempt | Locally playable candidate, requested-change/collateral/motion/audio observations and user acceptance |
 
 Do not skip an earlier unresolved acceptance criterion to work on a later
@@ -38,17 +39,22 @@ One successful trial cannot verify all six presets or every provider profile.
 - Human: new contracts/storage versions, actual upload/cost, new dependencies/
   licenses, production operations and every Git push/release.
 
-Current action: review the W3-2 protocol proposal
-[VIDEO-WORKBENCH-W3-2-CONTRACT-PROPOSAL.md](VIDEO-WORKBENCH-W3-2-CONTRACT-PROPOSAL.md)
+Current action: obtain explicit approval of the independently reviewed proposal
+[revision 1.0-rc3](VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md) and
+[execution packet](VIDEO-WORKBENCH-W3-2-EXECUTION.md)
 following
 [W3-1 local acceptance](VIDEO-WORKBENCH-W3-1-ACCEPTANCE.md).
 Coordinator/test implementer/independent reviewer completed the bounded W3-1
 packet. No implementation is authorized until this exact W3-2 draft passes
 review and receives explicit user approval.
-Two independent review rounds returned REVISE BEFORE APPROVAL. Revision 0.2
-section 11 lists D1-D8 remaining design work, not accepted implementation
-details. Close these before asking for another approval. Route/API ownership
-for W3-4 must also be resolved there; no current draft introduces public routes.
+Historical revision 0.2 was not approval-ready. The consolidated proposal
+resolves D1-D8 and incorporates subsequent independent-review findings.
+Final rc3 scoped review found no remaining P1/P2 blockers; runtime tests and
+implementation are not claimed by that documentation review.
+No new public routes are introduced in the local packet. It explicitly
+proposes a separate candidate origin/claim and project-admission boundary,
+including an additive accepted-asset origin view, subject to exact approval.
+L1-L5 are one bounded local implementation authorization, not repeated gates.
 
 ## Required Alignment At Each Exit
 
