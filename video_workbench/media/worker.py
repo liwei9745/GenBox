@@ -31,6 +31,22 @@ class Execution:
 
 
 _EXECUTION = ContextVar("workbench_media_execution", default=None)
+_DEADLINE = ContextVar("workbench_media_deadline", default=None)
+
+
+@contextmanager
+def work_budget(seconds):
+    """Share one wall deadline across nested native and Python work."""
+    if type(seconds) not in (int, float) or not math.isfinite(seconds) or not 0 < seconds <= 120:
+        raise WorkerLimitError
+    deadline = time.monotonic() + seconds
+    parent = _DEADLINE.get()
+    token = _DEADLINE.set(min(parent, deadline) if parent is not None else deadline)
+    try:
+        check_cancelled()
+        yield
+    finally:
+        _DEADLINE.reset(token)
 
 
 @contextmanager
@@ -51,6 +67,9 @@ def check_cancelled():
     execution = current_execution()
     if execution is not None and execution.cancelled.is_set():
         raise media_error("job_cancelled", "worker", "本地媒体任务已取消。")
+    deadline = _DEADLINE.get()
+    if deadline is not None and time.monotonic() >= deadline:
+        raise media_error("probe_timeout", "worker", "媒体校验已超过总时限。")
 
 
 class WorkerLimitError(Exception):
@@ -59,11 +78,17 @@ class WorkerLimitError(Exception):
 
 def run_media(
     command: list[str], *, cwd: Path, timeout: float, kind: str = "probe",
+    stdout_sink=None, stdout_limit=None,
 ) -> subprocess.CompletedProcess:
     if kind not in {"probe", "decode", "render"} or (
         type(timeout) not in (int, float) or not math.isfinite(timeout)
         or not 0 < timeout <= (120 if kind in {"decode", "render"} else 10)
     ):
+        raise WorkerLimitError
+    if stdout_sink is not None and (
+        not callable(getattr(stdout_sink, "write", None))
+        or type(stdout_limit) is not int or not 0 < stdout_limit <= 512 * 1024 * 1024
+    ) or stdout_sink is None and stdout_limit is not None:
         raise WorkerLimitError
     check_cancelled()
     executable = shutil.which(command[0])
@@ -78,6 +103,7 @@ def run_media(
     readers = []
     buffers = [bytearray(), bytearray()]
     overflow = threading.Event()
+    sink_error = threading.Event()
     try:
         kwargs = {"start_new_session": True} if os.name != "nt" else {
             "creationflags": subprocess.CREATE_NO_WINDOW,
@@ -88,9 +114,23 @@ def run_media(
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kwargs,
         )
 
-        def drain(pipe, buffer):
+        def drain(pipe, buffer, sink=None):
+            written = 0
             try:
                 while chunk := pipe.read(4096):
+                    if sink is not None:
+                        written += len(chunk)
+                        if written > stdout_limit:
+                            overflow.set()
+                            return
+                        try:
+                            if sink.write(chunk) != len(chunk):
+                                sink_error.set()
+                                return
+                        except (OSError, ValueError):
+                            sink_error.set()
+                            return
+                        continue
                     room = OUTPUT_LIMIT - len(buffer)
                     buffer.extend(chunk[:room])
                     if len(chunk) > room:
@@ -98,14 +138,18 @@ def run_media(
             finally:
                 pipe.close()
 
-        for pipe, buffer in zip((process.stdout, process.stderr), buffers):
-            reader = threading.Thread(target=drain, args=(pipe, buffer), daemon=True)
+        for index, (pipe, buffer) in enumerate(zip((process.stdout, process.stderr), buffers)):
+            sink = stdout_sink if index == 0 else None
+            reader = threading.Thread(target=drain, args=(pipe, buffer, sink), daemon=True)
             reader.start()
             readers.append(reader)
         deadline = time.monotonic() + timeout
+        shared_deadline = _DEADLINE.get()
+        if shared_deadline is not None:
+            deadline = min(deadline, shared_deadline)
         while process.poll() is None:
             check_cancelled()
-            if overflow.wait(0.01):
+            if overflow.wait(0.01) or sink_error.is_set():
                 raise WorkerLimitError
             if time.monotonic() >= deadline:
                 raise subprocess.TimeoutExpired(command[0], timeout)
@@ -113,7 +157,7 @@ def run_media(
             reader.join(timeout=max(0, deadline - time.monotonic()))
         if any(reader.is_alive() for reader in readers):
             raise subprocess.TimeoutExpired(command[0], timeout)
-        if overflow.is_set() or process.returncode == 125:
+        if overflow.is_set() or sink_error.is_set() or process.returncode == 125:
             raise WorkerLimitError
         check_cancelled()
         return subprocess.CompletedProcess(

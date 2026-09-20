@@ -15,7 +15,9 @@ import os
 from pathlib import Path
 import stat
 import struct
+import subprocess
 import tempfile
+import threading
 import uuid
 
 from . import records as r
@@ -23,6 +25,7 @@ from . import lifecycle
 from ..media import MediaIngestError
 from ..media.ingest import _fail, run_media, WorkerLimitError
 from ..media.models import AssetRecord, StagedMedia
+from ..media.worker import check_cancelled, execution_scope, work_budget
 from ..projects import schema
 
 
@@ -275,27 +278,55 @@ class AICandidateService:
         scaled = value * 1_000_000
         return (scaled.numerator + scaled.denominator - 1) // scaled.denominator
 
+    def _decoder_temp(self, staged, prefix, suffix):
+        fd, raw_path = tempfile.mkstemp(prefix=prefix, suffix=suffix, dir=staged.path.parent)
+        try:
+            info = os.fstat(fd)
+            handle = os.fdopen(fd, "w+b")
+            return Path(raw_path), handle, {
+                "device": format(info.st_dev, "x"), "inode": format(info.st_ino, "x"),
+            }
+        except Exception:
+            os.close(fd)
+            raise
+
+    def _remove_decoder_temp(self, path, identity):
+        try:
+            self.service.media._assert_confined(path, self.service.media.root)
+            info = path.lstat()
+            if (
+                not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                or self._identity(path) != identity
+            ):
+                raise _fail("cleanup_pending", "cleanup")
+            path.unlink()
+        except FileNotFoundError:
+            pass
+        except (OSError, MediaIngestError):
+            raise _fail("cleanup_pending", "cleanup", retryable=True) from None
+
     def _frame_pts(self, staged, time_base):
         media = self.service.media
-        fd, raw_path = tempfile.mkstemp(prefix=".frames-", suffix=".json", dir=staged.path.parent)
-        os.close(fd)
-        output = Path(raw_path)
-        output.unlink()
+        output, handle, identity = self._decoder_temp(staged, ".frames-", ".json")
         try:
             result = run_media([
                 media.ffprobe, "-v", "error", "-select_streams", "v:0",
                 "-show_frames", "-show_entries", "frame=best_effort_timestamp",
-                "-of", "json", "-o", str(output),
+                "-of", "json",
                 *media._input_options(Path(staged.filename).suffix.lower()), str(staged.path),
-            ], cwd=staged.path.parent, timeout=120, kind="decode")
-            if result.returncode or not output.is_file() or output.stat().st_size > 4 * 1024 * 1024:
+            ], cwd=staged.path.parent, timeout=120, kind="decode",
+                stdout_sink=handle, stdout_limit=4 * 1024 * 1024)
+            handle.flush()
+            if result.returncode or os.fstat(handle.fileno()).st_size > 4 * 1024 * 1024:
                 raise ValueError
-            payload = json.loads(output.read_bytes())
+            handle.seek(0)
+            payload = json.load(handle)
             frames = payload["frames"]
             if not isinstance(frames, list) or not 0 < len(frames) <= 7202:
                 raise ValueError
             pts = []
             for frame in frames:
+                check_cancelled()
                 if type(frame) is not dict or set(frame) - {"best_effort_timestamp", "side_data_list"}:
                     raise ValueError
                 value = int(frame["best_effort_timestamp"])
@@ -308,10 +339,8 @@ class AICandidateService:
         except (KeyError, TypeError, ValueError, json.JSONDecodeError):
             raise _fail("invalid_result", "probe") from None
         finally:
-            try:
-                output.unlink(missing_ok=True)
-            except OSError:
-                raise _fail("cleanup_pending", "cleanup", retryable=True) from None
+            handle.close()
+            self._remove_decoder_temp(output, identity)
 
     def _audio_facts(
         self, staged, stream, video_origin, *, start_us=None, end_us=None,
@@ -321,6 +350,8 @@ class AICandidateService:
             rate = int(stream["sample_rate"])
             channels = int(stream["channels"])
             layout = stream["channel_layout"]
+            if not 8000 <= rate <= 96000 or channels not in {1, 2}:
+                raise ValueError
             if layout not in {"mono", "stereo"} or (layout == "mono") != (channels == 1):
                 raise ValueError
             start = Fraction(Decimal(str(stream["start_time"])))
@@ -329,9 +360,7 @@ class AICandidateService:
                 raise ValueError
         except (KeyError, TypeError, ValueError, InvalidOperation, ZeroDivisionError):
             raise _fail("invalid_result", "probe") from None
-        fd, raw_path = tempfile.mkstemp(prefix=".audio-", suffix=".f64le", dir=staged.path.parent)
-        os.close(fd)
-        output = Path(raw_path)
+        output, handle, identity = self._decoder_temp(staged, ".audio-", ".f64le")
         try:
             frames = self._audio_frames(staged, time_base)
             total_samples = sum(count for _, count in frames)
@@ -363,11 +392,13 @@ class AICandidateService:
                 *self.service.media._input_options(Path(staged.filename).suffix.lower()),
                 "-i", str(staged.path), "-map", "0:a:0", "-vn", "-sn", "-dn",
                 *selection_filter,
-                "-acodec", "pcm_f64le", "-f", "f64le", "-y", str(output),
-            ], cwd=staged.path.parent, timeout=120, kind="decode")
-            if result.returncode or not output.is_file():
+                "-acodec", "pcm_f64le", "-f", "f64le", "pipe:1",
+            ], cwd=staged.path.parent, timeout=120, kind="decode",
+                stdout_sink=handle, stdout_limit=120 * 96000 * 2 * 8 + 4096)
+            handle.flush()
+            if result.returncode:
                 raise ValueError
-            size = output.stat().st_size
+            size = os.fstat(handle.fileno()).st_size
             stride = channels * 8
             if size <= 0 or size % stride or size > 120 * 96000 * 2 * 8 + 4096:
                 raise ValueError
@@ -379,24 +410,25 @@ class AICandidateService:
                 "sample_count": samples,
             }) + b"\n"
             digest = hashlib.sha256(header)
-            with output.open("rb") as handle:
-                remaining = samples * stride
-                while chunk := handle.read(1024 * 1024):
-                    if remaining <= 0:
-                        break
-                    chunk = chunk[:remaining]
-                    if len(chunk) % 8:
-                        raise ValueError
-                    clean = bytearray(len(chunk))
-                    for offset in range(0, len(chunk), 8):
-                        value = struct.unpack_from("<d", chunk, offset)[0]
-                        if not math.isfinite(value):
-                            raise ValueError
-                        struct.pack_into("<d", clean, offset, 0.0 if value == 0.0 else value)
-                    digest.update(clean)
-                    remaining -= len(chunk)
-                if remaining != 0:
+            handle.seek(0)
+            remaining = samples * stride
+            while chunk := handle.read(1024 * 1024):
+                check_cancelled()
+                if remaining <= 0:
+                    break
+                chunk = chunk[:remaining]
+                if len(chunk) % 8:
                     raise ValueError
+                clean = bytearray(len(chunk))
+                for offset in range(0, len(chunk), 8):
+                    value = struct.unpack_from("<d", chunk, offset)[0]
+                    if not math.isfinite(value):
+                        raise ValueError
+                    struct.pack_into("<d", clean, offset, 0.0 if value == 0.0 else value)
+                digest.update(clean)
+                remaining -= len(chunk)
+            if remaining != 0:
+                raise ValueError
             duration_us = self._round_us(Fraction(samples, rate))
             return {
                 "codec": str(stream["codec_name"]), "sample_rate_hz": rate,
@@ -409,31 +441,29 @@ class AICandidateService:
         except (KeyError, TypeError, ValueError, struct.error):
             raise _fail("invalid_result", "probe") from None
         finally:
-            try:
-                output.unlink(missing_ok=True)
-            except OSError:
-                raise _fail("cleanup_pending", "cleanup", retryable=True) from None
+            handle.close()
+            self._remove_decoder_temp(output, identity)
 
     def _audio_frames(self, staged, time_base):
-        fd, raw_path = tempfile.mkstemp(
-            prefix=".audio-frames-", suffix=".json", dir=staged.path.parent,
-        )
-        os.close(fd)
-        output = Path(raw_path)
+        output, handle, identity = self._decoder_temp(staged, ".audio-frames-", ".json")
         try:
             result = run_media([
                 self.service.media.ffprobe, "-v", "error",
                 "-select_streams", "a:0", "-show_frames",
                 "-show_entries", "frame=best_effort_timestamp,nb_samples",
-                "-of", "json", "-o", str(output),
+                "-of", "json",
                 *self.service.media._input_options(Path(staged.filename).suffix.lower()),
                 str(staged.path),
-            ], cwd=staged.path.parent, timeout=120, kind="decode")
-            if result.returncode or not output.is_file() or output.stat().st_size > 4 * 1024 * 1024:
+            ], cwd=staged.path.parent, timeout=120, kind="decode",
+                stdout_sink=handle, stdout_limit=4 * 1024 * 1024)
+            handle.flush()
+            if result.returncode or os.fstat(handle.fileno()).st_size > 4 * 1024 * 1024:
                 raise ValueError
-            payload = json.loads(output.read_bytes())
+            handle.seek(0)
+            payload = json.load(handle)
             frames = []
             for frame in payload["frames"]:
+                check_cancelled()
                 pts = int(frame["best_effort_timestamp"])
                 count = int(frame["nb_samples"])
                 if count <= 0:
@@ -447,10 +477,8 @@ class AICandidateService:
         except (KeyError, TypeError, ValueError, json.JSONDecodeError):
             raise _fail("invalid_result", "probe") from None
         finally:
-            try:
-                output.unlink(missing_ok=True)
-            except OSError:
-                raise _fail("cleanup_pending", "cleanup", retryable=True) from None
+            handle.close()
+            self._remove_decoder_temp(output, identity)
 
     @staticmethod
     def _audio_interval_is_contiguous(frames, start, end, rate):
@@ -467,6 +495,7 @@ class AICandidateService:
             raise ValueError
         cursor, offset, first, total = start, 0, None, 0
         for pts, count in frames:
+            check_cancelled()
             frame_end = pts + Fraction(count, rate)
             if frame_end <= start or pts >= end:
                 offset += count
@@ -589,49 +618,143 @@ class AICandidateService:
         ):
             raise _OutputMismatch("audio")
 
-    def _prepare_private(self, asset_id, staged, metadata):
-        """Build a complete private asset directory beside the staged bytes."""
+    def _stage_directory(self, task_id):
+        r.identity(task_id, "task")
+        directory = self.service.media.staging_root / task_id
+        self.service.media._assert_confined(directory, self.service.media.staging_root)
+        return directory
+
+    @staticmethod
+    def _sync_directory(directory):
+        if os.name != "nt":
+            fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+
+    @staticmethod
+    def _material_identities(material):
+        return {
+            name: material[field] for name, field in (
+                ("directory", "stage_identity"), ("original", "original_identity"),
+                ("asset.json", "manifest_identity"),
+            ) if material[field] is not None
+        }
+
+    def _record_material(self, owner, task_id, **changes):
+        """Persist issuance before any subsequent write to the issued object."""
+        check_cancelled()
+        with self.workflow._locked(owner):
+            snapshot, task = self.workflow._locate(owner, "tasks", "task_id", task_id)
+            if task["state"] in r.TERMINAL or task["cancel_requested"]:
+                raise _fail("job_cancelled", "publish")
+            self._candidate_context(owner, snapshot, task)
+            material = next(item for item in snapshot["materializations"] if item["task_id"] == task_id)
+            if material["state"] not in {"reserved", "staging"}:
+                raise _fail("conflict", "publish", field="materialization")
+            self._set_material(snapshot, material, state="staging", **changes)
+            self.workflow._settle(snapshot, task_id)
+            return deepcopy(material)
+
+    def _stage_private(self, owner, task_id, asset_id, suffix, raw):
         media = self.service.media
+        if not isinstance(raw, (bytes, bytearray, memoryview)):
+            raise _fail("invalid_result", "staging")
+        length = memoryview(raw).nbytes
+        if not 0 < length <= media.limits.max_video_audio_bytes:
+            raise _fail("invalid_result", "staging")
+        directory = self._stage_directory(task_id)
         target = self._candidate_dir(asset_id)
         if target.exists():
             raise _fail("conflict", "publish", field="asset_id")
-        directory = Path(tempfile.mkdtemp(prefix=".candidate-", dir=staged.path.parent))
-        media._assert_confined(directory, media.staging_root)
+        media._ensure_directory(media.staging_root)
+        directory.mkdir()
+        self._sync_directory(directory.parent)
+        material = self._record_material(owner, task_id, stage_identity=self._identity(directory))
+        self._assert_private_directory(directory, self._material_identities(material))
+        original = directory / "original"
+        digest = hashlib.sha256()
+        with original.open("xb") as handle:
+            info = os.fstat(handle.fileno())
+            identity = {"device": format(info.st_dev, "x"), "inode": format(info.st_ino, "x")}
+            handle.flush()
+            os.fsync(handle.fileno())
+            self._sync_directory(directory)
+            material = self._record_material(owner, task_id, original_identity=identity)
+            self._assert_private_directory(directory, self._material_identities(material))
+            view = memoryview(raw).cast("B")
+            for offset in range(0, length, 1024 * 1024):
+                check_cancelled()
+                chunk = view[offset:offset + 1024 * 1024]
+                handle.write(chunk)
+                digest.update(chunk)
+            handle.flush()
+            os.fsync(handle.fileno())
+        material = self._record_material(
+            owner, task_id, digest="sha256:" + digest.hexdigest(), byte_length=length,
+        )
+        self._assert_private_directory(directory, self._material_identities(material))
+        staged = StagedMedia(
+            job_id=task_id, filename="candidate" + suffix, kind="video",
+            path=original, byte_length=length, content_sha256=digest.hexdigest(),
+        )
+        media._issued[original] = staged
+        return staged
+
+    def _prepare_private(self, owner, task_id, asset_id, staged, metadata):
+        """Add a journaled manifest without copying the already-issued bytes."""
+        check_cancelled()
+        media = self.service.media
+        directory = self._stage_directory(task_id)
+        target = self._candidate_dir(asset_id)
+        if target.exists():
+            raise _fail("conflict", "publish", field="asset_id")
         original = directory / "original"
         manifest = directory / "asset.json"
-        identities = {"directory": self._identity(directory)}
-        try:
+        with self.workflow._locked(owner):
+            snapshot, task = self.workflow._locate(owner, "tasks", "task_id", task_id)
+            if task["state"] in r.TERMINAL or task["cancel_requested"]:
+                raise _fail("job_cancelled", "publish")
+            material = next(item for item in snapshot["materializations"] if item["task_id"] == task_id)
+            self._assert_private_directory(directory, self._material_identities(material))
             media._owned_stage(staged, verify_bytes=True)
-            os.replace(staged.path, original)
-            identities["original"] = self._identity(original)
-            record = AssetRecord(
-                asset_id=asset_id, kind="video", origin="ai_candidate",
-                content_sha256=staged.content_sha256,
-                byte_length=staged.byte_length, state="ready",
-                metadata=metadata, storage_path=target / "original",
-            )
-            raw = json.dumps({**record.as_view(), "content_sha256": record.content_sha256},
-                             ensure_ascii=True, sort_keys=True,
-                             separators=(",", ":")).encode("ascii")
-            with manifest.open("xb") as handle:
-                identities["asset.json"] = self._identity(manifest)
-                handle.write(raw)
-                handle.flush()
-                os.fsync(handle.fileno())
-            return directory, original, manifest, target, identities
-        except (OSError, MediaIngestError):
-            self._cleanup_private_directory(directory, identities)
-            raise _fail("disk_space", "publish", retryable=True) from None
+        record = AssetRecord(
+            asset_id=asset_id, kind="video", origin="ai_candidate",
+            content_sha256=staged.content_sha256,
+            byte_length=staged.byte_length, state="ready",
+            metadata=metadata, storage_path=target / "original",
+        )
+        raw = json.dumps({**record.as_view(), "content_sha256": record.content_sha256},
+                         ensure_ascii=True, sort_keys=True,
+                         separators=(",", ":")).encode("ascii")
+        if len(raw) > 16384:
+            raise _fail("invalid_result", "publish")
+        with manifest.open("xb") as handle:
+            info = os.fstat(handle.fileno())
+            identity = {"device": format(info.st_dev, "x"), "inode": format(info.st_ino, "x")}
+            handle.flush()
+            os.fsync(handle.fileno())
+            self._sync_directory(directory)
+            material = self._record_material(owner, task_id, manifest_identity=identity)
+            identities = self._material_identities(material)
+            self._assert_private_directory(directory, identities)
+            handle.write(raw)
+            handle.flush()
+            os.fsync(handle.fileno())
+        self._sync_directory(directory)
+        return directory, original, manifest, target, identities
 
-    def _assert_private_directory(self, directory, identities):
+    def _assert_private_directory(self, directory, identities, *, allow_missing=False):
         self.service.media._assert_confined(directory, self.service.media.staging_root)
         info = directory.lstat()
-        if not stat.S_ISDIR(info.st_mode) or self._identity(directory) != identities["directory"]:
+        if not stat.S_ISDIR(info.st_mode) or self._identity(directory) != identities.get("directory"):
             raise _fail("cleanup_pending", "cleanup")
         expected = set(identities) - {"directory"}
-        if {path.name for path in directory.iterdir()} != expected:
+        present = {path.name for path in directory.iterdir()}
+        if not present <= expected or not allow_missing and present != expected:
             raise _fail("cleanup_pending", "cleanup")
-        for name in expected:
+        for name in present:
             path = directory / name
             self.service.media._assert_confined(path, directory)
             info = path.lstat()
@@ -640,16 +763,20 @@ class AICandidateService:
                 or self._identity(path) != identities[name]
             ):
                 raise _fail("cleanup_pending", "cleanup")
+        return present
 
     def _cleanup_private_directory(self, directory, identities):
         try:
-            self._assert_private_directory(directory, identities)
-            for name in set(identities) - {"directory"}:
+            present = self._assert_private_directory(directory, identities, allow_missing=True)
+            for name in present:
                 path = directory / name
-                if self._identity(path) != identities[name]:
+                if self._identity(directory) != identities["directory"] or self._identity(path) != identities[name]:
                     return False
                 path.unlink()
+            if self._identity(directory) != identities["directory"]:
+                return False
             directory.rmdir()
+            self._sync_directory(directory.parent)
             return True
         except (OSError, MediaIngestError):
             return False
@@ -689,16 +816,49 @@ class AICandidateService:
     def _fail_edit(self, owner, task_id, reason="invalid_result"):
         with self.workflow._locked(owner):
             snapshot, task = self.workflow._locate(owner, "tasks", "task_id", task_id)
-            return self.workflow._finish_task(snapshot, task, "failed", reason_code=reason)
+            if task["state"] in r.TERMINAL:
+                return deepcopy(task)
+            material = next(item for item in snapshot["materializations"] if item["task_id"] == task_id)
+            if material["state"] in {"reserved", "staging"} and self._cleanup_material(material):
+                self._set_material(snapshot, material, state="released", reserved_bytes=0)
+            state = "submission_unknown" if task["cancel_requested"] else "failed"
+            return self.workflow._finish_task(
+                snapshot, task, state, reason_code=None if task["cancel_requested"] else reason,
+            )
+
+    def _cleanup_material(self, material):
+        """Release only absent or durably issued staging, never a published output."""
+        try:
+            directory = self._stage_directory(material["task_id"])
+            target = self.service.media.assets_root / material["asset_id"]
+            self.service.media._assert_confined(target, self.service.media.assets_root)
+            try:
+                target.lstat()
+            except FileNotFoundError:
+                pass
+            else:
+                return False
+            try:
+                directory.lstat()
+            except FileNotFoundError:
+                return True
+            return self._cleanup_private_directory(directory, self._material_identities(material))
+        except (OSError, MediaIngestError):
+            return False
 
     def complete_edit(self, owner, task_id, output):
+        cancelled = self.service._ai_active.get(task_id) or threading.Event()
+        try:
+            with work_budget(120), execution_scope(task_id, cancelled):
+                return self._complete_edit(owner, task_id, output)
+        except MediaIngestError as error:
+            if error.code not in {"job_cancelled", "probe_timeout"}:
+                raise
+            return self._fail_edit(owner, task_id, reason=error.code)
+
+    def _complete_edit(self, owner, task_id, output):
         r.identity(task_id, "task")
-        if not isinstance(output, (bytes, bytearray, memoryview)):
-            return self._fail_edit(owner, task_id)
         staged = None
-        candidate_directory = None
-        candidate_target = None
-        candidate_identities = None
         disposition = "private"
         with self.workflow._locked(owner):
             snapshot, task = self.workflow._locate(owner, "tasks", "task_id", task_id)
@@ -711,11 +871,8 @@ class AICandidateService:
             candidate_id = material["candidate_id"]
             asset_id = material["asset_id"]
             suffix = ".mp4" if policy["container"] == "mp4" else ".webm"
-            raw = bytes(output)
         try:
-            staged = self.service.media.stage_stream(
-                "ai_candidate_" + uuid.uuid4().hex, "candidate" + suffix, raw,
-            )
+            staged = self._stage_private(owner, task_id, asset_id, suffix, output)
             metadata = self.service.media.probe(staged)
             facts = self._details(staged)
             project = self.service.projects._read(
@@ -736,29 +893,21 @@ class AICandidateService:
                 "created_at": lifecycle._now(), "updated_at": lifecycle._now(),
             })["facts"]
             directory, original, manifest, target, identities = self._prepare_private(
-                asset_id, staged, metadata,
+                owner, task_id, asset_id, staged, metadata,
             )
-            candidate_directory = directory
-            candidate_target = target
-            candidate_identities = identities
             with self.workflow._locked(owner):
                 snapshot, task = self.workflow._locate(owner, "tasks", "task_id", task_id)
                 if task["state"] in r.TERMINAL:
                     return deepcopy(task)
                 if task["cancel_requested"]:
-                    return self.workflow._finish_task(snapshot, task, "submission_unknown")
+                    raise _fail("job_cancelled", "publish")
                 material = next(item for item in snapshot["materializations"] if item["task_id"] == task_id)
                 if material["candidate_id"] != candidate_id or material["asset_id"] != asset_id:
                     raise _fail("conflict", "publish", field="materialization")
-                self._set_material(snapshot, material, state="staging",
-                                   stage_identity=identities["directory"],
-                                   original_identity=identities["original"],
-                                   manifest_identity=identities["asset.json"])
-                # Materialization identity issuance is its own durable
-                # boundary. A later crash must leave a known staging record,
-                # never an in-memory claim that can be mistaken for publish.
-                self.workflow._settle(snapshot, task_id)
+                if self._material_identities(material) != identities:
+                    raise _fail("conflict", "publish", field="materialization")
 
+            check_cancelled()
             self._publish_private(directory, target, identities)
 
             with self.workflow._locked(owner):
@@ -766,7 +915,7 @@ class AICandidateService:
                 if task["state"] in r.TERMINAL:
                     return deepcopy(task)
                 if task["cancel_requested"]:
-                    return self.workflow._finish_task(snapshot, task, "submission_unknown")
+                    raise _fail("job_cancelled", "publish")
                 material = next(item for item in snapshot["materializations"] if item["task_id"] == task_id)
                 if material["candidate_id"] != candidate_id or material["asset_id"] != asset_id:
                     raise _fail("conflict", "publish", field="materialization")
@@ -785,6 +934,7 @@ class AICandidateService:
                     or record.byte_length != staged.byte_length
                 ):
                     raise _fail("invalid_result", "publish", field="candidate")
+                check_cancelled()
                 snapshot["candidates"].append({
                     "record_version": 1, "candidate_id": candidate_id, "revision": 1,
                     "task_id": task_id, "plan": submit["plan"], "asset_id": asset_id,
@@ -802,34 +952,23 @@ class AICandidateService:
                 )
                 self.workflow._settle(snapshot, task_id)
                 return deepcopy(task)
-        except (MediaIngestError, OSError, ValueError, KeyError, TypeError):
+        except MediaIngestError as error:
+            reason = error.code if error.code in {"job_cancelled", "probe_timeout"} else "invalid_result"
+            result = self._fail_edit(owner, task_id, reason=reason)
+            if error.code == "conflict":
+                raise
+            return result
+        except subprocess.TimeoutExpired:
+            return self._fail_edit(owner, task_id, reason="probe_timeout")
+        except (OSError, ValueError, KeyError, TypeError):
             return self._fail_edit(owner, task_id)
         finally:
-            # A staged file is moved into the known candidate directory before
-            # publication.  If qualification or the durable settlement fails,
-            # remove only that exact issued directory, then release the stage
-            # reservation.  Never scan or delete by a caller-controlled name.
-            if (
-                candidate_directory is not None and candidate_directory.exists()
-                and candidate_identities is not None
-                and (candidate_target is None or not candidate_target.exists())
-            ):
-                self._cleanup_private_directory(candidate_directory, candidate_identities)
-            # ``os.replace`` moves the issued stage path, so the normal
-            # cleanup guard intentionally refuses it.  Once the candidate is
-            # published (or the exact staging directory was removed), retire
-            # that manager-owned lease explicitly.
-            if staged is not None and staged.path not in self.service.media._issued:
-                try:
-                    self.service.media._probed.pop(staged.path, None)
-                    self.service.media._release_reservation(staged.job_id)
-                except (AttributeError, MediaIngestError):
-                    pass
+            # Disk cleanup needs durable identities, not the media manager's
+            # in-memory pathname claim. Retire only this invocation's lease.
             if staged is not None:
-                try:
-                    self.service.media.cleanup_staged(staged)
-                except MediaIngestError:
-                    pass
+                if self.service.media._issued.get(staged.path) is staged:
+                    self.service.media._issued.pop(staged.path, None)
+                    self.service.media._probed.pop(staged.path, None)
 
     @lifecycle._port
     def preview_candidate(self, owner, candidate_id):
@@ -864,6 +1003,7 @@ class AICandidateService:
             self.workflow._commit(snapshot)
             return deepcopy(candidate)
 
+    @work_budget(120)
     def _candidate_asset(self, snapshot, candidate):
         directory = self._candidate_dir(candidate["asset_id"])
         with self.service.runtime.lease(directory / "original"):
@@ -1000,6 +1140,7 @@ class AICandidateService:
         return self.workflow._commit(snapshot, settlement_id=acceptance["acceptance_id"])
 
     @lifecycle._port
+    @work_budget(120)
     def accept_candidate(self, owner, candidate_id, expected_candidate_revision,
                          expected_project_revision):
         r.identity(candidate_id, "cand")
@@ -1108,6 +1249,7 @@ class AICandidateService:
             else:
                 raise _fail("conflict", "preflight", field="acceptance")
             try:
+                check_cancelled()
                 self.service.projects._write_populated_fork(owner, destination, assets)
             except Exception:
                 path = self.service.projects._path(acceptance["destination_project_id"])
@@ -1143,7 +1285,13 @@ class AICandidateService:
                 try:
                     self._candidate_asset(snapshot, candidate)
                     candidate_valid = True
-                except (MediaIngestError, OSError, ValueError, KeyError, TypeError):
+                except MediaIngestError as error:
+                    if error.code in {"probe_timeout", "job_cancelled", "dependency_missing", "cleanup_pending"}:
+                        continue
+                    candidate_valid = False
+                except subprocess.TimeoutExpired:
+                    continue
+                except (OSError, ValueError, KeyError, TypeError):
                     candidate_valid = False
                 if not candidate_valid:
                     state = "conflict"

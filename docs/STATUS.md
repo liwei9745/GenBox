@@ -92,23 +92,25 @@
   Edit candidate decoding remains L4; fixtures do not prove online capability.
 - **W3-2 L4 IN PROGRESS / 2026-09-20:** Candidate decoding, private comparison,
   populated-fork acceptance and restart recovery are implemented locally but
-  NOT accepted. Review fixes cover accepted-asset tampering, exact acceptance
-  replay after ordinary saves, post-publication reconciliation, cancellation
-  and metadata settlement. Queued unused media allocations now release their
-  reservation; unknown files remain untouched. Latest unchanged-source scoped
-  runs: candidate/audio/isolation **54 passed in 139.54s**; lifecycle/runner
-  **207 passed in 307.71s**. Compilation and whitespace checks passed.
-  Independent review closed the latest three scoped findings (private/prepared
-  claim checks, queued settlement failure handling, explicit recovery wiring);
-  the remaining L4 gaps below stay open. The earlier full run
-  finished with **3546 passed, 1 failed in 1517.72s**; its stale import-export
-  expectation is corrected, but source changed during that run, so it is NOT
-  final acceptance. Full commands, historical results and remaining gaps:
+  NOT accepted. Materialization now records identities before writes and
+  releases failed-output reservations only after verified cleanup. Native
+  decoding uses a shared 120-second budget, cancellation and issued-handle
+  output; unknown files remain untouched. Uncertain final commits report
+  conflict; transient prepared-recovery failures remain retryable.
+  Latest scoped runs: execution/worker/formats **29 passed in 48.87s**;
+  candidate/allocation/audio **59 passed in 142.19s**; records/store
+  **295 passed in 8.26s**; lifecycle/runner/jobs/media/MP4/isolation
+  **274 passed in 214.52s**. Compilation and whitespace checks passed.
+  Silent WebM qualifies;
+  WebM audio and long-source/offset/gap audio remain open. Independent review
+  closed the scoped fixes, not L4. Full commands, earlier failed-run limitations,
+  historical results and remaining gaps:
   `VIDEO-WORKBENCH-W3-2-L4-ACCEPTANCE.md`.
-- **NEXT:** Close durable identity-before-write in `ai/candidates.py`,
-  failed-output quota release, shared 120-second decode deadline/native
-  cancellation and native audio/codec/VFR/WebM coverage before L4 review
-  acceptance. L5 integrated restart/privacy/frozen-source full regression is
+- **NEXT:** Close physical orphan/unpublished-byte accounting in
+  `AIWorkflow._media_capacity`, then native long-source/offset/gap audio and
+  WebM audio without weakening legacy import rules. Finish acceptance/
+  ownership/privacy fault coverage before L4 acceptance. L5 integrated
+  restart/privacy/frozen-source full regression is
   still pending. Continue L1-L5 without
   routine per-wave approval; do not skip unresolved acceptance findings.
   A separate authenticated API gate precedes UI; real adapter/live use,

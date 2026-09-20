@@ -1,6 +1,7 @@
 """Synthetic subprocess evidence; never starts a provider or a user service."""
 
 import os
+import io
 from pathlib import Path
 import subprocess
 import sys
@@ -122,3 +123,52 @@ def test_render_slot_does_not_consume_probe_slots(tmp_path):
 def test_invalid_worker_budget_never_launches(tmp_path, kind, timeout):
     with pytest.raises(worker.WorkerLimitError):
         worker.run_media([sys.executable, "-c", "pass"], cwd=tmp_path, timeout=timeout, kind=kind)
+
+
+def test_shared_budget_cannot_be_extended_by_another_step(tmp_path, monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(worker.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(worker.subprocess, "Popen", lambda *a, **kw: pytest.fail("launched"))
+    with worker.work_budget(120):
+        clock[0] = 219.0
+        with worker.work_budget(120):
+            clock[0] = 220.0
+            with pytest.raises(MediaIngestError) as caught:
+                worker.run_media([sys.executable, "-c", "pass"], cwd=tmp_path, timeout=10)
+            assert caught.value.code == "probe_timeout"
+    assert worker._DEADLINE.get() is None
+    worker.check_cancelled()
+
+
+def test_shared_budget_stops_native_child_and_releases_slot(tmp_path):
+    finished = tmp_path / "budget-finished"
+    code = f"from pathlib import Path; import time; time.sleep(2); Path({str(finished)!r}).touch()"
+    with pytest.raises((MediaIngestError, subprocess.TimeoutExpired)):
+        with worker.work_budget(0.5):
+            worker.run_media([sys.executable, "-c", code], cwd=tmp_path, timeout=10, kind="decode")
+    assert worker._DEADLINE.get() is None
+    time.sleep(2.1)
+    assert not finished.exists()
+    assert worker.run_media(
+        [sys.executable, "-c", "pass"], cwd=tmp_path, timeout=5, kind="decode",
+    ).returncode == 0
+
+
+def test_native_output_can_stream_into_an_issued_sink_without_log_capture(tmp_path):
+    output = io.BytesIO()
+    result = worker.run_media(
+        [sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'x'*100000)"],
+        cwd=tmp_path, timeout=5, kind="decode", stdout_sink=output, stdout_limit=100000,
+    )
+    assert result.returncode == 0 and result.stdout == ""
+    assert output.getvalue() == b"x" * 100000
+
+
+def test_native_output_sink_limit_stops_overflow(tmp_path):
+    output = io.BytesIO()
+    with pytest.raises(worker.WorkerLimitError):
+        worker.run_media(
+            [sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'x'*100000)"],
+            cwd=tmp_path, timeout=5, kind="decode", stdout_sink=output, stdout_limit=1000,
+        )
+    assert len(output.getvalue()) <= 1000

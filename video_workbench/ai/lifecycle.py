@@ -615,13 +615,19 @@ class AIWorkflow:
         r.identity(task_id, "task")
         with self._locked(owner):
             snapshot, task = self._locate(owner, "tasks", "task_id", task_id)
-            if task["state"] in r.TERMINAL or task["cancel_requested"]:
+            if task["state"] in r.TERMINAL:
+                return deepcopy(task)
+            if task["cancel_requested"]:
+                active = self.service._ai_active.get(task_id)
+                if active is not None:
+                    active.set()
                 return deepcopy(task)
             # A live dispatch permit may already be outside the lock. Its
             # receipt, if any, determines whether upload is known to have ended.
             if task_id in self.service._ai_active and task["state"] != "queued":
                 self._change_task(task, cancel_requested=True)
                 self._settle(snapshot, task_id)
+                self.service._ai_active[task_id].set()
                 return deepcopy(task)
             return self._finish_task(
                 snapshot, task, self._uncertain_state(task, cancelled=True),

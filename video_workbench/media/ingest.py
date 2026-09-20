@@ -750,7 +750,7 @@ class MediaIngestManager:
                 storage_path=original,
             )
         except MediaIngestError as error:
-            if error.code == "job_cancelled":
+            if error.code in {"job_cancelled", "probe_timeout"}:
                 raise
             return None
         except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError):

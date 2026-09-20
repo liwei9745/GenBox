@@ -4,6 +4,7 @@ from contextlib import ExitStack
 from copy import deepcopy
 from dataclasses import dataclass
 import time
+import threading
 
 from . import records as r
 from . import lifecycle
@@ -214,7 +215,7 @@ class AIRunner:
     def run(self, owner, task_id):
         r.identity(task_id, "task")
         flow = self.workflow
-        token = object()
+        token = threading.Event()
         with flow._locked(owner):
             snapshot, task, _, plan = self._task(owner, task_id)
             if task["state"] in r.TERMINAL or task_id in self.service._ai_active:
