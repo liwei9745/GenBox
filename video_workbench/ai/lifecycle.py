@@ -455,20 +455,94 @@ class AIWorkflow:
             self._commit(snapshot)
             return deepcopy(consent)
 
+    def _material_bytes(self, directory):
+        """Measure retained entries without following links or trusting manifests."""
+        media = self.service.media
+        pending = [(directory, 0)]
+        total = 0
+        entries = 0
+        while pending:
+            path, depth = pending.pop()
+            media._assert_confined(path, media.root)
+            try:
+                before = path.lstat()
+            except FileNotFoundError:
+                if path == directory:
+                    return 0
+                raise _fail("internal", "admission") from None
+            entries += 1
+            if entries > 4096 or depth > 32:
+                raise _fail("internal", "admission")
+            if stat.S_ISDIR(before.st_mode):
+                children = []
+                for child in path.iterdir():
+                    children.append((child, depth + 1))
+                    if len(children) + len(pending) + entries > 4096:
+                        raise _fail("internal", "admission")
+                pending.extend(children)
+            elif path != directory and stat.S_ISREG(before.st_mode) and before.st_nlink == 1:
+                total += before.st_size
+            else:
+                raise _fail("internal", "admission")
+            media._assert_confined(path, media.root)
+            after = path.lstat()
+            if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns) != (
+                after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns
+            ):
+                raise _fail("internal", "admission")
+        return total
+
     def _media_capacity(self, project_id):
         totals = {}
+        allocations = []
+        claimed_assets = set()
+        claimed_stages = set()
+        media = self.service.media
         root = self.store.root
-        self.service.media._assert_confined(root, self.service.media.root)
+        media._assert_confined(root, media.root)
         if root.exists():
             for directory in root.iterdir():
-                self.service.media._assert_confined(directory, root)
+                media._assert_confined(directory, root)
+                if not directory.is_dir():
+                    raise _fail("internal", "admission")
                 r.identity(directory.name, "prj")
                 snapshot = self.store._read(directory / "state.json", missing=True)
-                totals[directory.name] = sum(
-                    item["reserved_bytes"] if item["reserved_bytes"] else
-                    ((item["byte_length"] or 0) + 16384 if item["state"] == "published" else 0)
-                    for item in snapshot["materializations"]
-                )
+                totals[directory.name] = 0
+                for item in snapshot["materializations"]:
+                    if item["asset_id"] in claimed_assets or item["task_id"] in claimed_stages:
+                        raise _fail("internal", "admission")
+                    claimed_assets.add(item["asset_id"])
+                    claimed_stages.add(item["task_id"])
+                    allocations.append((directory.name, item))
+        # AI-looking paths without a validated allocation have unknown ownership.
+        # Legacy candidate staging is retained too, never silently ignored.
+        for parent, claimed, prefixes in (
+            (media.assets_root, claimed_assets, ("ai_",)),
+            (media.staging_root, claimed_stages, ("task_", "ai_candidate_")),
+        ):
+            media._assert_confined(parent, media.root)
+            if parent.exists():
+                for path in parent.iterdir():
+                    if path.name.startswith(prefixes) and path.name not in claimed:
+                        raise _fail("internal", "admission")
+                    if parent == media.assets_root and path.name not in claimed:
+                        media._assert_confined(path, parent)
+                        if path.is_dir() and any(
+                            child.name.startswith((".frames-", ".audio-", ".audio-frames-"))
+                            for child in path.iterdir()
+                        ):
+                            # Source-audio comparison can leave decoder scratch
+                            # beside an imported asset after a process crash.
+                            raise _fail("internal", "admission")
+        for owner_project, item in allocations:
+            paths = (media.staging_root / item["task_id"], media.assets_root / item["asset_id"])
+            physical = sum(self._material_bytes(path) for path in paths)
+            if item["state"] == "released" and any(path.exists() for path in paths):
+                raise _fail("internal", "admission")
+            recorded = item["reserved_bytes"] or (
+                (item["byte_length"] or 0) + 16384 if item["state"] == "published" else 0
+            )
+            totals[owner_project] += max(recorded, physical)
         if totals.get(project_id, 0) + r.MEDIA_RESERVATION > 2 * 1024**3 or (
             sum(totals.values()) + r.MEDIA_RESERVATION > 8 * 1024**3
         ):
@@ -590,15 +664,19 @@ class AIWorkflow:
                     )
                 )
                 if releasable:
-                    target = self.service.media.assets_root / material["asset_id"]
                     try:
-                        self.service.media._assert_confined(target, self.service.media.assets_root)
-                        try:
-                            target.lstat()
-                        except FileNotFoundError:
-                            pass
-                        else:
-                            releasable = False
+                        for root, name in (
+                            (self.service.media.assets_root, material["asset_id"]),
+                            (self.service.media.staging_root, task["task_id"]),
+                        ):
+                            target = root / name
+                            self.service.media._assert_confined(target, root)
+                            try:
+                                target.lstat()
+                            except FileNotFoundError:
+                                pass
+                            else:
+                                releasable = False
                     except (OSError, MediaIngestError):
                         releasable = False
                 # Only a queued task proves no local stage was issued. Once

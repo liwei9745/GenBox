@@ -100,7 +100,12 @@ directories; never stage them. Use `GenBox-wb1-20260918` on
 `codex/wb1-baseline-20260918`, not the ambient release checkout.
 No service restart is needed for this preparation. No scheduler is created.
 
-Current resume action: implement L4 under user-approved revision
-1.0-rc3 and this L1-L5 packet. L2 source checkpoint is `fc5ed5b`;
+Current resume action (user-directed strategy change, 2026-09-20): close the
+physical-accounting fix, save a local checkpoint, then audit remaining L4/L5
+criteria and propose the shortest delivery path. Separate required fixes from
+missing verification and deferrable enhancements. Do not expand scope.
+Audio-policy or contract changes need a proposal before implementation.
+Report progress by acceptable prompt-driven editing capabilities.
+L4 remains under approved revision 1.0-rc3. L2 source checkpoint is `fc5ed5b`;
 see the L1/L2/L3 acceptance records for scoped evidence and limitations.
 Do not mark this phase complete before implementation and acceptance evidence.

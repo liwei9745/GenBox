@@ -97,22 +97,27 @@
   decoding uses a shared 120-second budget, cancellation and issued-handle
   output; unknown files remain untouched. Uncertain final commits report
   conflict; transient prepared-recovery failures remain retryable.
-  Latest scoped runs: execution/worker/formats **29 passed in 48.87s**;
-  candidate/allocation/audio **59 passed in 142.19s**; records/store
-  **295 passed in 8.26s**; lifecycle/runner/jobs/media/MP4/isolation
-  **274 passed in 214.52s**. Compilation and whitespace checks passed.
+  Physical accounting now measures retained candidate/staging trees, blocks
+  unowned AI paths and source-side decoder remnants, and retains reservations
+  when queued cancellation finds unexpected staging. Unknown files are never
+  deleted. Final affected allocation/audio suites: **41 passed in 70.37s**.
+  Candidate/lifecycle/runner regression: **242 passed in 355.95s**, before the
+  final source-scratch detection addition. Compilation/whitespace checks passed.
   Silent WebM qualifies;
   WebM audio and long-source/offset/gap audio remain open. Independent review
   closed the scoped fixes, not L4. Full commands, earlier failed-run limitations,
   historical results and remaining gaps:
   `VIDEO-WORKBENCH-W3-2-L4-ACCEPTANCE.md`.
-- **NEXT:** Close physical orphan/unpublished-byte accounting in
-  `AIWorkflow._media_capacity`, then native long-source/offset/gap audio and
-  WebM audio without weakening legacy import rules. Finish acceptance/
-  ownership/privacy fault coverage before L4 acceptance. L5 integrated
-  restart/privacy/frozen-source full regression is
-  still pending. Continue L1-L5 without
-  routine per-wave approval; do not skip unresolved acceptance findings.
+- **USER-CONFIRMED STRATEGY / 2026-09-20:** Close the current fix and save a
+  local checkpoint first; then audit remaining L4/L5 criteria and present the
+  shortest delivery path. Separate required fixes, missing evidence and
+  deferrable enhancements. Do not add scope or skip safety. Propose audio
+  policy or contract changes before implementation. Report progress by
+  user-acceptable prompt-driven editing capabilities, not test totals alone.
+- **NEXT:** Audit the remaining L4/L5 contract-to-code/test evidence after the
+  physical-accounting checkpoint. Do not start another implementation packet
+  during this strategy audit. L4 acceptance and L5 integrated
+  restart/privacy/frozen-source full regression remain pending.
   A separate authenticated API gate precedes UI; real adapter/live use,
   privacy/cost, dependencies and release remain gated.
 - **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the

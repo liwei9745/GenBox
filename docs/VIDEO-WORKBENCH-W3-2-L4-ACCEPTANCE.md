@@ -192,20 +192,54 @@ Coordinator compilation and whitespace checks also passed. These are scoped
 runs, not a new full-repository acceptance. The remaining L4/L5 gates below
 are unchanged.
 
-Resume on `codex/wb1-baseline-20260918`: next close conservative physical
-orphan/unpublished-byte accounting in `AIWorkflow._media_capacity`, then native
-long-source/offset/gap audio and WebM audio qualification without widening
-legacy import rules. Include unknown deterministic `staging/<task_id>` entries
-when deciding queued cancellation capacity release, not only asset targets.
-Continue populated-fork/ownership/privacy fault coverage.
-Use affected scoped suites between fixes; final frozen-source whole-suite
-verification remains mandatory for L5.
+## Physical Capacity Follow-Up
+
+2026-09-20, local changes after `9ff798e`:
+
+- Measure actual files, including unknown nested entries, in allocated staging
+  and candidate directories. Charge at least the recorded reserve/allowance,
+  counting excess retained bytes without double-counting a normal rename.
+- Reject unowned AI-looking paths, duplicate allocation claims, unreadable
+  trees, links, hardlinked files, changing measured entries and excessive
+  traversal. Released allocations with remaining directories block admission.
+- Source-side `.frames-*`, `.audio-*` and `.audio-frames-*` decoder remnants
+  also block admission; no file is deleted to make capacity available.
+- Queued cancellation releases capacity only when both its asset and
+  deterministic stage directory are absent.
+
+Executed commands:
+
+```text
+python -m pytest -q tests/test_video_workbench_ai_candidate_allocations.py -x -W error::pytest.PytestUnhandledThreadExceptionWarning
+26 passed in 63.00s
+python -m pytest -q tests/test_video_workbench_ai_candidates.py tests/test_video_workbench_ai_lifecycle.py tests/test_video_workbench_ai_runner.py -W error::pytest.PytestUnhandledThreadExceptionWarning
+242 passed in 355.95s
+python -m pytest -q tests/test_video_workbench_ai_candidate_allocations.py tests/test_video_workbench_ai_candidate_audio.py -x -W error::pytest.PytestUnhandledThreadExceptionWarning
+41 passed in 70.37s
+python -m compileall -q video_workbench/ai/lifecycle.py tests/test_video_workbench_ai_candidate_allocations.py
+git diff --check
+```
+
+The first two runs precede source-side scratch detection. The final 41-case
+run covers that fix and the additional accounting tests on unchanged production
+source. Counts overlap; do not sum. Root-cap arithmetic is tested with substituted
+snapshot IO/byte measurements, not claimed as real multi-project integration.
+Link rejection includes injected Windows-compatible behavior, not a native
+symlink-platform qualification. Compilation and whitespace checks passed.
+
+Independent read-only review identified the missing source-side decoder
+accounting; the fix was rechecked with no remaining scoped P1/P2 findings.
+Reviewer did not rerun pytest. This closes this bounded fix, not L4 acceptance.
+
+Resume: the user now requests a checkpoint followed by a remaining L4/L5
+audit and shortest delivery path. Do not begin another implementation packet
+during that audit. Audio-policy/contract changes require a proposal first.
 
 ## Remaining L4/L5 Work
 
 - Finish native delayed-start/gap/sample-boundary audio and long-source tests.
-- Complete conservative physical orphan/unpublished-byte accounting and
-  quarantine recovery coverage; never erase unknown entries to fit a quota.
+- Audit remaining quarantine/recovery evidence against the closed physical
+  accounting fix; never erase unknown entries to fit a quota.
 - Extend wrong-codec and WebM audio coverage without weakening legacy ingest.
 - Complete allocation, reservation, quarantine and settlement fault coverage;
   the current scoped run is not the final full-repository regression.
