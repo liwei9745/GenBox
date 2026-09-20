@@ -100,10 +100,12 @@ directories; never stage them. Use `GenBox-wb1-20260918` on
 `codex/wb1-baseline-20260918`, not the ambient release checkout.
 No service restart is needed for this preparation. No scheduler is created.
 
-Current resume action (user-directed strategy change, 2026-09-20): close the
-physical-accounting fix, save a local checkpoint, then audit remaining L4/L5
-criteria and propose the shortest delivery path. Separate required fixes from
-missing verification and deferrable enhancements. Do not expand scope.
+Current resume action (user-directed strategy change, 2026-09-20):
+physical-accounting checkpoint `0351e32` is saved. Follow the finite packets
+in [the remaining acceptance audit](VIDEO-WORKBENCH-W3-2-DELIVERY-AUDIT.md):
+R1 non-audio adoption evidence, proposed audio/codec closure, R2 integrated L5,
+then the unchanged API/provider/UI/live gates. The audit distinguishes confirmed
+fixes, missing verification and deferrable enhancements. Do not expand scope.
 Audio-policy or contract changes need a proposal before implementation.
 Report progress by acceptable prompt-driven editing capabilities.
 L4 remains under approved revision 1.0-rc3. L2 source checkpoint is `fc5ed5b`;

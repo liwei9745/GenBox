@@ -114,10 +114,19 @@
   deferrable enhancements. Do not add scope or skip safety. Propose audio
   policy or contract changes before implementation. Report progress by
   user-acceptable prompt-driven editing capabilities, not test totals alone.
-- **NEXT:** Audit the remaining L4/L5 contract-to-code/test evidence after the
-  physical-accounting checkpoint. Do not start another implementation packet
-  during this strategy audit. L4 acceptance and L5 integrated
-  restart/privacy/frozen-source full regression remain pending.
+- **CHECKPOINT / AUDIT:** Physical-accounting repair saved as `0351e32`.
+  `VIDEO-WORKBENCH-W3-2-DELIVERY-AUDIT.md` distinguishes a confirmed
+  candidate-only VP8/WebM-audio admission gap, missing native audio/long-source
+  evidence, populated-fork/access/fault verification and L5 integrated gates.
+  No audio policy or frozen contract was changed. No new implementation packet
+  was started during the audit.
+- **NEXT:** R1 non-audio acceptance evidence: partial/populated fork, clip
+  limits, all-assets validation, private-access/owner and acceptance faults.
+  Fix only demonstrated contract violations. Present a bounded audio/codec
+  proposal before that packet; do not silently reduce the accepted scope.
+  Then R2 integrated restart/privacy and frozen-source regression, A0 approval,
+  approved API + one qualified provider + AI-first UI, and authorized live
+  editing. L4/L5 remain unaccepted; full online editing is not delivered.
   A separate authenticated API gate precedes UI; real adapter/live use,
   privacy/cost, dependencies and release remain gated.
 - **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the
