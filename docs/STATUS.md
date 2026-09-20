@@ -142,6 +142,14 @@
   No current visual-local blocker remains. Online provider qualification,
   AI-first UI and authorized live editing are still undelivered. No real model,
   private upload, paid request, public API, push or release was performed.
+- **A0 PROPOSAL / 2026-09-20:** Drafted
+  `VIDEO-WORKBENCH-W3-2-API-PROPOSAL.md` revision 0.1. It specifies exact
+  authenticated routes, bounded request/response DTOs, private review and
+  consent, offline fixture-only execution, restart/reconciliation behavior,
+  same-handle candidate streaming and the finite A1 test packets. This is a
+  proposal only: no routes, scheduler, browser preview or live adapter were
+  implemented, and no A0 approval is implied. Independent read-only review is
+  pending. User approval is required for clauses A1/A2/A3 before code changes.
 - **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the
   ambient release checkout. Read this section, final WB-2 acceptance and
   cross-phase review. Preserve four untracked `tmp-debug-media*` directories.

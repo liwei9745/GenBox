@@ -23,7 +23,7 @@ not promote any provider to `verified` and does not bypass WB-1 evidence.
 | WB-0: Scope, contracts and feasibility | **Complete (2026-09-18)** | W0.2-W0.5 evidence, frozen scope/contracts/limits/acceptance/ownership |
 | WB-1: Assets and projects | Complete (2026-09-19, confirmed local scope) | W1-5 timings, independent review and 2273-test full regression; later-platform cases not claimed |
 | WB-2: Basic editing and export | Complete (2026-09-19, bounded local scope) | Reviewed `fd58b6e`, 2720-test full regression plus 2 later acceptance tests; see final evidence ledger |
-| WB-3: Online editing and provider extensions | In Progress (W3-2 visual-local L1-L5 accepted; A0 approval next) | Qualified adapter, candidate workflow and authorized live edit |
+| WB-3: Online editing and provider extensions | In Progress (W3-2 visual-local L1-L5 accepted; A0 proposal drafted, approval next) | Qualified adapter, candidate workflow and authorized live edit |
 | WB-4: Integrated acceptance | Planned | Regression, independent review and packaged-runtime evidence |
 
 Topic contracts: [PRD](VIDEO-WORKBENCH-PRD.md),

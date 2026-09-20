@@ -109,3 +109,12 @@ demonstrated regression. Next is A0 proposal preparation and user approval,
 not route implementation. Additional audio qualification remains deferred,
 not passed; no composition or strict preserve_source/timing change.
 The online adapter, AI-first UI and real editing are not delivered.
+
+The A0 route gate is now drafted in
+`VIDEO-WORKBENCH-W3-2-API-PROPOSAL.md` revision 0.1. It is explicitly
+PROPOSED, not approved: do not implement routes or an executor until the user
+approves clauses A1 (wire/auth/review), A2 (offline owned executor/recovery),
+and A3 (candidate projection/streaming/adoption). The proposal does not alter
+audio scope or strict `preserve_source`; it restricts the first API to
+`audio_policy: "silent"` without adding audio composition. Independent review
+must complete before asking for exact approval.
