@@ -1,0 +1,67 @@
+# W3-2 Visual-Local Integrated Acceptance
+
+Date: 2026-09-20. Status: PENDING frozen-source full regression.
+Scope: contract 1.0-rc3 plus USER-APPROVED visual-first revision 0.1 C1/C2/C3.
+
+## Actual Capability And Limits
+
+The internal offline service chain persists an instruction, separately consents
+to analysis, explicitly reviews its target description, separately consents to
+editing, qualifies a private candidate, supplies comparison metadata and creates
+one populated new project after explicit acceptance. The completed project can
+use the existing local export path. Originals and the prior project remain
+unchanged. There is no new public route, online provider, real upload, paid call,
+AI-first browser integration or claim of semantic model-editing quality.
+
+## Remaining-Item Evidence
+
+| Class / obligation | Evidence / result |
+| --- | --- |
+| A: original/private ownership, revision binding, split/count limits, unknown-file retention and quota | Reuse L1-L3 acceptance, `0351e32`, `21a1b26` and L4 ledger; not rewritten |
+| A: real restart without duplicate dispatch | New process journey: callback POST exits via `os._exit`; two fresh interpreters preserve submission_unknown, with exactly one analysis and one edit callback |
+| A: acceptance recovery and explicit confirmation | Separate missing/exact/conflicting/complete destination scenarios; missing requires explicit retry into reserved ID, exact completes receipt, conflict retains existing file, complete replay does not write another project |
+| A: privacy and no implicit publication | Synthetic instruction/reply markers only in private AI state, not ordinary JSON/stdout/stderr; raw callback URL never persisted; socket/DNS/bind audit denial, no gallery/library publication; original/project bytes retained |
+| A: lease/reservation lifecycle | Recovery leaves no active AI executor/in-memory media lease or metadata settlement reservation; existing physical-allocation suite retains orphan/quarantine guarantees |
+| B: native visual candidate correctness | `4a08fdb`: all 60 downsampled exported frames verify original prefix/suffix and distinct green candidate interval; trimmed schema-1/2 ranges verified |
+| B: silent VP8 + legacy isolation | `c118e9d`: actual VP8 candidate admission/adoption; ordinary import probe still rejects VP8; WebM-audio admission unchanged |
+| B: long original, short selection | `c118e9d`: actual 130-second source, saved [125s,128s), selected [126s,127s), exact populated-fork intervals and original retention |
+| L5: independent integrated review | Read-only review found no P1/P2 in process journey/long-source test and no additional required matrix before full regression; reviewer did not rerun pytest |
+| L5: frozen-source full repository regression | PENDING |
+
+Native delayed/gap/overlap/sample-boundary/long-source PCM and WebM-audio
+qualification remain DEFERRED under C1, not passed. Strict `preserve_source`,
+`use_generated` consent, silent-output rejection and schema/timing rules remain.
+Local original-soundtrack composition remains NOT IMPLEMENTED/NOT AUTHORIZED.
+
+## Focused Verification
+
+Worktree: `GenBox-wb1-20260918`; branch: `codex/wb1-baseline-20260918`.
+
+```text
+python -m pytest -q tests/test_video_workbench_ai_process_journey.py -x -W error::pytest.PytestUnhandledThreadExceptionWarning
+6 passed in 35.04s
+```
+
+Initial run failed because the test called a nonexistent export convenience
+method; fixed to use existing `service.exports.plan/submit/get`. No production
+change was needed. A subsequent assertion-only addition checks source/candidate
+digests are absent from captured ordinary output: same command, **6 passed in
+34.97s** on final test source. Counts overlap; do not add historical runs.
+
+Each scenario launches three separate Python interpreters. Abrupt exit proves
+process-crash recovery, not power-loss durability. Reuse existing AIStore/project
+fsync-before-replace, precommit and postpublication fault evidence; do not turn
+commit injection or process exit into a stronger physical-durability claim.
+The runner's callbacks return synthetic fixture media, not AI-generated edits.
+
+## Freeze And Resume
+
+Do not modify production/test source during the final regression. Exact source
+identity and command/result will be recorded below. If a failure requires a
+source/test change, rerun the affected selection and obtain a new frozen-source
+full run before acceptance. Four pre-existing `tmp-debug-media*` directories
+are untouched and excluded from commits.
+
+After visual-local acceptance, the next permissible planning action is the A0
+API contract proposal. Implementation still requires separate approval. No
+online model, private material, paid request, public API, push or release.

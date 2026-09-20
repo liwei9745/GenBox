@@ -122,14 +122,14 @@ Class C items are optional/deferred enhancements, not current blockers.
 | --- | --- | --- |
 | A: original retention, private claims, owner checks, populated fork, ordinary-save/export separation | R1 candidate file: 58 passing tests at `21a1b26`; scoped review found no P1/P2 | Reuse evidence; include representative assertions in integrated acceptance, not a rewrite |
 | A: source/destination revisions, partial clip replacement and limits | Start/middle/end selections, other clips/audio-track retention, 18->20 success and 19/20 split refusal verified; already-trimmed schema-1/2 follow-up also passes | Reuse evidence in integration; do not invent additional timeline features |
-| A: task uncertainty, atomic consumption, no duplicate dispatch | L2/L3 accepted; existing real store fsync/replace fault tests | One real process-restart integrated journey with callback/write counts; reuse storage unit evidence |
-| A: candidate acceptance replay/recovery | Prepared/exact/missing/conflicting/committed outcomes covered, including new commit-level injections | Verify process-level orchestration; commit injection alone is not physical fsync proof |
+| A: task uncertainty, atomic consumption, no duplicate dispatch | L2/L3 accepted; existing real store fsync/replace fault tests; six real-process journeys pass | Reuse evidence in final regression; process crash is not power-loss proof |
+| A: candidate acceptance replay/recovery | Prepared/exact/missing/conflicting/committed outcomes and process-level replay/write counts pass | Preserve exact destination and explicit retry behavior in final regression |
 | A: path safety, unknown-data retention, quota | `0351e32` scoped repair closed; 41 affected tests, scoped review | Carry into integrated fault/privacy checks; no automatic cleanup or new quota tooling |
-| A: end-to-end privacy and final-source regression | Import isolation and internal guards exist; final L5 run absent | Synthetic sensitive markers, no network/implicit publication, integrated local path, independent review, frozen-source full suite |
+| A: end-to-end privacy and final-source regression | Process privacy markers and no-network/no-publication pass; independent review has no P1/P2 | Frozen-source full suite remains required |
 | B: actual visual output correctness | Distinct green candidate adopted/exported; all 60 downsampled frames verify exact splice regions in the 3-case follow-up | Reuse local evidence; real online prompt fidelity remains a separately authorized gate |
-| B: candidate silent VP8 / supported visual codecs | VP9 silent works; shared legacy validator rejects VP8 | Candidate-specific fix and focused regression after this documentation turn; do not broaden old imports |
-| B: long source with <=120s visual selection | Existing contracts retain long-source admission | Verify selection/adoption without imposing a new source-duration cap |
-| B: additional strict audio and WebM-audio cases | Short AAC cases pass; native edge cases incomplete | Remain pending under rc3; defer only if C1 is approved, without changing C2 |
+| B: candidate silent VP8 / supported visual codecs | Candidate-only VP8 and legacy rejection pass at c118e9d | Carry fixed source into full regression |
+| B: long source with <=120s visual selection | Actual 130s source, [126s,127s) selection/adoption passes | Carry evidence into full regression; no source-duration cap |
+| B: additional strict audio and WebM-audio cases | Short AAC cases pass; native edge cases incomplete | DEFERRED by approved C1, not passed; C2 remains unchanged |
 | C: local source-soundtrack composition and unequal-duration repair | Not implemented/approved | Defer under C3; a separate exact contract precedes any implementation |
 | C: more providers, advanced timeline tools, visual redesign, automatic cleanup | Outside first qualified editing loop | Defer; do not substitute these for prompt editing |
 

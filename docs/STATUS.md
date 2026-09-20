@@ -158,10 +158,17 @@
   Format/media/boundary/existing-audio regression: **70 passed in 72.89s**.
   Independent VP8 review found no P1/P2; no reviewer test rerun. No new audio
   capability is claimed. See the L4 ledger for the corrected fixture failure.
-- **NEXT:** Complete the finite Class A/non-audio Class B/L5 packet.
+- **PROCESS INTEGRATION:** Six real-interpreter journeys pass (**6 passed in
+  34.97s**): reviewed analysis -> edit -> private comparison -> explicit fork,
+  completed export, interrupted/missing/exact/conflicting publication, uncertain
+  POST and sanitized error, with no duplicate callback/project write or implicit
+  publication. Independent review found no P1/P2 and no missing finite matrix
+  before final regression. Evidence and limits:
+  `VIDEO-WORKBENCH-W3-2-L5-ACCEPTANCE.md`. No online fidelity claim.
+- **NEXT:** Freeze production/test source and run whole-repository regression.
   Do not implement audio changes or silently waive shared safety requirements.
-  Remaining local evidence: integrated process restart/privacy/write counters
-  and final-source regression.
+  Remaining local gate: final-source regression, including existing audio
+  tests; no new audio qualification or composition.
   R2 integrated restart/privacy and frozen-source regression, A0 approval,
   approved API + one qualified provider + AI-first UI, and authorized live
   editing. L4/L5 remain unaccepted; full online editing is not delivered.
