@@ -1,14 +1,14 @@
 # W3-2 A0: Private AI Workflow API Proposal
 
-Revision: 0.2. Date: 2026-09-20. Status: APPROVED LOCAL CONTRACT; A1 P1/P2
-IMPLEMENTED LOCALLY and A1 P3 PARTIAL LOCALLY.
+Revision: 0.2. Date: 2026-09-20. Status: APPROVED LOCAL CONTRACT; A1 P1/P2/P3
+IMPLEMENTED LOCALLY.
 
 This document completes the route gate in section 10 of
 [W3-2 contract 1.0-rc3](VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md).
 It defines a local authenticated API over the accepted visual-local core.
-A1 P1 read/review routes and the bounded fixture-only P2 dispatcher are
-implemented locally; P3 candidate metadata/byte routes are partial locally
-with targeted safety coverage. Nothing here enables a model or establishes
+A1 P1 read/review routes, the bounded fixture-only P2 dispatcher, and P3
+candidate metadata/byte/adoption routes are implemented locally with the
+required targeted safety coverage. Nothing here enables a model or establishes
 live AI quality.
 The previous instruction to continue authorizes preparation, not approval of
 these newly specified clauses.
@@ -314,12 +314,14 @@ then W3-4 AI-first UI. Live model/input/privacy/cost approval remains W3-5.
 
 Independent review: revision 0.1 found two P2 gaps; revision 0.2 adds the
 legacy non-silent consent admission check and freezes the exact expected-output
-projection. No tests run for this documentation-only draft.
+projection. P1/P2/P3 implementation and focused evidence are recorded in
+`docs/STATUS.md`; the P3 matrix includes HTTP adoption/replay, Range/416,
+private-bypass, handle/path-swap and discard/open linearization coverage.
 Existing accepted source `447a39b` remains unchanged; its 3662-pass run is
-historical evidence, not an A1 API test result. A1 P1 local checkpoint tests
-are recorded in STATUS; the full A1 packet remains incomplete.
+historical evidence, not an A1 API test result. The full A1 packet remains
+incomplete until the separate P4 refresh/restart comparison is accepted.
 
 Resume only in `GenBox-wb1-20260918`. Read STATUS, this proposal and the
 visual-local L5 evidence. Preserve four untracked `tmp-debug-media*` folders.
-Do not implement routes beyond the explicitly approved A1 read/review packet
-until revision 0.2 A1/A2/A3 is explicitly approved.
+Do not implement live providers, browser UI, or public API exposure from this
+local contract. Those remain separately gated by W3-3 through W3-5.

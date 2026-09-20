@@ -169,14 +169,8 @@
   network or provider registry is activated. P2/API suites: **12 passed in
   10.50s**; existing lifecycle/runner regression: **207 passed in 178.55s**.
   The default HTTP submission path is covered for safe unavailable behavior;
-  configured-fixture HTTP integration remains an unclosed test gap.
-  Candidate streaming/adoption is not implemented.
-- **A1 P3 PARTIAL / 2026-09-20:** Added candidate metadata projection,
-  same-handle digest/identity-checked private preview opening, Range-aware
-  stream plumbing, explicit discard/accept route wiring and adoption DTO
-  projection. Native candidate service tests: **2 passed in 5.41s**. The
-  full P3 route/concurrency matrix and populated-fork HTTP acceptance remain
-  to be completed; no candidate is exposed through ordinary asset routes.
+  configured-fixture HTTP integration remains an unclosed test gap. Candidate
+  streaming/adoption is covered by the subsequent P3 packet.
 - **A1 P3 SAFETY FIX CHECKPOINT / 2026-09-20:** Independent review found and
   the local checkpoint fixes four bounded issues without changing the
   contract or audio scope: worker exceptions after a provider boundary now
@@ -190,10 +184,18 @@
   dispatcher/runner/process-journey: **114 passed in 173.03s**, and
   API/records/contracts/lifecycle: **652 passed in 82.47s**. These are local
   fixture results only; no online provider, upload, paid call or public API
-  capability is claimed. Remaining P3 blockers are populated-fork HTTP
-  acceptance, discard/open and accept/open concurrency evidence, exact
-  candidate replay over HTTP, and the bounded P4 refresh/restart comparison
-  journey. Full-repository regression remains deferred until source freeze.
+  capability is claimed.
+- **A1 P3 LOCAL COMPLETE / 2026-09-20:** Added HTTP populated-fork adoption
+  with exact replay, private candidate content rejection after discard,
+  handle/path-swap protection, and the discard/open linearization test.
+  Candidate API plus native candidate regression: **67 passed in 184.72s**;
+  the corrected candidate API file alone: **7 passed in 17.98s**. The
+  concurrent discard fails closed while an authorized preview retains its
+  handle; a subsequent new preview is denied. A1 P3 is locally complete
+  under the approved offline contract. A1 P4 refresh/restart comparison,
+  browser UI, live provider qualification and online capability remain
+  undelivered. Full-repository regression remains deferred until source
+  freeze.
 - **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the
   ambient release checkout. Read this section, final WB-2 acceptance and
   cross-phase review. Preserve four untracked `tmp-debug-media*` directories.

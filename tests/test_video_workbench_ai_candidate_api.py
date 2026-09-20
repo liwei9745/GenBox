@@ -1,6 +1,8 @@
 """P3 candidate projection and same-handle preview authorization."""
 
 import socket
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 
 from fastapi.testclient import TestClient
 import pytest
@@ -108,6 +110,87 @@ def test_candidate_http_accept_and_discard_are_private_and_cas(http_candidate):
         PREFIX + "/assets/" + candidate["asset_id"], headers=HEADERS,
     )
     assert ordinary.status_code == 404
+
+
+def test_candidate_http_accept_creates_populated_fork_and_exact_replay(http_candidate):
+    client, candidate_rig, candidate = http_candidate
+    base = PREFIX + "/ai/candidates/" + candidate["candidate_id"]
+    body = {
+        "expected_candidate_revision": candidate["revision"],
+        "expected_project_revision": candidate_rig.project["revision"],
+    }
+    first = client.post(
+        base + "/accept",
+        headers={**HEADERS, "Content-Type": "application/json"},
+        json=body,
+    )
+    assert first.status_code == 200
+    adoption = first.json()
+    assert adoption["candidate_id"] == candidate["candidate_id"]
+    assert adoption["destination_project_id"].startswith("prj_")
+    destination = client.get(
+        PREFIX + "/projects/" + adoption["destination_project_id"],
+        headers=HEADERS,
+    )
+    assert destination.status_code == 200
+    assert any(
+        ref["asset_id"] == candidate["asset_id"]
+        for ref in destination.json()["asset_refs"]
+    )
+    replay = client.post(
+        base + "/accept",
+        headers={**HEADERS, "Content-Type": "application/json"},
+        json=body,
+    )
+    assert replay.status_code == 200
+    assert replay.json() == adoption
+    assert client.get(base + "/content", headers=HEADERS).status_code == 409
+
+
+def test_authorized_preview_survives_discard_but_new_open_is_denied(candidate_rig):
+    run_candidate(candidate_rig)
+    candidate = candidate_record(candidate_rig)
+    entered, release = Event(), Event()
+    original_verify = candidate_rig.service.ai_candidates._verify_claim
+
+    def held_verify(*args, **kwargs):
+        entered.set()
+        assert release.wait(2)
+        return original_verify(*args, **kwargs)
+
+    candidate_rig.service.ai_candidates._verify_claim = held_verify
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        opening = pool.submit(
+            candidate_rig.service.ai_candidates.open_preview,
+            OWNER, candidate["candidate_id"],
+        )
+        assert entered.wait(2)
+        discarding = pool.submit(
+            candidate_rig.service.ai_candidates.discard_candidate,
+            OWNER, candidate["candidate_id"], candidate["revision"],
+        )
+        # The preview authorization owns the service mutation gate while it
+        # verifies the candidate. A concurrent discard fails closed rather
+        # than mutating the record underneath an authorized open.
+        with pytest.raises(MediaIngestError) as discard_error:
+            discarding.result(timeout=2)
+        assert discard_error.value.code == "conflict"
+        release.set()
+        opened = opening.result(timeout=2)
+    # The open linearized first, so the returned handle remains valid even
+    # though discard won the subsequent state transition.
+    assert opened["handle"].read(32)
+    opened["handle"].close()
+    opened["release"]()
+    discarded = candidate_rig.service.ai_candidates.discard_candidate(
+        OWNER, candidate["candidate_id"], candidate["revision"],
+    )
+    assert discarded["disposition"] == "discarded"
+    with pytest.raises(MediaIngestError) as caught:
+        candidate_rig.service.ai_candidates.open_preview(
+            OWNER, candidate["candidate_id"],
+        )
+    assert caught.value.code == "conflict"
 
 
 def test_candidate_preview_rejects_path_swap(candidate_rig):
