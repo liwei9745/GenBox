@@ -100,15 +100,16 @@ directories; never stage them. Use `GenBox-wb1-20260918` on
 `codex/wb1-baseline-20260918`, not the ambient release checkout.
 No service restart is needed for this preparation. No scheduler is created.
 
-Current resume action (user-directed strategy change, 2026-09-20):
+Current resume action (user-approved visual-first scope, 2026-09-20):
 physical-accounting checkpoint `0351e32` and non-audio tests `21a1b26` are saved.
-The report recheck and remaining checklist accompany the
+Trimmed-selection/distinct-export follow-up is reviewed and saved at `4a08fdb`.
+The report recheck and remaining checklist accompany the approved
 [visual-first scope proposal](VIDEO-WORKBENCH-W3-2-VISUAL-FIRST-PROPOSAL.md).
-It is NOT APPROVED and does not change rc3. The newest user instruction limits
-this turn to test/checkpoint, report verification, checklist and proposal.
-Do not expand audio or implement soundtrack composition. Shared safety and
-non-audio evidence may later continue under rc3; applying the proposed visual
-acceptance gate or deferring current duties first requires user approval.
+The user explicitly approved C1/C2/C3. Close candidate-only silent VP8,
+long-source short visual selection, real-process restart/privacy/write-count
+integration, independent review and frozen-source regression. Additional audio
+qualification is deferred, not passed. Do not expand audio, implement soundtrack
+composition or change strict preserve_source/timing semantics.
 Report progress by acceptable prompt-driven editing capabilities.
 L4 remains under approved revision 1.0-rc3. L2 source checkpoint is `fc5ed5b`;
 see the L1/L2/L3 acceptance records for scoped evidence and limitations.

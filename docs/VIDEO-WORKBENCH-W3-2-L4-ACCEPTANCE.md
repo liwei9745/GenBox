@@ -339,3 +339,32 @@ minimal proposal. `VIDEO-WORKBENCH-W3-2-VISUAL-FIRST-PROPOSAL.md` classifies:
   more providers, manual editing features and visual redesign.
 
 This file intentionally does not claim L4 or L5 completion.
+
+## Approved Visual-First Follow-Up
+
+USER-CONFIRMED on 2026-09-20: revision 0.1 C1/C2/C3 is approved.
+Additional audio qualification listed above is deferred, not passed. Strict
+`preserve_source`, consent, schema and timing semantics remain unchanged.
+No soundtrack composition, audio expansion or online operations are authorized.
+
+After checkpoint `4a08fdb`, candidate probing and manifest parsing admit silent
+VP8 only on the internal AI-candidate path. Ordinary import probing remains
+VP9-only for WebM; manifest parsing never replaces independent candidate claims.
+Independent read-only review found no scoped P1/P2; no reviewer pytest rerun.
+The reviewer did not claim VP8-specific export/forged-manifest coverage.
+
+```text
+python -m pytest -q tests/test_video_workbench_ai_candidate_formats.py -x -W error::pytest.PytestUnhandledThreadExceptionWarning
+8 passed in 30.02s
+python -m pytest -q tests/test_video_workbench_ai_candidate_formats.py tests/test_video_workbench_media.py tests/test_video_workbench_media_boundaries.py tests/test_video_workbench_ai_candidate_audio.py -x -W error::pytest.PytestUnhandledThreadExceptionWarning
+70 passed in 72.89s
+```
+
+The second run includes the new long-source test: a real 130-second silent
+synthetic source is imported, a saved [125s,128s) clip selects [126s,127s),
+and the candidate is adopted between exact original prefix/suffix intervals.
+Original bytes/project remain unchanged. The first isolated long-source run
+failed because its test canvas contradicted the preserve-canvas policy; the
+synthetic source was corrected to 640x360. No production limit was loosened.
+The two runs overlap and are not additive. Real-process integration/privacy,
+final review and frozen-source full regression remain open.

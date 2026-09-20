@@ -911,3 +911,14 @@ The accepted candidate origin is additive and privately claimed.
 
 This authorizes local implementation/tests/review, not completed acceptance,
 public AI routes, real provider calls/uploads, dependencies, production or release.
+
+### 2026-09-20 Addendum: Approved Visual-First Acceptance
+
+USER-CONFIRMED: revision 0.1 C1/C2/C3 of
+`VIDEO-WORKBENCH-W3-2-VISUAL-FIRST-PROPOSAL.md` is approved. Complete Class A,
+non-audio Class B and L5 before named visual-local acceptance; additional audio
+qualification remains explicitly deferred. Keep strict `preserve_source`,
+silent-output checks, explicit schema conversion and actual-upload disclosure.
+Source soundtrack reuse is architecturally separate and deferred, not approved
+for implementation. No new audio behavior, public API, real model, private
+upload, paid call, production operation, push or release is authorized.

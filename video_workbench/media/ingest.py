@@ -209,7 +209,13 @@ def _canonical_format(kind: MediaKind, suffix: str) -> str:
     return suffix[1:]
 
 
-def _codec_matches(kind: MediaKind, suffix: str, streams: list[Mapping[str, Any]]) -> bool:
+def _codec_matches(
+    kind: MediaKind,
+    suffix: str,
+    streams: list[Mapping[str, Any]],
+    *,
+    ai_candidate: bool = False,
+) -> bool:
     video_streams = [item for item in streams if item.get("codec_type") == "video"]
     audio_streams = [item for item in streams if item.get("codec_type") == "audio"]
     if kind == "image":
@@ -219,7 +225,13 @@ def _codec_matches(kind: MediaKind, suffix: str, streams: list[Mapping[str, Any]
             and video_streams[0].get("codec_name") == _IMAGE_CODECS[suffix]
         )
     if kind == "video":
-        if len(video_streams) != 1 or video_streams[0].get("codec_name") != _VIDEO_CODECS[suffix]:
+        allowed_video = {_VIDEO_CODECS[suffix]}
+        # VP8 is intentionally admitted only for the private AI-candidate
+        # path.  Legacy uploads/library imports retain the historical VP9-only
+        # WebM rule until their own compatibility contract is reviewed.
+        if ai_candidate and suffix == ".webm":
+            allowed_video.add("vp8")
+        if len(video_streams) != 1 or video_streams[0].get("codec_name") not in allowed_video:
             return False
         if suffix == ".mp4":
             return not audio_streams or audio_streams[0].get("codec_name") == "aac"
@@ -487,7 +499,7 @@ class MediaIngestManager:
             str(staged.path),
         ]
 
-    def probe(self, staged: StagedMedia) -> ProbeMetadata:
+    def probe(self, staged: StagedMedia, *, ai_candidate: bool = False) -> ProbeMetadata:
         self._owned_stage(staged, verify_bytes=True)
         if Path(staged.filename).suffix.lower() == ".mp4":
             try:
@@ -521,7 +533,7 @@ class MediaIngestManager:
         try:
             if not isinstance(payload, Mapping):
                 raise _fail("media_corrupt", "probe", field="file")
-            metadata = self._validate_probe(staged, payload)
+            metadata = self._validate_probe(staged, payload, ai_candidate=ai_candidate)
             self._decode_check(staged)
             self._owned_stage(staged, verify_bytes=True)
             self._probed[staged.path] = metadata
@@ -554,7 +566,13 @@ class MediaIngestManager:
         if result.returncode:
             raise _fail("media_corrupt", "probe", field="file")
 
-    def _validate_probe(self, staged: StagedMedia, payload: Mapping[str, Any]) -> ProbeMetadata:
+    def _validate_probe(
+        self,
+        staged: StagedMedia,
+        payload: Mapping[str, Any],
+        *,
+        ai_candidate: bool = False,
+    ) -> ProbeMetadata:
         streams_raw = payload.get("streams")
         fmt = payload.get("format")
         if not isinstance(streams_raw, list) or not isinstance(fmt, Mapping):
@@ -569,7 +587,7 @@ class MediaIngestManager:
         if len(video_streams) > 1 or len(audio_streams) > 1:
             raise _fail("unsupported_media", "probe", field="file")
         suffix = Path(staged.filename).suffix.lower()
-        if not _codec_matches(staged.kind, suffix, streams):
+        if not _codec_matches(staged.kind, suffix, streams, ai_candidate=ai_candidate):
             raise _fail("unsupported_media", "probe", field="file")
         format_name = str(fmt.get("format_name") or "")
         if not format_name or set(format_name.split(",")) != _FORMAT_NAMES[suffix]:
@@ -722,6 +740,7 @@ class MediaIngestManager:
                 rebuilt = self._validate_probe(
                     StagedMedia("manifest", "asset" + suffix, data["kind"], original, data["byte_length"], ""),
                     {"streams": streams, "format": {"format_name": ",".join(_FORMAT_NAMES[suffix])}},
+                    ai_candidate=data["origin"] == "ai_candidate",
                 )
             if rebuilt != probe_metadata:
                 return None

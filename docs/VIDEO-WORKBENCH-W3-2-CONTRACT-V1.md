@@ -3,6 +3,13 @@
 Date: 2026-09-20. Revision: 1.0-rc3.
 Status: USER-APPROVED for local implementation on 2026-09-20 ("确认").
 
+Acceptance-scope amendment: the user approved revision 0.1 C1-C3 of
+`VIDEO-WORKBENCH-W3-2-VISUAL-FIRST-PROPOSAL.md` on 2026-09-20. It permits
+visual-local acceptance after all shared safety/non-audio/L5 gates, with
+additional audio qualification explicitly deferred, not passed. The strict
+audio/timing/consent semantics below remain unchanged. No soundtrack
+composition or public/online operation is authorized.
+
 This document replaces revision 0.2 of
 [the working draft](VIDEO-WORKBENCH-W3-2-CONTRACT-PROPOSAL.md).
 Approval freezes the local contract, not implementation acceptance.

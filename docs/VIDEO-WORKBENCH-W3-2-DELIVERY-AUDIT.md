@@ -8,8 +8,11 @@ Follow-up: R1 test checkpoint `21a1b26` passed 58 candidate tests with no
 production changes; scoped review found no P1/P2 in the appended tests.
 The user then requested report revalidation and a proposal, NOT audio expansion
 or a contract change. The current remaining checklist and approval clauses are
-in `VIDEO-WORKBENCH-W3-2-VISUAL-FIRST-PROPOSAL.md` (NOT APPROVED). Historical
-audio implementation suggestions below are no longer the next action.
+in `VIDEO-WORKBENCH-W3-2-VISUAL-FIRST-PROPOSAL.md`. C1/C2/C3 were subsequently
+USER-APPROVED on 2026-09-20. Historical audio implementation suggestions below
+are not the next action; additional audio qualification is deferred, not passed.
+The original audit below remains historical evidence; the approved amendment
+governs the visual-local acceptance scope and does not loosen audio semantics.
 
 ## Decision And Scope
 

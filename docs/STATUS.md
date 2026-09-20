@@ -143,16 +143,25 @@
   instruction editing and target captions, not audio editing/preservation.
   See `VIDEO-WORKBENCH-OMNI-ALIGNMENT.md` section 2.6. Public-version network
   crosscheck failed; no online/provider capability claim follows.
-- **PROPOSAL / NOT APPROVED:** `VIDEO-WORKBENCH-W3-2-VISUAL-FIRST-PROPOSAL.md`
+- **USER-APPROVED / 2026-09-20:** `VIDEO-WORKBENCH-W3-2-VISUAL-FIRST-PROPOSAL.md`
   contains the classified remaining checklist and C1-C3: separate visual-local
   acceptance from deferred audio qualification; keep strict existing
   `preserve_source`/timing/consent; defer local soundtrack composition to an
-  independent contract. No normative contract/runtime change was made.
-- **NEXT:** Obtain the C1-C3 decision before changing acceptance scope.
-  Do not implement audio changes or silently waive current requirements.
-  Remaining safe local evidence: silent VP8 admission, long-source visual
-  selection, integrated
-  process restart/privacy/write counters and final-source regression.
+  independent contract. The user approved revision 0.1 C1/C2/C3: named
+  visual-local acceptance may follow all shared safety/non-audio/L5 gates.
+  Additional audio qualification is deferred, not passed; runtime audio/timing
+  and preserve_source semantics remain unchanged. Follow-up test/document
+  checkpoint `4a08fdb` is saved after independent review found no P1/P2.
+- **VISUAL CODEC/SELECTION CHECKPOINT:** Candidate-only silent VP8 and
+  legacy-import rejection pass native fixtures; a real 130-second source accepts
+  a one-second edit at [126s,127s), preserving the source and fork intervals.
+  Format/media/boundary/existing-audio regression: **70 passed in 72.89s**.
+  Independent VP8 review found no P1/P2; no reviewer test rerun. No new audio
+  capability is claimed. See the L4 ledger for the corrected fixture failure.
+- **NEXT:** Complete the finite Class A/non-audio Class B/L5 packet.
+  Do not implement audio changes or silently waive shared safety requirements.
+  Remaining local evidence: integrated process restart/privacy/write counters
+  and final-source regression.
   R2 integrated restart/privacy and frozen-source regression, A0 approval,
   approved API + one qualified provider + AI-first UI, and authorized live
   editing. L4/L5 remain unaccepted; full online editing is not delivered.

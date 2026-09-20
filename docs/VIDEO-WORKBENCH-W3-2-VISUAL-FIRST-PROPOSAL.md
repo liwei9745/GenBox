@@ -1,12 +1,14 @@
 # W3-2 Visual-First Scope Amendment Proposal
 
-Date: 2026-09-20. Revision: 0.1. Status: PROPOSED / NOT APPROVED.
+Date: 2026-09-20. Revision: 0.1. Status: USER-APPROVED (C1, C2, C3).
 Existing normative contract: `VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md`, 1.0-rc3.
 Non-audio test checkpoint: `21a1b26`; production source: `0351e32`.
 
-This document changes nothing by itself. No runtime fields, validation, audio
-policy, schema, routes or milestone status have been changed. User approval is
-required before applying any scope/gate amendment below.
+USER-CONFIRMED on 2026-09-20: C1, C2 and C3 are approved. This changes the
+local acceptance gate only as specified below; it does not claim acceptance
+or authorize audio composition, audio expansion, online calls, private uploads,
+paid requests, public APIs, dependencies, push or release. Existing runtime
+fields, strict audio/timing semantics and schema remain unchanged.
 
 ## Why A Revision Is Proposed
 
@@ -140,18 +142,17 @@ stores/process restart, not a new storage subsystem.
 
 1. DONE: current non-audio tests pass and checkpoint `21a1b26` is saved.
    Report reread and this proposal are documentation only.
-2. Obtain C1-C3 decision. In the meantime do not expand audio or change rc3.
-   Remaining shared safety/non-audio verification is allowed under the current
-   contract; no approval shortcut is implied.
+2. DONE: C1-C3 explicitly approved on 2026-09-20. Close shared safety and
+   non-audio obligations; deferred audio qualification is not passed evidence.
 3. Close the finite Class A and non-audio Class B gaps; fix only demonstrated
    violations. No new features or generic hardening campaigns.
 4. Run one integrated synthetic prompt -> target review -> consent -> task ->
    private candidate -> comparison metadata -> explicit new-project adoption
    journey, including the separate analysis branch and restart/privacy cases.
    A fixture result proves orchestration, not semantic AI editing.
-5. Freeze source, review, and run the full repository suite. If C1 is approved,
-   label the outcome visual-local acceptance plus explicit deferred audio items;
-   otherwise do not claim L4/L5 complete until all rc3 duties are satisfied.
+5. Freeze source, review, and run the full repository suite. Label a passing
+   outcome visual-local acceptance plus explicit deferred audio items; never
+   claim the original all-audio rc3 packet passed.
 6. A0 approved API -> A1 -> one officially qualified online video-edit adapter
    -> AI-first comparison/confirmation UI -> separately authorized live trial.
    No API implementation, real upload or paid call is authorized in this turn.
