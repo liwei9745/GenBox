@@ -153,15 +153,14 @@
   preview or live adapter were implemented, and no A0 approval is implied.
   User approval is required for the full A1/A2/A3 clauses before
   submission/executor/candidate code changes.
-- **A1 P1 PARTIAL / 2026-09-20:** Implemented only the approved read/review
-  packet: authenticated capability discovery, instruction projections,
-  analysis/edit plan review, consent read/create, task/analysis projections and
-  bounded history cursors. Responses are field-whitelisted and digest/path/
-  provider-handle free. Focused API/auth/diagnostic tests: **38 passed in
-  9.11s**; lifecycle/records regression: **341 passed in 68.73s**. This does
-  not include submission, service-owned execution, candidate byte streaming,
-  adoption, browser UI or live provider calls. A1 P2/P3 remain blocked on the
-  revised non-silent admission and candidate-streaming implementation review.
+- **A1 P1 LOCAL / 2026-09-20:** Authenticated capability discovery,
+  instruction projections, analysis/edit plan review, consent read/create,
+  task/analysis projections and bounded history cursors are implemented.
+  Responses are field-whitelisted and digest/path/provider-handle free.
+  Focused API/auth/diagnostic tests: **38 passed in 9.11s**; lifecycle/records
+  regression: **341 passed in 68.73s**. Submission, service-owned execution,
+  candidate bytes, adoption, browser UI and live provider calls are tracked
+  by the subsequent P2-P4 packets.
 - **A1 P2 LOCAL / 2026-09-20:** Added an explicitly injected, service-owned
   offline fixture dispatcher with a two-slot bound, durable submit replay,
   legacy non-silent consent rejection, cancellation ownership and bounded
@@ -169,8 +168,7 @@
   network or provider registry is activated. P2/API suites: **12 passed in
   10.50s**; existing lifecycle/runner regression: **207 passed in 178.55s**.
   The default HTTP submission path is covered for safe unavailable behavior;
-  configured-fixture HTTP integration remains an unclosed test gap. Candidate
-  streaming/adoption is covered by the subsequent P3 packet.
+  configured-fixture HTTP integration is covered by the subsequent P4 packet.
 - **A1 P3 SAFETY FIX CHECKPOINT / 2026-09-20:** Independent review found and
   the local checkpoint fixes four bounded issues without changing the
   contract or audio scope: worker exceptions after a provider boundary now
@@ -192,10 +190,18 @@
   the corrected candidate API file alone: **7 passed in 17.98s**. The
   concurrent discard fails closed while an authorized preview retains its
   handle; a subsequent new preview is denied. A1 P3 is locally complete
-  under the approved offline contract. A1 P4 refresh/restart comparison,
-  browser UI, live provider qualification and online capability remain
-  undelivered. Full-repository regression remains deferred until source
-  freeze.
+  under the approved offline contract.
+- **A1 P4 HTTP LOCAL / 2026-09-20:** Added the authenticated synthetic
+  end-to-end journey: prompt save -> analysis plan/consent -> fixture result
+  -> explicit target acceptance -> edit plan/consent -> fixture candidate ->
+  comparison/byte preview -> populated fork adoption -> exact replay. The
+  test rebuilds `AssetService`/`AIWorkflow` from the same durable root and
+  verifies candidate/project reads and private-content denial after restart.
+  HTTP P4 plus candidate API regression: **8 passed in 23.42s**; the
+  real-interpreter restart journey: **6 passed in 34.60s**. Source bytes and
+  original project snapshot remain unchanged. This is offline synthetic
+  evidence only; browser UI, live provider qualification, online capability
+  and full-repository regression remain undelivered.
 - **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the
   ambient release checkout. Read this section, final WB-2 acceptance and
   cross-phase review. Preserve four untracked `tmp-debug-media*` directories.

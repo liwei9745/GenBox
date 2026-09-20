@@ -318,8 +318,9 @@ projection. P1/P2/P3 implementation and focused evidence are recorded in
 `docs/STATUS.md`; the P3 matrix includes HTTP adoption/replay, Range/416,
 private-bypass, handle/path-swap and discard/open linearization coverage.
 Existing accepted source `447a39b` remains unchanged; its 3662-pass run is
-historical evidence, not an A1 API test result. The full A1 packet remains
-incomplete until the separate P4 refresh/restart comparison is accepted.
+historical evidence, not an A1 API test result. P4 now has a local synthetic
+HTTP closed-loop test and a same-root service rebuild readback; full A1 still
+requires frozen-source whole-repository regression and independent review.
 
 Resume only in `GenBox-wb1-20260918`. Read STATUS, this proposal and the
 visual-local L5 evidence. Preserve four untracked `tmp-debug-media*` folders.
