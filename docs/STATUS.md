@@ -45,37 +45,40 @@
   to these fixture foundations.
   Independent proposal review is resolved, including preservation of long
   source-video admission (120 seconds bounds selection/project, not source).
-  W3-1 approval was subsequently received as recorded above. Next new-contract
-  gate is W3-2; neither that protocol nor live calls are authorized.
-- **W3-2 PREPARATION / 2026-09-20:** Current consolidated proposal:
+  W3-1 approval was subsequently received as recorded above. W3-2 local
+  implementation is now approved; online calls remain unauthorized.
+- **W3-2 APPROVED PACKET / 2026-09-20:** Current consolidated contract:
   `VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md` revision **1.0-rc3**; implementation
   strategy: `VIDEO-WORKBENCH-W3-2-EXECUTION.md`. Resolves D1-D8 with separate
   analysis/edit consent, immutable record composition, metadata/media quotas,
   atomic consumption, upload/POST uncertainty, decoded output rules,
   independently authorized candidates and journaled accept-as-new-project.
-  No W3-2 runtime code changed; no new tests or online AI claims.
   Independent rc1/rc2 review found admission-bypass, transport, allocation
   and audio-alignment gaps; rc3 includes fixes. Final independent read-only
-  recheck found no remaining P1/P2 blockers and judged rc3 approval-ready.
+  recheck found no remaining P1/P2 blockers before user approval.
   Historical 0.2 remains REVISE BEFORE APPROVAL, not a frozen contract.
-- **NEXT:** Implement L1 strict records, canonical values and atomic private
-  snapshots with owner/CAS/quota/fault tests. With approval recorded,
-  coordinator plus bounded test implementer can proceed through local
-  development/recovery tests/review without routine per-wave confirmation.
-  A separate authenticated API gate precedes UI; real adapter/live use
-  and privacy/cost gates remain. Earlier "批准" authorized preparation;
-  the new explicit confirmation above resolves local implementation approval.
-- **DOC CHECK / 2026-09-20:** Local Markdown target checks and scoped
-  whitespace checks passed. No runtime tests were rerun for this docs-only
-  change; the 3033/311 counts above remain the W3-1 historical evidence.
 - **W3-2 L1 LOCAL PASS / 2026-09-20:** Strict private records, canonical
   values, whole-snapshot closure, owner-bound atomic AIStore, quotas and
   conservative transition checks implemented. Focused L1 suites:
-  **291 passed in 7.36s**. Scoped AI/project/media/export regression:
-  **882 passed in 69.01s**. Independent read-only review found no remaining
+  **295 passed in 6.42s**. Earlier scoped AI/project/media/export regression:
+  **882 passed in 69.01s**, before final L1 review fixes/tests; not
+  frozen-final-source evidence. Independent read-only review found no remaining
   L1 P1/P2 blockers. Evidence:
   `VIDEO-WORKBENCH-W3-2-L1-ACCEPTANCE.md`. Next is L2 instruction/plan/
   consent/submit services; no online or public API work.
+- **W3-2 L2 IN PROGRESS / 2026-09-20:** Internal `AIWorkflow` service now
+  covers manual instruction CAS, analysis/edit plan construction,
+  analysis acceptance and operation-bound consent/queued submit.
+  Initial focused run: **95 passed in 86.63s**. A subsequent review fix
+  binds reviewed analysis to the exact source interval/references/project
+  and current analysis profile; new regression and re-review are pending.
+  The initial run is not evidence for that last fix. No fixture callback,
+  real provider, upload or public route is active.
+- **NEXT:** Close L2 focused regression and independent review, then L3
+  offline callback boundaries/cancellation/recovery. Continue L1-L5 without
+  routine per-wave approval; do not skip unresolved acceptance findings.
+  A separate authenticated API gate precedes UI; real adapter/live use,
+  privacy/cost, dependencies and release remain gated.
 - **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the
   ambient release checkout. Read this section, final WB-2 acceptance and
   cross-phase review. Preserve four untracked `tmp-debug-media*` directories.

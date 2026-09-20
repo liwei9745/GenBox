@@ -23,10 +23,10 @@ Focused L1 suites:
 
 ```text
 python -m pytest -q tests/test_video_workbench_ai_records.py tests/test_video_workbench_ai_store.py
-291 passed in 7.36s
+295 passed in 6.42s
 ```
 
-Existing AI/project/media/export regression selection after L1:
+Earlier AI/project/media/export regression selection:
 
 ```text
 python -m pytest -q tests/test_video_workbench_ai_records.py \
@@ -39,7 +39,9 @@ python -m pytest -q tests/test_video_workbench_ai_records.py \
 882 passed in 69.01s
 ```
 
-The 882-test command is a scoped regression selection, not the whole repository.
+The 882-test command preceded the final L1 settlement/revision fixes and
+added tests. It is a scoped regression selection, not frozen-final-source
+or whole-repository evidence. The 295-case focused run covers final L1 code.
 No network, provider, private upload, dependency installation, production
 operation, route change or release was performed. The four pre-existing
 `tmp-debug-media*` directories remain untracked and untouched.

@@ -25,6 +25,7 @@ from .library import list_candidates, validate_identity
 from .projects import ProjectStore
 from .exports import ExportService
 from .ai.store import AIStore
+from .ai.lifecycle import AIWorkflow
 
 
 WORKSPACE_OWNER = "genbox-admin"
@@ -55,6 +56,7 @@ class AssetService:
         self._listing_cache = OrderedDict()
         self.projects = ProjectStore(self)
         self.ai = AIStore(self)
+        self.ai_workflow = AIWorkflow(self, store=self.ai)
 
     def _ready(self, owner):
         self._owner(owner)

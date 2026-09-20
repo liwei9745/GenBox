@@ -1,0 +1,553 @@
+"""Owner-bound local instruction, analysis, consent and queued-task services."""
+
+from contextlib import ExitStack, contextmanager
+from copy import deepcopy
+from datetime import timedelta
+from functools import wraps
+import shutil
+import stat
+from types import MappingProxyType
+import uuid
+
+from . import records as r, validation as v
+from .contracts import AIContractError, ClipFact, SourceFact, ValidationContext
+from .intents import _context, validate_intent
+from .presets import compile_review
+from .store import AIStore
+from ..media import MediaIngestError
+from ..media.ingest import _fail
+from ..projects import schema
+
+
+MIMES = {"mp4": "video/mp4", "webm": "video/webm", "png": "image/png",
+         "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"}
+
+
+def _now():
+    return schema.now()
+
+
+def _id(prefix):
+    return prefix + "_" + uuid.uuid4().hex
+
+
+def _expires(created, minutes):
+    return (schema.timestamp(created) + timedelta(minutes=minutes)).isoformat(
+        timespec="microseconds").replace("+00:00", "Z")
+
+
+def _port(method):
+    @wraps(method)
+    def guarded(self, owner, *args, **kwargs):
+        self.service._owner(owner)
+        try:
+            return method(self, owner, *args, **kwargs)
+        except AIContractError as error:
+            raise _fail(error.public_code, "preflight", field="ai_record") from None
+        except MediaIngestError:
+            raise
+        except (ValueError, TypeError, KeyError, OverflowError, RecursionError):
+            raise _fail("invalid_request", "admission", field="ai_record") from None
+        except (OSError, RuntimeError):
+            raise _fail("internal", "preflight") from None
+    return guarded
+
+
+class AIWorkflow:
+    """L2 never dispatches callbacks; injected policies are trusted local fixtures."""
+
+    def __init__(self, asset_service, *, profiles=None, output_policies=None,
+                 transport_policies=None, store=None):
+        self.service = asset_service
+        self.store = store or AIStore(asset_service)
+        self.profiles = profiles if profiles is not None else MappingProxyType({})
+        self.output_policies = output_policies if output_policies is not None else MappingProxyType({})
+        self.transport_policies = transport_policies if transport_policies is not None else MappingProxyType({})
+
+    @contextmanager
+    def _locked(self, owner):
+        with self.service._exclusive(), self.service.runtime.lock, ExitStack() as resources:
+            self.service._ready(owner)
+            yield resources
+
+    def _snapshot(self, owner, project_id):
+        self.service.projects.read(owner, project_id)
+        return self.store._read(self.store._path(project_id), missing=True)
+
+    def _locate(self, owner, collection, field, identity):
+        root = self.store.root
+        self.service.media._assert_confined(root, self.service.media.root)
+        if root.exists():
+            directories = list(root.iterdir())
+            if len(directories) > r.MAX_PROJECTS:
+                raise _fail("conflict", "lookup")
+            for directory in sorted(directories):
+                self.service.media._assert_confined(directory, root)
+                r.identity(directory.name, "prj")
+                if not directory.is_dir():
+                    raise _fail("internal", "lookup")
+                snapshot = self._snapshot(owner, directory.name)
+                for item in snapshot[collection]:
+                    if item[field] == identity:
+                        return snapshot, item
+        raise _fail("not_found", "lookup", field=field)
+
+    @staticmethod
+    def _instruction(snapshot, ref, *, head=True):
+        r._instruction_ref(ref)
+        items = [item for item in snapshot["instructions"] if item["instruction_id"] == ref["instruction_id"]]
+        if not items:
+            raise _fail("not_found", "lookup", field="instruction_id")
+        latest = max(items, key=lambda item: item["revision"])
+        if head and latest["revision"] != ref["revision"]:
+            raise _fail("conflict", "preflight", field="instruction_revision")
+        for item in items:
+            if item["revision"] == ref["revision"]:
+                return item
+        raise _fail("not_found", "lookup", field="instruction_revision")
+
+    def _profile(self, profile_id, operation):
+        v.identifier(profile_id, "profile_id", r"cap_[a-f0-9]{32}")
+        raw = self.profiles.get(profile_id)
+        if raw is None:
+            raise _fail("unsupported_capability", "lookup", field="profile")
+        profile = v.validate_profile(raw)
+        if profile.profile_id != profile_id or profile.operation != operation or (
+            profile.readiness == "unavailable" or profile.evidence.level != "fixture"
+        ):
+            raise _fail("unsupported_capability", "preflight", field="profile")
+        return profile
+
+    @staticmethod
+    def _find_clip(project, clip_id):
+        r.asset_id(clip_id)
+        for track in project["tracks"]:
+            for clip in track["clips"]:
+                if clip["clip_id"] == clip_id and track["kind"] == "picture":
+                    return clip
+        raise _fail("not_found", "lookup", field="clip_id")
+
+    def _selection(self, owner, selection, resources, profile):
+        r.keys(selection, "project_id expected_project_revision clip_id source references")
+        r.identity(selection["project_id"], "prj")
+        r.number(selection["expected_project_revision"])
+        project = self.service.projects.read(owner, selection["project_id"])
+        if project["revision"] != selection["expected_project_revision"]:
+            raise _fail("conflict", "preflight", field="project_revision")
+        clip = self._find_clip(project, selection["clip_id"])
+        source = selection["source"]
+        r._source(source)
+        if source["asset_id"] != clip["asset_id"] or not (
+            clip["source_in_us"] <= source["source_in_us"] < source["source_out_us"] <= clip["source_out_us"]
+        ):
+            raise _fail("conflict", "preflight", field="source")
+        r.array(selection["references"], 8)
+        refs = selection["references"]
+        seen = set()
+        facts = []
+        for index, ref in enumerate([source, *refs]):
+            if index:
+                r.keys(ref, "asset_id digest role")
+                r.asset_id(ref["asset_id"])
+                r.hash_id(ref["digest"])
+                r.enum(ref["role"], "reference_image reference_video")
+            if ref["asset_id"] in seen:
+                r.invalid()
+            seen.add(ref["asset_id"])
+            asset = self.service.asset(owner, ref["asset_id"])
+            if asset.kind not in {"video", "image"} or asset.state != "ready" or (
+                asset.asset_id != ref["asset_id"] or "sha256:" + asset.content_sha256 != ref["digest"]
+            ):
+                raise _fail("conflict", "preflight", field="source")
+            path = self.service.media.assets_root / asset.asset_id / "original"
+            if asset.storage_path != path:
+                raise _fail("conflict", "preflight", field="source")
+            resources.enter_context(self.service.runtime.lease(path))
+            info = path.lstat()
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise _fail("conflict", "preflight", field="source")
+            length, checksum = self.service.media._hash_file(path)
+            if length != asset.byte_length or "sha256:" + checksum != ref["digest"]:
+                raise _fail("conflict", "preflight", field="source")
+            metadata = asset.metadata
+            if metadata.format not in MIMES:
+                raise _fail("unsupported_media", "preflight")
+            facts.append(SourceFact(
+                asset.asset_id, ref["digest"], asset.kind, MIMES[metadata.format],
+                length, metadata.width, metadata.height, metadata.duration_us,
+                True, True,
+            ))
+        context = _context(ValidationContext(
+            project["project_id"], project["revision"],
+            ClipFact(clip["clip_id"], clip["asset_id"], clip["source_in_us"], clip["source_out_us"]),
+            profile, tuple(facts),
+        ))
+        if facts[0].kind != "video" or clip["source_out_us"] > facts[0].duration_us:
+            r.invalid()
+        inputs = {"source_video": [(facts[0], source["source_out_us"] - source["source_in_us"])]}
+        for ref, fact in zip(refs, facts[1:]):
+            inputs.setdefault(ref["role"], []).append((fact, fact.duration_us))
+        rules = {rule.role: rule for rule in profile.input_rules}
+        if inputs.keys() - rules.keys():
+            r.invalid()
+        for role, rule in rules.items():
+            items = inputs.get(role, [])
+            if not rule.min_count <= len(items) <= rule.max_count:
+                r.invalid()
+            for fact, duration in items:
+                if fact.kind not in rule.kinds or fact.mime_type not in rule.mime_types or (
+                    fact.byte_length > rule.max_bytes_each or fact.width > rule.max_width
+                    or fact.height > rule.max_height
+                ):
+                    r.invalid()
+                if fact.kind == "video" and not rule.min_duration_us <= duration <= rule.max_duration_us:
+                    r.invalid()
+        return project, context
+
+    @staticmethod
+    def _value(snapshot, digest, kind):
+        for item in snapshot["values"]:
+            if item["digest"] == digest and item["content"]["kind"] == kind:
+                return deepcopy(item["content"]["value"])
+        raise _fail("conflict", "lookup", field="value")
+
+    def _policies(self, profile, parameters, source_fact, duration, audio_policy=None):
+        profile_value = r.make_value("profile", profile.as_dict())
+        transport_raw = self.transport_policies.get(profile.profile_id)
+        if transport_raw is None:
+            raise _fail("unsupported_capability", "preflight", field="transport")
+        transport = r.make_value("transport_policy", transport_raw)
+        if transport_raw["profile_digest"] != profile_value["digest"]:
+            raise _fail("conflict", "preflight", field="transport")
+        output = None
+        if profile.operation == "video_edit":
+            raw = self.output_policies.get(profile.profile_id)
+            if raw is None:
+                raise _fail("unsupported_capability", "preflight", field="output")
+            output = r.make_value("output_policy", raw)
+            if raw["profile_digest"] != profile_value["digest"] or (
+                raw["expected_duration_us"] != duration or raw["audio_policy"] != audio_policy
+                or raw["mime_type"] not in profile.output_rule.mime_types
+                or raw["canvas_binding"]["mode"] != profile.output_rule.canvas_behavior
+                or profile.output_rule.duration_behavior == "unknown"
+                or profile.output_rule.audio_behavior == "unknown"
+            ):
+                raise _fail("conflict", "preflight", field="output")
+            mode = raw["canvas_binding"]["mode"]
+            if mode == "preserve" and raw["canvas"] != {
+                "width": source_fact.width, "height": source_fact.height,
+            }:
+                raise _fail("conflict", "preflight", field="canvas")
+            if mode == "parameterized":
+                # Initial trusted fixture rule; vendor mappings need adapter evidence.
+                names = raw["canvas_binding"]["parameter_keys"]
+                if names != ["width", "height"] or any(
+                    type(parameters.values.get(name)) is not int
+                    or parameters.values[name] != raw["canvas"][name] for name in names
+                ):
+                    raise _fail("unsupported_capability", "preflight", field="canvas")
+            behavior = profile.output_rule.audio_behavior
+            if behavior == "silent" and raw["audio"] is not None or (
+                behavior == "generates" and audio_policy != "use_generated"
+                or behavior == "preserves_source" and audio_policy != "preserve_source"
+            ):
+                raise _fail("conflict", "preflight", field="audio")
+        return profile_value, transport, output
+
+    def _commit(self, snapshot, *, settlement_id=None):
+        return self.store._commit_locked(
+            snapshot["project_id"], snapshot["store_revision"], snapshot,
+            settlement_id=settlement_id,
+        )
+
+    def _reviewed_context(self, owner, snapshot, instruction, selection, resources):
+        if instruction["target_origin"] != "analysis_reviewed":
+            return
+        acceptance = instruction["accepted_analysis"]
+        result = next(item for item in snapshot["results"]
+                      if item["analysis_id"] == acceptance["analysis_id"])
+        _, analysis = self._locate_plan(owner, result["plan"])
+        for name in ("project_id", "expected_project_revision", "clip_id", "source", "references"):
+            if not r._equal(analysis["binding"][name], selection[name]):
+                raise _fail("conflict", "preflight", field="analysis")
+        # The understanding profile may differ from the edit profile, but its
+        # provenance must still match the trusted current understanding context.
+        self._revalidate(owner, snapshot, analysis, resources, expiry=False, head=False)
+
+    @_port
+    def save_instruction(self, owner, project_id, expected_head_revision, fields):
+        r.number(expected_head_revision, 0)
+        r.keys(fields, "instruction_id clip_id preset_id user_instruction target_description changes preserve unresolved")
+        with self._locked(owner):
+            snapshot = self._snapshot(owner, project_id)
+            project = self.service.projects.read(owner, project_id)
+            clip = self._find_clip(project, fields["clip_id"])
+            if self.service.asset(owner, clip["asset_id"]).kind != "video":
+                raise _fail("unsupported_capability", "preflight", field="clip_id")
+            if fields["instruction_id"] is None:
+                if expected_head_revision != 0:
+                    raise _fail("conflict", "publish", field="instruction_revision")
+                identity, revision = _id("int"), 1
+            else:
+                current = self._instruction(snapshot, {
+                    "instruction_id": fields["instruction_id"], "revision": expected_head_revision,
+                })
+                if current["clip_id"] != fields["clip_id"]:
+                    raise _fail("conflict", "publish", field="clip_id")
+                identity, revision = current["instruction_id"], current["revision"] + 1
+            item = {
+                **deepcopy(fields), "record_version": 1, "instruction_id": identity,
+                "revision": revision, "project_id": project_id, "target_origin": "manual",
+                "accepted_analysis": None, "created_at": _now(),
+            }
+            r.validate_record("instructions", item)
+            snapshot["instructions"].append(item)
+            self._commit(snapshot)
+            return deepcopy(item)
+
+    @staticmethod
+    def plan_ref(plan):
+        analysis = "analysis_id" in plan
+        return {
+            "operation": "analysis" if analysis else "edit",
+            "plan_id": plan["analysis_id" if analysis else "edit_plan_id"],
+            "revision": plan["revision"], "digest": r.digest(plan),
+        }
+
+    def _plan(self, owner, instruction_ref, profile_id, parameter_values, selection, operation, audio_policy=None):
+        with self._locked(owner) as resources:
+            profile = self._profile(profile_id, operation)
+            project, context = self._selection(owner, selection, resources, profile)
+            snapshot = self._snapshot(owner, project["project_id"])
+            instruction = self._instruction(snapshot, instruction_ref)
+            if instruction["clip_id"] != selection["clip_id"]:
+                raise _fail("conflict", "preflight", field="clip_id")
+            if operation == "video_edit":
+                self._reviewed_context(owner, snapshot, instruction, selection, resources)
+            params = v.validate_parameters(profile, parameter_values)
+            duration = selection["source"]["source_out_us"] - selection["source"]["source_in_us"]
+            profile_value, transport, output = self._policies(
+                profile, params, context.assets[0], duration, audio_policy,
+            )
+            detail_fields = ("preset_id", "user_instruction", "target_description",
+                             "target_origin", "changes", "preserve", "unresolved")
+            values = [profile_value, transport]
+            intent_value = None
+            if operation == "video_edit":
+                raw = {
+                    "contract_version": 1, "intent_id": instruction["instruction_id"],
+                    "revision": instruction["revision"],
+                    **deepcopy(selection), **{name: instruction[name] for name in detail_fields},
+                    "profile_id": profile.profile_id, "capability_revision": profile.capability_revision,
+                    "parameter_values": params.as_dict()["values"], "audio_policy": audio_policy,
+                }
+                intent = validate_intent(raw, profile, lambda *_: context)
+                text = compile_review(intent, profile).final_instruction
+                intent_value = r.make_value("intent", intent.as_dict())
+                values.extend([intent_value, output])
+            else:
+                text = r.canonical({
+                    "operation": "video_understand", **{
+                        name: instruction[name] for name in detail_fields if name != "target_origin"
+                    },
+                }).decode("utf-8")
+            compiled = r.make_value("compiled", text)
+            values.append(compiled)
+            binding = {
+                **deepcopy(selection), "instruction": deepcopy(instruction_ref),
+                "profile_digest": profile_value["digest"],
+                "parameter_values": params.as_dict()["values"],
+                "provider_omissions": list(params.provider_omissions),
+                "compiled_digest": compiled["digest"],
+                "disclosure_digest": r.digest(profile.disclosure.as_dict()),
+                "output_policy_digest": output["digest"] if output else None,
+                "transport_policy_digest": transport["digest"],
+            }
+            now = _now()
+            analysis = operation == "video_understand"
+            plan = {
+                "record_version": 1, "analysis_id" if analysis else "edit_plan_id": _id("ana" if analysis else "edit"),
+                "revision": 1, "binding": binding, "created_at": now, "expires_at": _expires(now, 15),
+            }
+            if intent_value:
+                plan["intent_digest"] = intent_value["digest"]
+            known = {item["digest"] for item in snapshot["values"]}
+            for value in values:
+                if value["digest"] not in known:
+                    snapshot["values"].append(value)
+                    known.add(value["digest"])
+            snapshot["analyses" if analysis else "edit_plans"].append(plan)
+            self._commit(snapshot)
+            return deepcopy(plan)
+
+    @_port
+    def plan_analysis(self, owner, instruction_ref, profile_id, parameter_values, selection):
+        return self._plan(owner, instruction_ref, profile_id, parameter_values, selection, "video_understand")
+
+    @_port
+    def plan_edit(self, owner, instruction_ref, profile_id, parameter_values, selection, audio_policy):
+        return self._plan(owner, instruction_ref, profile_id, parameter_values, selection, "video_edit", audio_policy)
+
+    def _locate_plan(self, owner, ref):
+        r._plan_ref(ref)
+        analysis = ref["operation"] == "analysis"
+        snapshot, plan = self._locate(owner, "analyses" if analysis else "edit_plans",
+                                      "analysis_id" if analysis else "edit_plan_id", ref["plan_id"])
+        if not r._equal(self.plan_ref(plan), ref):
+            raise _fail("conflict", "preflight", field="plan")
+        return snapshot, plan
+
+    def _revalidate(self, owner, snapshot, plan, resources, *, expiry=True, head=True):
+        if expiry and schema.timestamp(_now()) >= schema.timestamp(plan["expires_at"]):
+            raise _fail("conflict", "preflight", field="expires_at")
+        binding = plan["binding"]
+        ins = self._instruction(snapshot, binding["instruction"], head=head)
+        old_profile = self._value(snapshot, binding["profile_digest"], "profile")
+        profile = self._profile(old_profile["profile_id"], old_profile["operation"])
+        if not r._equal(profile.as_dict(), old_profile):
+            raise _fail("conflict", "preflight", field="profile")
+        selection = {name: binding[name] for name in (
+            "project_id", "expected_project_revision", "clip_id", "source", "references",
+        )}
+        _, context = self._selection(owner, selection, resources, profile)
+        params = v.validate_parameters(profile, binding["parameter_values"])
+        audio_policy = None
+        if "intent_digest" in plan:
+            self._reviewed_context(owner, snapshot, ins, selection, resources)
+            raw = self._value(snapshot, plan["intent_digest"], "intent")
+            validate_intent(raw, profile, lambda *_: context)
+            audio_policy = raw["audio_policy"]
+        profile_value, transport, output = self._policies(
+            profile, params, context.assets[0],
+            binding["source"]["source_out_us"] - binding["source"]["source_in_us"], audio_policy,
+        )
+        if profile_value["digest"] != binding["profile_digest"] or (
+            transport["digest"] != binding["transport_policy_digest"]
+            or (output["digest"] if output else None) != binding["output_policy_digest"]
+        ):
+            raise _fail("conflict", "preflight", field="policy")
+        return ins
+
+    @_port
+    def grant_consent(self, owner, plan_ref, authorized_actions):
+        with self._locked(owner) as resources:
+            snapshot, plan = self._locate_plan(owner, plan_ref)
+            self._revalidate(owner, snapshot, plan, resources)
+            transport = self._value(snapshot, plan["binding"]["transport_policy_digest"], "transport_policy")
+            expected = ["submit"] if transport["media_delivery"] == "none" else ["upload", "submit"]
+            if type(authorized_actions) is not list or authorized_actions != expected:
+                r.invalid()
+            now = _now()
+            consent = {
+                "record_version": 1, "consent_id": _id("con"), "plan": deepcopy(plan_ref),
+                "authorized_actions": expected, "created_at": now,
+                "expires_at": min(_expires(now, 5), plan["expires_at"], key=schema.timestamp),
+            }
+            snapshot["consents"].append(consent)
+            self._commit(snapshot)
+            return deepcopy(consent)
+
+    def _media_capacity(self, project_id):
+        totals = {}
+        root = self.store.root
+        self.service.media._assert_confined(root, self.service.media.root)
+        if root.exists():
+            for directory in root.iterdir():
+                self.service.media._assert_confined(directory, root)
+                r.identity(directory.name, "prj")
+                snapshot = self.store._read(directory / "state.json", missing=True)
+                totals[directory.name] = sum(
+                    item["reserved_bytes"] if item["reserved_bytes"] else
+                    ((item["byte_length"] or 0) + 16384 if item["state"] == "published" else 0)
+                    for item in snapshot["materializations"]
+                )
+        if totals.get(project_id, 0) + r.MEDIA_RESERVATION > 2 * 1024**3 or (
+            sum(totals.values()) + r.MEDIA_RESERVATION > 8 * 1024**3
+        ):
+            raise _fail("disk_space", "admission")
+        if shutil.disk_usage(self.service.media.root).free < sum(totals.values()) + r.MEDIA_RESERVATION:
+            raise _fail("disk_space", "admission")
+
+    @_port
+    def submit(self, owner, consent_id):
+        r.identity(consent_id, "con")
+        with self._locked(owner) as resources:
+            snapshot, consent = self._locate(owner, "consents", "consent_id", consent_id)
+            previous = next((item for item in snapshot["submits"] if item["consent_id"] == consent_id), None)
+            if previous:
+                return deepcopy(next(item for item in snapshot["tasks"] if item["task_id"] == previous["task_id"]))
+            if schema.timestamp(_now()) >= schema.timestamp(consent["expires_at"]):
+                raise _fail("conflict", "submit", field="expires_at")
+            if any(item["state"] not in r.TERMINAL for item in snapshot["tasks"]):
+                raise _fail("conflict", "submit", field="task")
+            _, plan = self._locate_plan(owner, consent["plan"])
+            self._revalidate(owner, snapshot, plan, resources)
+            if consent["plan"]["operation"] == "edit":
+                self._media_capacity(snapshot["project_id"])
+            now = _now()
+            sub = {"record_version": 1, "submit_id": _id("sub"), "task_id": _id("task"),
+                   "consent_id": consent_id, "plan": deepcopy(consent["plan"]),
+                   "idempotency_key": _id("idem"), "created_at": now}
+            task = {
+                "record_version": 1, "task_id": sub["task_id"], "revision": 1,
+                "submit_id": sub["submit_id"], "state": "queued", "upload_boundary": "none",
+                "post_boundary": "not_reached", "result_ref": None, "cancel_requested": False,
+                "reason_code": None, "created_at": now, "updated_at": now,
+            }
+            snapshot["submits"].append(sub)
+            snapshot["tasks"].append(task)
+            snapshot["metadata_reservations"].append({
+                "operation_id": task["task_id"], "reserved_bytes": r.TASK_RESERVATION, "reserved_records": 16,
+            })
+            if consent["plan"]["operation"] == "edit":
+                snapshot["materializations"].append({
+                    "record_version": 1, "task_id": task["task_id"], "revision": 1,
+                    "candidate_id": _id("cand"), "asset_id": "ai_" + uuid.uuid4().hex,
+                    "state": "reserved", "reserved_bytes": r.MEDIA_RESERVATION,
+                    "stage_identity": None, "original_identity": None, "manifest_identity": None,
+                    "digest": None, "byte_length": None, "created_at": now, "updated_at": now,
+                })
+            self._commit(snapshot)
+            return deepcopy(task)
+
+    @_port
+    def get_task(self, owner, task_id):
+        r.identity(task_id, "task")
+        with self.service.runtime.lock:
+            self.service._ready(owner)
+            _, task = self._locate(owner, "tasks", "task_id", task_id)
+            return deepcopy(task)
+
+    @_port
+    def accept_analysis(self, owner, analysis_id, expected_instruction_revision):
+        r.identity(analysis_id, "ana")
+        r.number(expected_instruction_revision)
+        with self._locked(owner) as resources:
+            snapshot, result = self._locate(owner, "results", "analysis_id", analysis_id)
+            for ins in snapshot["instructions"]:
+                accepted = ins["accepted_analysis"]
+                if accepted and accepted["analysis_id"] == analysis_id:
+                    if accepted["input_instruction_revision"] != expected_instruction_revision:
+                        raise _fail("conflict", "preflight", field="instruction_revision")
+                    return deepcopy(ins)
+            _, plan = self._locate_plan(owner, result["plan"])
+            ins = self._revalidate(owner, snapshot, plan, resources, expiry=False)
+            if ins["revision"] != expected_instruction_revision or (
+                schema.timestamp(_now()) >= schema.timestamp(result["expires_at"])
+                or result["ambiguity"] not in {"none", "low"} or result["unresolved"]
+            ):
+                raise _fail("conflict", "preflight", field="analysis")
+            now = _now()
+            reviewed = {
+                **deepcopy(ins), **{name: result[name] for name in (
+                    "target_description", "changes", "preserve", "unresolved",
+                )}, "revision": ins["revision"] + 1, "target_origin": "analysis_reviewed",
+                "created_at": now, "accepted_analysis": {
+                    "analysis_id": analysis_id, "result_revision": result["result_revision"],
+                    "plan_digest": r.digest(plan), "input_instruction_revision": ins["revision"],
+                    "output_instruction_revision": ins["revision"] + 1, "accepted_at": now,
+                },
+            }
+            snapshot["instructions"].append(reviewed)
+            self._commit(snapshot)
+            return deepcopy(reviewed)
