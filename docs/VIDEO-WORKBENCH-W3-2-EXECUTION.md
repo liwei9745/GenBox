@@ -101,12 +101,14 @@ directories; never stage them. Use `GenBox-wb1-20260918` on
 No service restart is needed for this preparation. No scheduler is created.
 
 Current resume action (user-directed strategy change, 2026-09-20):
-physical-accounting checkpoint `0351e32` is saved. Follow the finite packets
-in [the remaining acceptance audit](VIDEO-WORKBENCH-W3-2-DELIVERY-AUDIT.md):
-R1 non-audio adoption evidence, proposed audio/codec closure, R2 integrated L5,
-then the unchanged API/provider/UI/live gates. The audit distinguishes confirmed
-fixes, missing verification and deferrable enhancements. Do not expand scope.
-Audio-policy or contract changes need a proposal before implementation.
+physical-accounting checkpoint `0351e32` and non-audio tests `21a1b26` are saved.
+The report recheck and remaining checklist accompany the
+[visual-first scope proposal](VIDEO-WORKBENCH-W3-2-VISUAL-FIRST-PROPOSAL.md).
+It is NOT APPROVED and does not change rc3. The newest user instruction limits
+this turn to test/checkpoint, report verification, checklist and proposal.
+Do not expand audio or implement soundtrack composition. Shared safety and
+non-audio evidence may later continue under rc3; applying the proposed visual
+acceptance gate or deferring current duties first requires user approval.
 Report progress by acceptable prompt-driven editing capabilities.
 L4 remains under approved revision 1.0-rc3. L2 source checkpoint is `fc5ed5b`;
 see the L1/L2/L3 acceptance records for scoped evidence and limitations.

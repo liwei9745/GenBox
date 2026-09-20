@@ -270,17 +270,35 @@ do not add its count to older overlapping runs. New evidence establishes:
 Audio-track retention here verifies existing project data preservation only:
 no audio strategy, model output policy, composition or timing behavior changed.
 This is local synthetic evidence, not online instruction-following. Independent
-review is requested; L4 and L5 remain unaccepted.
+read-only review found no P1/P2 defect in the appended tests and confirmed the
+named paths are exercised. Reviewer did not rerun pytest. Compilation and
+whitespace checks passed. Saved test checkpoint: `21a1b26`.
 
-- Finish native delayed-start/gap/sample-boundary audio and long-source tests.
-- Audit remaining quarantine/recovery evidence against the closed physical
-  accounting fix; never erase unknown entries to fit a quota.
-- Extend wrong-codec and WebM audio coverage without weakening legacy ingest.
-- Complete allocation, reservation, quarantine and settlement fault coverage;
-  the current scoped run is not the final full-repository regression.
-- Add corruption/ownership/restart cases for prepared acceptances and ordinary
-  project mutation blocking.
-- Finish independent read-only review, fix remaining findings, then run the exact
-  L1-L4 scoped regression and L5 integrated local restart/privacy/full suite.
+Review limitations retained:
+
+- The exported candidate equals the source fixture; no decoded output-pixel
+  assertion proves a visual edit. Distinct green partial candidates are
+  structurally checked, but not exported by those tests.
+- Acceptance uncertainty injections target `_commit`, not actual fsync calls.
+  Existing AIStore/project fsync/replace tests are separate evidence; integrated
+  restart and write/callback counts remain to be verified.
+- Partial replacement starts from an untrimmed saved source clip, not a clip
+  with an already nonzero source-in point.
+
+L4 and L5 remain unaccepted. The user's subsequent instruction prohibits new
+features/audio expansion in this turn and requests report revalidation and a
+minimal proposal. `VIDEO-WORKBENCH-W3-2-VISUAL-FIRST-PROPOSAL.md` classifies:
+
+- Mandatory safety/correctness: remaining integrated restart/privacy and exact
+  destination/write-count evidence; keep all closed quota/claim/source-retention
+  fixes, without adding another generic hardening campaign.
+- Current non-audio contract: silent VP8 candidate admission, trimmed-source
+  selection, distinct visual output through export and long-source selection.
+- Current audio contract: native delayed/gap/sample-boundary/long-source and
+  WebM-audio qualification. Still pending, not waived; do not expand this work
+  while the visual-first scope amendment awaits a decision.
+- Stage gate: independent integrated review and frozen-source full regression.
+- Deferred enhancement: local soundtrack composition, normalization/retiming,
+  more providers, manual editing features and visual redesign.
 
 This file intentionally does not claim L4 or L5 completion.

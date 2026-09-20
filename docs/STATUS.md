@@ -123,16 +123,32 @@
 - **R1 LOCAL EVIDENCE / 2026-09-20:** Candidate suite **58 passed in 168.72s**
   after adding partial/populated-fork, clip-limit, all-assets, private-access/
   owner, actual accepted export and acceptance-commit/replay fault cases.
-  Production source is unchanged. Details and exclusions are in the L4 ledger;
-  independent scoped review requested. This is not L4/L5 acceptance.
+  Production source is unchanged. Test checkpoint: `21a1b26`. Independent
+  scoped review found no P1/P2 in the new tests; no reviewer pytest rerun.
+  Limitations: structural edits, same-fixture native export, commit-level
+  injections and untrimmed source clips do not prove visual fidelity, real
+  process/fsync recovery, or every selection boundary. This is not L4/L5 acceptance.
 - **USER-CONFIRMED STRATEGY REFINEMENT:** Do not expand audio processing.
   Save this non-audio checkpoint, independently recheck the supplied Omni-Video
   2 report, and propose the minimum contract amendment separating visual AI
   editing from optional local source-audio reuse. Existing strict
   `preserve_source` semantics remain. No composition or duration changes before
   explicit approval.
-- **NEXT:** Record the report evidence and proposed visual-first scope amendment;
-  do not implement audio changes or silently waive current requirements.
+- **REPORT RECHECK / VERIFIED LOCAL PDF:** Supplied 18-page Omni-Video 2 v2
+  hash matches the knowledge base. Method/data/evaluation define visual
+  instruction editing and target captions, not audio editing/preservation.
+  See `VIDEO-WORKBENCH-OMNI-ALIGNMENT.md` section 2.6. Public-version network
+  crosscheck failed; no online/provider capability claim follows.
+- **PROPOSAL / NOT APPROVED:** `VIDEO-WORKBENCH-W3-2-VISUAL-FIRST-PROPOSAL.md`
+  contains the classified remaining checklist and C1-C3: separate visual-local
+  acceptance from deferred audio qualification; keep strict existing
+  `preserve_source`/timing/consent; defer local soundtrack composition to an
+  independent contract. No normative contract/runtime change was made.
+- **NEXT:** Obtain the C1-C3 decision before changing acceptance scope.
+  Do not implement audio changes or silently waive current requirements.
+  Remaining safe local evidence: trimmed-source selection, distinct visual
+  export, silent VP8 admission, long-source visual selection, integrated
+  process restart/privacy/write counters and final-source regression.
   R2 integrated restart/privacy and frozen-source regression, A0 approval,
   approved API + one qualified provider + AI-first UI, and authorized live
   editing. L4/L5 remain unaccepted; full online editing is not delivered.

@@ -4,6 +4,13 @@ Date: 2026-09-20.
 Audit baseline: local source checkpoint `0351e32`,
 `codex/wb1-baseline-20260918`, worktree `GenBox-wb1-20260918`.
 
+Follow-up: R1 test checkpoint `21a1b26` passed 58 candidate tests with no
+production changes; scoped review found no P1/P2 in the appended tests.
+The user then requested report revalidation and a proposal, NOT audio expansion
+or a contract change. The current remaining checklist and approval clauses are
+in `VIDEO-WORKBENCH-W3-2-VISUAL-FIRST-PROPOSAL.md` (NOT APPROVED). Historical
+audio implementation suggestions below are no longer the next action.
+
 ## Decision And Scope
 
 USER-CONFIRMED: finish the current repair and checkpoint it; audit L4/L5,
@@ -42,9 +49,9 @@ proof that implementation is broken.
 | Save an edit instruction and review its target description | L2 accepted; immutable instructions, separate analysis/edit plans and consent | Reuse existing behavior in one integrated L5 journey; no redesign |
 | Submit once and understand cancellation/interruption | L3 accepted; callback counters, uncertainty, consent binding, source leases | Include real process restart and no-resubmission assertions in the L5 journey |
 | Obtain a private candidate without publishing it to the library | Real synthetic H.264 and silent VP9 qualification; mismatch/invalid-byte tests | Close declared codec gap below; integrate privacy/ordinary-access negative tests |
-| Preserve original media and adopt an edit as a new project | Full-clip fork, replay after source/destination saves, tamper checks implemented/tested | Add partial-selection prefix/candidate/suffix, 20-clip overflow, other clips/audio/ref preservation and missing unrelated asset cases |
-| Prevent unauthorized candidate use | Owner checks, private claim isolation, digest/manifest/identity checks exist | Direct wrong-owner preview/accept/discard, ordinary-save/export denial before acceptance, accepted reuse/export and prepared-destination write-block tests |
-| Recover acceptance without duplicate projects | Missing/exact/conflicting destination, same-process new-service startup, transient timeout and publication-error tests exist | Complete prepared-commit/final-receipt uncertainty and missing/corrupt completed destination coverage; integrated process restart |
+| Preserve original media and adopt an edit as a new project | Partial start/middle/end, 20-clip boundary, other clips/audio/ref preservation and unrelated-asset refusal now tested at `21a1b26` | Add an already-trimmed source-clip case and distinct output-pixel evidence; integrate, do not redo the closed cases |
+| Prevent unauthorized candidate use | Wrong-owner preview/accept/discard, ordinary-save/export denial, accepted native export and prepared-save block now tested | Representative integrated assertions, not a new authorization design |
+| Recover acceptance without duplicate projects | Missing/exact/conflicting destination and injected pre/post-commit receipt outcomes, lost completed destination now tested | Integrated process restart and explicit write/callback counts; distinguish commit injection from fsync evidence |
 | Enforce the declared audio behavior | Short synthetic AAC preserve/generated success, changed-audio refusal and schema-1 refusal; pure sample-window tests | Native delayed/gapped/overlapping and sample-boundary cases; long source with short selection; WebM audio. Audio strategy proposal precedes changes |
 | Finish with trustworthy local acceptance | Multiple scoped runs, scoped independent reviews | Exact-source integrated privacy/fault evidence, final L4 review and one frozen-source full-repository run; no new public routes in L5 |
 
@@ -79,19 +86,12 @@ source interval. Long-source behavior is therefore a verified implementation
 characteristic and an UNVERIFIED compatibility risk, not a measured universal
 failure. The 120-second selection limit must not become a source import limit.
 
-Recommended proposal for the next audio packet:
-
-- Keep `silent`, `use_generated`, and `preserve_source` semantics unchanged.
-- Keep explicit generated-audio consent, schema-2 conversion, shared video/audio
-  origin, exact native sample boundaries and canonical PCM equality.
-- First construct finite native cases for covered/uncovered delayed audio,
-  gap/overlap, half-sample boundaries and a >120-second source with a short
-  nonzero selection. Use synthetic inputs only.
-- Propose bounded selected-window probing/decoding if those cases demonstrate
-  that the current whole-source scan cannot satisfy the approved behavior.
-  The proposal must show how exact timestamps/continuity remain proven.
-- Add candidate-only Opus/Vorbis qualification with legacy-import regressions.
-  A codec's timing/priming must be measured, never normalized implicitly.
+The latest user instruction holds expansion of this audio work. The report
+recheck confirms that it is a GenBox-specific contract choice, not a requirement
+derived from Omni-Video 2. The separate visual-first proposal requests explicit
+deferral while preserving all existing audio semantics and rejecting unqualified
+paths. Without approval, these rc3 duties remain pending; no reduced scope is
+claimed accepted.
 
 No automatic mute, source-audio replacement/merge, time stretching, resampling,
 gap filling, perceptual-equality fallback, or relaxed acceptance tolerance.
@@ -102,17 +102,11 @@ This audit implements none of these audio changes.
 
 ### R1: Complete Local Candidate Adoption
 
-First next action: add the missing non-audio acceptance tests to
-`tests/test_video_workbench_ai_candidates.py` using existing fixtures/services.
-Cover the partial fork, populated-project retention, clip limit, all-assets
-validation, private-access/owner checks and exact acceptance fault points above.
-Fix production code only when a test or review identifies a contract violation.
+The first non-audio test packet is saved at `21a1b26`; see the updated table
+and L4 ledger for results and review limitations. No production fix was needed.
 Do not rebuild the timeline, introduce an abstraction, or change the schema.
-
-Exit: each listed scenario has a reproducible pass or a concrete tracked
-blocker. Then execute the bounded audio/codec packet after presenting its
-implementation proposal. No reduced-audio contract is assumed approved.
-All section-8/9 obligations must be resolved before L4 acceptance.
+The remaining checklist and visual-first proposal now govern planning, but are
+not authorization to change rc3 or implement audio composition.
 
 ### R2: Prove The Local Prompt-To-Project Loop
 
@@ -190,8 +184,9 @@ delegate test-only work only with disjoint ownership after the interface is
 fixed. Do not add agents, documents, refactors or test matrices by default.
 Already-closed checks are not reopened without evidence.
 
-Resume from `0351e32` plus this audit documentation. Next implementation packet
-is R1's non-audio candidate-adoption evidence; audio-policy/contract changes
-remain proposal-first. No live provider, private upload, new public route,
+Resume from `21a1b26` plus the report recheck/proposal documentation.
+Report the pending approval clauses before any scope/contract amendment.
+Shared safety and non-audio evidence may continue under rc3; no audio expansion
+or local composition is authorized. No live provider, private upload, new public route,
 dependency installation, production action, push or release is authorized.
 Preserve the four untracked `tmp-debug-media*` directories.
