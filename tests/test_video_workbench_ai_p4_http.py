@@ -2,6 +2,11 @@
 
 import socket
 import time
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
 
 from fastapi.testclient import TestClient
 import pytest
@@ -10,6 +15,8 @@ import main
 from video_workbench.assets import AssetService
 from video_workbench.ai.runner import FixtureCallbacks, FixtureReceipt
 from video_workbench.ai.lifecycle import AIWorkflow
+from video_workbench.ai import validation
+from types import MappingProxyType
 
 from test_video_workbench_ai_runner import output
 from test_video_workbench_ai_lifecycle import (
@@ -17,14 +24,94 @@ from test_video_workbench_ai_lifecycle import (
 )
 from test_video_workbench_api import HEADERS, PREFIX
 from test_video_workbench_ai_candidates import candidate_rig, FIXTURES
+from test_video_workbench_ai_lifecycle import OWNER
 
 
 _REAL_CREATE_CONNECTION = socket.create_connection
 _REAL_SOCKET_CONNECT = socket.socket.connect
+_REAL_GETADDRINFO = socket.getaddrinfo
+
+
+def _loopback_address(address):
+    assert isinstance(address, tuple) and address[0] in {"127.0.0.1", "::1"}, (
+        "offline test attempted a non-loopback connection"
+    )
+
+
+def _loopback_connect(sock, address):
+    _loopback_address(address)
+    return _REAL_SOCKET_CONNECT(sock, address)
+
+
+def _loopback_connection(address, *args, **kwargs):
+    _loopback_address(address)
+    return _REAL_CREATE_CONNECTION(address, *args, **kwargs)
+
+
+def _loopback_lookup(host, *args, **kwargs):
+    assert host in {"127.0.0.1", "::1"}, "offline test attempted DNS"
+    return _REAL_GETADDRINFO(host, *args, **kwargs)
+
+
+def _http_restart_readback(root, candidate_id, expected, task):
+    """New interpreter, real application routes, no provider registration."""
+    root = Path(root)
+    socket.create_connection = _loopback_connection
+    socket.socket.connect = _loopback_connect
+    socket.getaddrinfo = _loopback_lookup
+    os.environ["APP_MODE"] = "prod"
+    os.environ["ADMIN_KEY"] = HEADERS["X-Admin-Key"]
+    validation.EVIDENCE_REFS = MappingProxyType({"fixture_doc": "fixture"})
+    validation.PREDICATES = MappingProxyType({})
+    service = AssetService(root, root.parent / "gallery", root.parent / "videos")
+    main._workbench_asset_service = service
+    with TestClient(main.app) as client:
+        assert client.get(PREFIX + "/ai/candidates/" + candidate_id).status_code == 401
+        response = client.get(PREFIX + "/ai/candidates/" + candidate_id, headers=HEADERS)
+        assert response.status_code == 200, response.text
+        assert response.json() == expected
+        assert response.headers["cache-control"] == "private, no-store"
+        task_response = client.get(PREFIX + "/ai/tasks/" + task["task_id"], headers=HEADERS)
+        assert task_response.status_code == 200
+        assert task_response.json() == task
+        content = client.get(
+            PREFIX + "/ai/candidates/" + candidate_id + "/content", headers=HEADERS,
+        )
+        if expected["disposition"] == "private":
+            assert content.status_code == 200
+            assert content.content == (FIXTURES / "cfr-h264.mp4").read_bytes()
+        else:
+            assert content.status_code == 409
+            assert client.get(
+                PREFIX + "/projects/" + expected["destination_project_id"], headers=HEADERS,
+            ).status_code == 200
+        assert not service.runtime._leases
+        assert service._ai_dispatcher is None
+    print(json.dumps({"pid": os.getpid(), "verified": True}))
+
+
+def _assert_process_readback(service, candidate_id, expected, task):
+    service.close()
+    script = (
+        "import sys,json; sys.path.insert(0,'tests'); "
+        "from test_video_workbench_ai_p4_http import _http_restart_readback; "
+        "_http_restart_readback(*json.loads(sys.stdin.read()))"
+    )
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", script],
+        input=json.dumps([str(service.media.root), candidate_id, expected, task]),
+        text=True, capture_output=True, timeout=60,
+        cwd=Path(__file__).resolve().parents[1],
+    )
+    assert result.returncode == 0, result.stderr
+    evidence = json.loads(result.stdout)
+    assert evidence["verified"] is True and evidence["pid"] != os.getpid()
+    return evidence["pid"]
 
 
 def _wait_task(client, task_id):
-    for _ in range(200):
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
         response = client.get(PREFIX + "/ai/tasks/" + task_id, headers=HEADERS)
         assert response.status_code == 200, response.text
         task = response.json()
@@ -43,8 +130,9 @@ def http_p4(candidate_rig, monkeypatch):
     monkeypatch.setenv("ADMIN_KEY", HEADERS["X-Admin-Key"])
     monkeypatch.setattr(main, "_workbench_asset_service", candidate_rig.service)
     # The lifecycle fixture blocks network; TestClient itself needs loopback.
-    monkeypatch.setattr(socket, "create_connection", _REAL_CREATE_CONNECTION)
-    monkeypatch.setattr(socket.socket, "connect", _REAL_SOCKET_CONNECT)
+    monkeypatch.setattr(socket, "create_connection", _loopback_connection)
+    monkeypatch.setattr(socket.socket, "connect", _loopback_connect)
+    monkeypatch.setattr(socket, "getaddrinfo", _loopback_lookup)
     with TestClient(main.app) as client:
         yield client, candidate_rig
 
@@ -174,6 +262,21 @@ def test_http_prompt_review_edit_compare_adopt_and_refresh(http_p4):
     assert content.status_code == 200
     assert content.content == (FIXTURES / "cfr-h264.mp4").read_bytes()
 
+    private_pid = _assert_process_readback(
+        rig.service, candidate_id, candidate_view, edit_task,
+    )
+    restored = AssetService(
+        rig.service.media.root, rig.service.gallery, rig.service.videos,
+    )
+    AIWorkflow(
+        restored, profiles=rig.workflow.profiles,
+        output_policies=rig.workflow.output_policies,
+        transport_policies=rig.workflow.transport_policies,
+    )
+    main._workbench_asset_service = restored
+    rig.service = restored
+    rig.workflow = restored.ai_workflow
+
     accepted_candidate = client.post(
         PREFIX + "/ai/candidates/" + candidate_id + "/accept",
         headers={**HEADERS, "Content-Type": "application/json"},
@@ -191,7 +294,7 @@ def test_http_prompt_review_edit_compare_adopt_and_refresh(http_p4):
     assert destination.status_code == 200
     candidate_record = next(
         item for item in rig.workflow.store.read(
-            "genbox-admin", rig.project["project_id"],
+            OWNER, rig.project["project_id"],
         )["candidates"] if item["candidate_id"] == candidate_id
     )
     assert any(
@@ -216,6 +319,10 @@ def test_http_prompt_review_edit_compare_adopt_and_refresh(http_p4):
     assert replay.status_code == 200
     assert replay.json() == adoption
     assert calls == ["analysis", "edit"]
+    accepted_pid = _assert_process_readback(
+        rig.service, candidate_id, refreshed_candidate.json(), edit_task,
+    )
+    assert accepted_pid != private_pid
 
     # Rebuild the service against the same durable root. No callback registry
     # is restored, so post-restart reads are deliberately read-only.

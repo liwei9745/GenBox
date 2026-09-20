@@ -1,6 +1,7 @@
 """P2 service-owned fixture executor tests."""
 
 from threading import Event
+from concurrent.futures import ThreadPoolExecutor
 import time
 
 import pytest
@@ -10,6 +11,7 @@ from video_workbench.media import MediaIngestError
 from video_workbench.ai.runner import FixtureCallbacks, FixtureReceipt
 from video_workbench.ai.views import AIViews
 import video_workbench.ai.dispatcher as dispatcher_module
+from video_workbench.ai.runner import AIRunner
 
 from test_video_workbench_ai_lifecycle import (
     OWNER, PROFILE_ID, consent, rig, save,
@@ -116,7 +118,7 @@ def test_dispatcher_exception_after_provider_boundary_settles_unknown_state(rig,
     granted = consent(rig, "analysis")
 
     class ExplodingRunner:
-        def __init__(self, workflow, callbacks):
+        def __init__(self, workflow, callbacks, *, stop_event=None):
             self.workflow = workflow
 
         def run(self, owner, task_id):
@@ -136,3 +138,193 @@ def test_dispatcher_exception_after_provider_boundary_settles_unknown_state(rig,
     settled = _wait_terminal(rig, task["task_id"])
     assert settled["state"] == "submission_unknown"
     assert settled["reason_code"] == "internal"
+
+
+@pytest.mark.parametrize("after_boundary", [False, True])
+def test_worker_retains_ownership_during_settlement_contention(rig, monkeypatch, after_boundary):
+    entered, release, crashed = Event(), Event(), Event()
+    granted = consent(rig, "analysis")
+
+    class ControlledRunner:
+        def __init__(self, workflow, callbacks, *, stop_event=None):
+            self.workflow = workflow
+
+        def run(self, owner, task_id):
+            if after_boundary:
+                with self.workflow._locked(owner):
+                    state, task = self.workflow._locate(owner, "tasks", "task_id", task_id)
+                    self.workflow._change_task(task, state="submitted", post_boundary="possible")
+                    self.workflow._settle(state, task_id)
+            entered.set()
+            assert release.wait(10)
+            crashed.set()
+            raise RuntimeError("synthetic failure")
+
+    monkeypatch.setattr(dispatcher_module, "AIRunner", ControlledRunner)
+    rig.service.configure_ai_fixture(FixtureCallbacks(submit=lambda *_: pytest.fail("callback")))
+    dispatcher = rig.service._ai_dispatcher
+    task = rig.service.submit_ai(OWNER, granted["consent_id"])
+    try:
+        assert entered.wait(5)
+        with rig.service._exclusive():
+            release.set()
+            assert crashed.wait(5)
+            assert dispatcher.close(timeout=0) is True
+            assert task["task_id"] in dispatcher._threads
+    finally:
+        release.set()
+    assert dispatcher.close(timeout=5) is False
+    finished = _wait_terminal(rig, task["task_id"])
+    assert finished["state"] == ("submission_unknown" if after_boundary else "interrupted")
+
+
+def test_shutdown_before_runner_registration_never_dispatches(rig, monkeypatch):
+    entered, release = Event(), Event()
+    calls = []
+    granted = consent(rig, "analysis")
+
+    class DelayedRunner(AIRunner):
+        def run(self, owner, task_id):
+            entered.set()
+            assert release.wait(10)
+            return super().run(owner, task_id)
+
+    monkeypatch.setattr(dispatcher_module, "AIRunner", DelayedRunner)
+    rig.service.configure_ai_fixture(FixtureCallbacks(submit=lambda *_: calls.append("submit")))
+    task = rig.service.submit_ai(OWNER, granted["consent_id"])
+    try:
+        assert entered.wait(5)
+        assert rig.service._ai_active == {}
+        assert rig.service._ai_dispatcher.close(timeout=0) is True
+    finally:
+        release.set()
+    assert rig.service._ai_dispatcher.close(timeout=5) is False
+    assert _wait_terminal(rig, task["task_id"])["state"] == "cancelled"
+    assert calls == []
+
+
+def test_thread_start_failure_settles_without_callback(rig, monkeypatch):
+    granted = consent(rig)
+    rig.service.configure_ai_fixture(FixtureCallbacks(submit=lambda *_: pytest.fail("callback")))
+
+    def fail_start(_self):
+        raise RuntimeError("synthetic start failure")
+
+    monkeypatch.setattr(dispatcher_module.threading.Thread, "start", fail_start)
+    task = rig.service.submit_ai(OWNER, granted["consent_id"])
+    assert task["state"] == "interrupted"
+    assert rig.service._ai_dispatcher.close(timeout=0) is False
+
+
+def test_shutdown_during_durable_admission_retains_runtime(rig, monkeypatch):
+    entered, release = Event(), Event()
+    granted = consent(rig)
+    original = rig.workflow.submit
+
+    def paused(*args, **kwargs):
+        task = original(*args, **kwargs)
+        entered.set()
+        assert release.wait(10)
+        return task
+
+    monkeypatch.setattr(rig.workflow, "submit", paused)
+    rig.service.configure_ai_fixture(FixtureCallbacks(submit=lambda *_: pytest.fail("callback")))
+    dispatcher = rig.service._ai_dispatcher
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(rig.service.submit_ai, OWNER, granted["consent_id"])
+        try:
+            assert entered.wait(5)
+            assert dispatcher.close(timeout=0) is True
+            with pytest.raises(MediaIngestError):
+                rig.service.close()
+        finally:
+            release.set()
+        assert future.result(timeout=5)["state"] == "interrupted"
+    assert dispatcher.close(timeout=0) is False
+
+
+def test_settlement_storage_failure_retains_owner_until_recovery(rig, monkeypatch):
+    granted = consent(rig)
+    rig.service.configure_ai_fixture(FixtureCallbacks(submit=lambda *_: None))
+    dispatcher = rig.service._ai_dispatcher
+    original = dispatcher._settle_unstarted
+
+    def unavailable(*args, **kwargs):
+        raise OSError("synthetic storage failure")
+
+    class BrokenRunner:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def run(self, *args):
+            raise RuntimeError("synthetic worker failure")
+
+    monkeypatch.setattr(dispatcher_module, "AIRunner", BrokenRunner)
+    monkeypatch.setattr(dispatcher, "_settle_unstarted", unavailable)
+    task = rig.service.submit_ai(OWNER, granted["consent_id"])
+    try:
+        assert dispatcher.close(timeout=5) is True
+        assert task["task_id"] in dispatcher._threads
+        with pytest.raises(MediaIngestError):
+            rig.service.close()
+        assert rig.service.runtime._handle is not None
+    finally:
+        # Test-only repair of the injected storage fault permits fixture teardown.
+        monkeypatch.setattr(dispatcher, "_settle_unstarted", original)
+        original(OWNER, task["task_id"], wait=True)
+        dispatcher._threads.pop(task["task_id"])
+        dispatcher._slots.release()
+
+
+def test_two_slot_bound_rejects_without_consuming_third_consent(rig):
+    from copy import deepcopy
+    from types import SimpleNamespace
+    from test_video_workbench_ai_lifecycle import PROJECT_OUTPUT, snapshot
+
+    locals_ = [rig]
+    for index in range(2):
+        project = rig.service.projects.create(OWNER, f"Synthetic slot {index}", PROJECT_OUTPUT)
+        project["asset_refs"] = deepcopy(rig.project["asset_refs"])
+        project["tracks"] = deepcopy(rig.project["tracks"])
+        project = rig.service.projects.save(OWNER, project["project_id"], 1, project)
+        selection = deepcopy(rig.selection)
+        selection.update(project_id=project["project_id"], expected_project_revision=project["revision"])
+        locals_.append(SimpleNamespace(
+            workflow=rig.workflow, service=rig.service, project=project, selection=selection,
+        ))
+    granted = [consent(local) for local in locals_]
+    entered = [Event(), Event()]
+    release = Event()
+    calls = []
+
+    def submit(context, _uploaded):
+        index = len(calls)
+        calls.append(context["task_id"])
+        entered[index].set()
+        assert release.wait(10)
+        return FixtureReceipt("complete", result=_analysis_result())
+
+    rig.service.configure_ai_fixture(FixtureCallbacks(submit=submit))
+    try:
+        for index in range(2):
+            rig.service.submit_ai(OWNER, granted[index]["consent_id"])
+            assert entered[index].wait(5)
+        def replay(_):
+            try:
+                return rig.service.submit_ai(OWNER, granted[0]["consent_id"])
+            except MediaIngestError as error:
+                assert error.code == "conflict"
+                return None
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(replay, range(2)))
+        results.append(rig.service.submit_ai(OWNER, granted[0]["consent_id"]))
+        assert {item["task_id"] for item in results if item is not None} == {calls[0]}
+        with pytest.raises(MediaIngestError) as error:
+            rig.service.submit_ai(OWNER, granted[2]["consent_id"])
+        assert error.value.code == "conflict"
+        assert snapshot(locals_[2])["submits"] == []
+    finally:
+        release.set()
+        rig.service._ai_dispatcher.close(timeout=5)
+    assert len(calls) == 2

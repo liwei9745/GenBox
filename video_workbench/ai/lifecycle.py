@@ -73,8 +73,8 @@ class AIWorkflow:
             candidate_service.workflow = self
 
     @contextmanager
-    def _locked(self, owner):
-        with self.service._exclusive(), self.service.runtime.lock, ExitStack() as resources:
+    def _locked(self, owner, *, wait=False):
+        with self.service._exclusive(wait=wait), self.service.runtime.lock, ExitStack() as resources:
             self.service._ready(owner)
             yield resources
 

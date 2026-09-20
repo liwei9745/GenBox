@@ -174,8 +174,8 @@ class AssetService:
             raise _fail("forbidden", "ownership")
 
     @contextmanager
-    def _exclusive(self):
-        if not self._mutation.acquire(blocking=False):
+    def _exclusive(self, *, wait=False):
+        if not self._mutation.acquire(blocking=wait):
             raise _fail("conflict", "admission", field="request_id")
         try:
             yield

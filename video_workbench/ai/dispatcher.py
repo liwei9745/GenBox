@@ -24,6 +24,8 @@ class AIDispatcher:
         self._lock = threading.RLock()
         self._threads = {}
         self._closed = False
+        self._stop = threading.Event()
+        self._admitting = 0
 
     def _task_info(self, owner, consent_id):
         with self.workflow._locked(owner):
@@ -46,8 +48,8 @@ class AIDispatcher:
                     raise _fail("unsupported_capability", "submit", field="audio_policy")
             return None, True
 
-    def _settle_unstarted(self, owner, task_id):
-        with self.workflow._locked(owner):
+    def _settle_unstarted(self, owner, task_id, *, wait=False):
+        with self.workflow._locked(owner, wait=wait):
             snapshot, task = self.workflow._locate(owner, "tasks", "task_id", task_id)
             if task["state"] in r.TERMINAL:
                 return deepcopy(task)
@@ -71,58 +73,73 @@ class AIDispatcher:
                 raise _fail("conflict", "submit", retryable=True, field="task")
             if not self._slots.acquire(blocking=False):
                 raise _fail("conflict", "submit", retryable=True, field="task")
+            self._admitting += 1
+        owned = False
         try:
             task, created = self.workflow.submit(
                 owner, consent_id, _return_created=True,
             )
-        except Exception:
-            self._slots.release()
-            raise
-        if not created:
-            self._slots.release()
-            return task
-        with self._lock:
-            if self._closed:
-                self._slots.release()
-                return self._settle_unstarted(owner, task["task_id"])
-            thread = threading.Thread(
-                target=self._run,
-                args=(owner, task["task_id"]),
-                name="genbox-ai-fixture",
-                daemon=True,
-            )
-            self._threads[task["task_id"]] = thread
-            try:
-                thread.start()
-            except RuntimeError:
+            if not created:
+                return task
+            with self._lock:
+                owned = True
+                self._threads[task["task_id"]] = None
+                if not self._closed:
+                    thread = threading.Thread(
+                        target=self._run, args=(owner, task["task_id"]),
+                        name="genbox-ai-fixture", daemon=True,
+                    )
+                    self._threads[task["task_id"]] = thread
+                    try:
+                        thread.start()
+                    except RuntimeError:
+                        self._threads[task["task_id"]] = None
+                    else:
+                        return task
+            # Never wait for workflow/runtime locks under the dispatcher lock.
+            result = self._settle_unstarted(owner, task["task_id"])
+            with self._lock:
                 self._threads.pop(task["task_id"], None)
+                owned = False
+            return result
+        finally:
+            with self._lock:
+                self._admitting -= 1
+            if not owned:
                 self._slots.release()
-                return self._settle_unstarted(owner, task["task_id"])
-        return task
 
     def _run(self, owner, task_id):
+        settled = False
         try:
-            AIRunner(self.workflow, self.callbacks).run(owner, task_id)
+            AIRunner(self.workflow, self.callbacks, stop_event=self._stop).run(owner, task_id)
+            settled = True
         except Exception:
             # Runner boundaries settle known/unknown states. This guard keeps
             # worker exceptions out of the request thread and preserves records.
             try:
-                self._settle_unstarted(owner, task_id)
+                # Only local settlement waits; a callback is never replayed.
+                self._settle_unstarted(owner, task_id, wait=True)
+                settled = True
             except (MediaIngestError, OSError, RuntimeError):
                 pass
         finally:
-            with self._lock:
-                self._threads.pop(task_id, None)
-                self._slots.release()
+            if settled:
+                with self._lock:
+                    self._threads.pop(task_id, None)
+                    self._slots.release()
 
     def close(self, timeout=5):
         with self._lock:
             self._closed = True
             threads = list(self._threads.values())
         with self.service.runtime.lock:
+            self._stop.set()
             for event in self.service._ai_active.values():
                 event.set()
         for thread in threads:
-            thread.join(timeout=timeout)
+            if thread is not None:
+                thread.join(timeout=timeout)
         with self._lock:
-            return any(thread.is_alive() for thread in threads)
+            # A failed durable settlement retains ownership even if its
+            # thread exited. Storage recovery must precede runtime release.
+            return bool(self._threads) or self._admitting > 0

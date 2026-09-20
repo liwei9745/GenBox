@@ -33,7 +33,7 @@ class FixtureCallbacks:
 class AIRunner:
     """One explicit local execution, bounded polling and no retry of dispatch."""
 
-    def __init__(self, workflow, callbacks):
+    def __init__(self, workflow, callbacks, *, stop_event=None):
         if type(callbacks) is not FixtureCallbacks or not callable(callbacks.submit):
             raise ValueError("fixture callbacks required")
         if any(value is not None and not callable(value)
@@ -42,6 +42,10 @@ class AIRunner:
         self.workflow = workflow
         self.service = workflow.service
         self.callbacks = callbacks
+        self.stop_event = stop_event
+
+    def _stopping(self):
+        return self.stop_event is not None and self.stop_event.is_set()
 
     def _task(self, owner, task_id):
         snapshot, task = self.workflow._locate(owner, "tasks", "task_id", task_id)
@@ -61,7 +65,7 @@ class AIRunner:
             snapshot, task, submit, plan = self._task(owner, task_id)
             if task["state"] in r.TERMINAL:
                 return None
-            if task["cancel_requested"]:
+            if task["cancel_requested"] or self._stopping():
                 flow._finish_task(snapshot, task, flow._uncertain_state(task, cancelled=True))
                 return None
             try:
@@ -112,7 +116,7 @@ class AIRunner:
             snapshot, task, _, _ = self._task(owner, task_id)
             if task["state"] in r.TERMINAL:
                 return False
-            if task["cancel_requested"]:
+            if task["cancel_requested"] or self._stopping():
                 self.workflow._finish_task(snapshot, task, "cancelled", upload_boundary="confirmed")
                 return False
             self.workflow._change_task(task, upload_boundary="confirmed")
@@ -144,7 +148,7 @@ class AIRunner:
             snapshot, task, _, plan = self._task(owner, task_id)
             if task["state"] in r.TERMINAL:
                 return False
-            if task["cancel_requested"]:
+            if task["cancel_requested"] or self._stopping():
                 flow._finish_task(snapshot, task, "submission_unknown")
                 return False
             mode = flow._value(snapshot, plan["binding"]["transport_policy_digest"],
@@ -168,7 +172,7 @@ class AIRunner:
             snapshot, task, _, _ = self._task(owner, task_id)
             if task["state"] in r.TERMINAL:
                 return False
-            if task["cancel_requested"]:
+            if task["cancel_requested"] or self._stopping():
                 self.workflow._finish_task(snapshot, task, "submission_unknown")
                 return False
             return True
@@ -180,7 +184,7 @@ class AIRunner:
             snapshot, task, submit, plan = self._task(owner, task_id)
             if task["state"] in r.TERMINAL:
                 return deepcopy(task)
-            if task["cancel_requested"]:
+            if task["cancel_requested"] or self._stopping():
                 return flow._finish_task(snapshot, task, "submission_unknown")
             if submit["plan"]["operation"] == "edit":
                 edit = True
@@ -220,6 +224,10 @@ class AIRunner:
             snapshot, task, _, plan = self._task(owner, task_id)
             if task["state"] in r.TERMINAL or task_id in self.service._ai_active:
                 return deepcopy(task)
+            if self._stopping():
+                return flow._finish_task(
+                    snapshot, task, flow._uncertain_state(task, cancelled=True),
+                )
             if task["state"] != "queued":
                 return flow._finish_task(snapshot, task, flow._uncertain_state(task),
                                          reason_code="internal")

@@ -1,6 +1,7 @@
 """P3 candidate projection and same-handle preview authorization."""
 
 import socket
+import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 
@@ -12,10 +13,14 @@ from video_workbench.ai.views import AIViews
 from video_workbench.media import MediaIngestError
 
 from test_video_workbench_ai_candidates import (
-    candidate_record, candidate_rig, run_candidate,
+    candidate_record, candidate_rig, copied_candidate_bytes, run_candidate,
 )
 from test_video_workbench_ai_lifecycle import OWNER, rig
 from test_video_workbench_api import HEADERS, PREFIX
+
+
+_REAL_SOCKET_CONNECT = socket.socket.connect
+_REAL_SOCKET_CREATE_CONNECTION = socket.create_connection
 
 _REAL_CREATE_CONNECTION = socket.create_connection
 _REAL_SOCKET_CONNECT = socket.socket.connect
@@ -147,7 +152,8 @@ def test_candidate_http_accept_creates_populated_fork_and_exact_replay(http_cand
     assert client.get(base + "/content", headers=HEADERS).status_code == 409
 
 
-def test_authorized_preview_survives_discard_but_new_open_is_denied(candidate_rig):
+@pytest.mark.parametrize("action", ["discard", "accept"])
+def test_authorized_preview_survives_transition_but_new_open_is_denied(candidate_rig, action):
     run_candidate(candidate_rig)
     candidate = candidate_record(candidate_rig)
     entered, release = Event(), Event()
@@ -155,42 +161,44 @@ def test_authorized_preview_survives_discard_but_new_open_is_denied(candidate_ri
 
     def held_verify(*args, **kwargs):
         entered.set()
-        assert release.wait(2)
+        assert release.wait(10)
         return original_verify(*args, **kwargs)
 
     candidate_rig.service.ai_candidates._verify_claim = held_verify
+    candidates = candidate_rig.service.ai_candidates
+    transition = getattr(candidates, action + "_candidate")
+    arguments = [OWNER, candidate["candidate_id"], candidate["revision"]]
+    if action == "accept":
+        arguments.append(candidate_rig.project["revision"])
+    opened = None
     with ThreadPoolExecutor(max_workers=2) as pool:
         opening = pool.submit(
-            candidate_rig.service.ai_candidates.open_preview,
+            candidates.open_preview,
             OWNER, candidate["candidate_id"],
         )
-        assert entered.wait(2)
-        discarding = pool.submit(
-            candidate_rig.service.ai_candidates.discard_candidate,
-            OWNER, candidate["candidate_id"], candidate["revision"],
+        try:
+            assert entered.wait(5)
+            changing = pool.submit(transition, *arguments)
+            with pytest.raises(MediaIngestError) as error:
+                changing.result(timeout=5)
+            assert error.value.code == "conflict"
+        finally:
+            release.set()
+            opened = opening.result(timeout=5)
+    try:
+        transition(*arguments)
+        assert candidate_record(candidate_rig)["disposition"] == (
+            "accepted" if action == "accept" else "discarded"
         )
-        # The preview authorization owns the service mutation gate while it
-        # verifies the candidate. A concurrent discard fails closed rather
-        # than mutating the record underneath an authorized open.
-        with pytest.raises(MediaIngestError) as discard_error:
-            discarding.result(timeout=2)
-        assert discard_error.value.code == "conflict"
-        release.set()
-        opened = opening.result(timeout=2)
-    # The open linearized first, so the returned handle remains valid even
-    # though discard won the subsequent state transition.
-    assert opened["handle"].read(32)
-    opened["handle"].close()
-    opened["release"]()
-    discarded = candidate_rig.service.ai_candidates.discard_candidate(
-        OWNER, candidate["candidate_id"], candidate["revision"],
-    )
-    assert discarded["disposition"] == "discarded"
-    with pytest.raises(MediaIngestError) as caught:
-        candidate_rig.service.ai_candidates.open_preview(
-            OWNER, candidate["candidate_id"],
-        )
-    assert caught.value.code == "conflict"
+        # The retained handle must survive the completed state transition.
+        assert opened["handle"].read() == copied_candidate_bytes(candidate_rig)
+        with pytest.raises(MediaIngestError) as caught:
+            candidates.open_preview(OWNER, candidate["candidate_id"])
+        assert caught.value.code == "conflict"
+    finally:
+        opened["handle"].close()
+        opened["release"]()
+    assert not candidate_rig.service.runtime._leases
 
 
 def test_candidate_preview_rejects_path_swap(candidate_rig):
@@ -207,3 +215,45 @@ def test_candidate_preview_rejects_path_swap(candidate_rig):
     assert caught.value.code in {"conflict", "not_found"}
     assert path.read_bytes() == b"swapped synthetic candidate"
     assert replacement.read_bytes() != b"swapped synthetic candidate"
+
+
+@pytest.mark.parametrize("disconnect_at", ["http.response.start", "http.response.body"])
+def test_candidate_disconnect_releases_exact_handle(candidate_rig, monkeypatch, disconnect_at):
+    from starlette.requests import ClientDisconnect, Request
+    from video_workbench.api import _candidate_response
+
+    run_candidate(candidate_rig)
+    candidate = candidate_record(candidate_rig)
+    opened_handles = []
+    original = candidate_rig.service.ai_candidates.open_preview
+
+    def capture(*args):
+        result = original(*args)
+        opened_handles.append(result["handle"])
+        return result
+
+    monkeypatch.setattr(candidate_rig.service.ai_candidates, "open_preview", capture)
+    scope = {"type": "http", "headers": [], "asgi": {"spec_version": "2.4"}}
+    response = _candidate_response(
+        candidate_rig.service, candidate["candidate_id"], Request(scope),
+    )
+    assert candidate_rig.service.runtime._leases
+
+    async def disconnect():
+        async def send(message):
+            if message["type"] == disconnect_at:
+                raise OSError("synthetic disconnect")
+
+        async def receive():
+            return {"type": "http.disconnect"}
+
+        with pytest.raises(ClientDisconnect):
+            await response(scope, receive, send)
+
+    # The lifecycle fixture blocks networking; asyncio's Windows proactor
+    # creates a loopback socketpair while exercising the ASGI response.
+    monkeypatch.setattr(socket.socket, "connect", _REAL_SOCKET_CONNECT)
+    monkeypatch.setattr(socket, "create_connection", _REAL_SOCKET_CREATE_CONNECTION)
+    asyncio.run(disconnect())
+    assert opened_handles[0].closed
+    assert not candidate_rig.service.runtime._leases
