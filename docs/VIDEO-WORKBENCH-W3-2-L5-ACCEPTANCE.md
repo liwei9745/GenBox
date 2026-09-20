@@ -65,3 +65,29 @@ are untouched and excluded from commits.
 After visual-local acceptance, the next permissible planning action is the A0
 API contract proposal. Implementation still requires separate approval. No
 online model, private material, paid request, public API, push or release.
+
+## Final Regression Attempt And Minimal Fix
+
+The first frozen-source whole-repository run completed with **3659 passed,
+3 failed in 1547.58s**. All three failures were the existing
+`failed_decode_preserves_substituted_or_unknown_staging` cases. The new
+candidate-only probe was invoked with a keyword-only flag, so the one-argument
+test replacement raised before it could perform its deliberate staging
+substitution; the cleanup path then released a reservation that the test
+intended to quarantine. This was a test-double compatibility regression, not
+an admission or cleanup-policy bypass.
+
+The minimal repair adds an internal `probe_candidate` entry point and keeps the
+existing `probe(staged)` call shape for injected media probes. Candidate-only
+VP8 admission remains confined to that internal path; ordinary probing and
+legacy WebM import behavior are unchanged. Affected tests then passed:
+
+```text
+python -m pytest -q tests/test_video_workbench_ai_candidate_allocations.py -k failed_decode_preserves_substituted_or_unknown_staging -x -W error::pytest.PytestUnhandledThreadExceptionWarning
+3 passed, 29 deselected in 5.88s
+python -m pytest -q tests/test_video_workbench_ai_candidate_formats.py tests/test_video_workbench_ai_process_journey.py -x -W error::pytest.PytestUnhandledThreadExceptionWarning
+15 passed in 59.17s
+```
+
+The source-changing fix invalidated the earlier whole-repository run. A new
+frozen-source full regression is required before visual-local acceptance.
