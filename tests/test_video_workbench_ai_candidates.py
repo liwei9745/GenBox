@@ -294,6 +294,28 @@ def test_acceptance_recovery_different_destination_is_conflict(candidate_rig, mo
         )
 
 
+def test_acceptance_recovery_runs_during_new_service_startup(candidate_rig, monkeypatch):
+    candidate = _prepare_with_crash(candidate_rig, monkeypatch, "exact")
+    root = candidate_rig.service.media.root
+    gallery = candidate_rig.service.gallery
+    videos = candidate_rig.service.videos
+    candidate_rig.service.close()
+    from video_workbench.assets import AssetService
+
+    restarted = AssetService(root, gallery, videos)
+    try:
+        restarted._ready(OWNER)
+        state = restarted.ai.read(OWNER, candidate_rig.project["project_id"])
+        assert state["acceptances"][0]["state"] == "completed"
+        assert state["candidates"][0]["disposition"] == "accepted"
+        destination = restarted.projects.read(
+            OWNER, state["acceptances"][0]["destination_project_id"],
+        )
+        assert destination["revision"] == 1
+    finally:
+        restarted.close()
+
+
 @pytest.mark.parametrize("payload", [b"not-an-mp4", b"\x00" * 32])
 def test_invalid_output_fails_without_candidate(candidate_rig, payload):
     finished, _, _ = run_candidate(candidate_rig, payload)

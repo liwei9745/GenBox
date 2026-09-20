@@ -96,9 +96,10 @@
   incompatible output is retained as a private `mismatch` candidate for
   comparison; decode/probe failures do not create candidates. Populated-fork
   acceptance and crash recovery remain covered by the local candidate suite.
-  Candidate-focused regression: **11 passed in 25.55s**. L1-L3 records,
-  lifecycle and runner regression: **445 passed in 277.61s**. Compilation and
-  `git diff --check` passed. Evidence/limits:
+  Candidate-focused regression: **12 passed in 34.38s**. L1-L3 records,
+  lifecycle and runner regression: **445 passed in 277.61s**. The combined
+  L1-L4/project/export/storage/jobs selection passed **1156 tests in
+  311.35s**. Compilation and `git diff --check` passed. Evidence/limits:
   `VIDEO-WORKBENCH-W3-2-L4-ACCEPTANCE.md`.
 - **NEXT:** Add explicit generated/preserved-audio fixtures, VFR and wrong-
   parameter negatives, allocation/quarantine fault coverage, acceptance

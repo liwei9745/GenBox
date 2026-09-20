@@ -64,6 +64,7 @@ class ProjectStore:
             raise schema.invalid("project_id")
         with self.service._exclusive(), self.service.runtime.lock:
             self.service._ready(owner)
+            self.service.ai_candidates.assert_project_writable(owner, identity)
             path = self._path(identity)
             previous = self._read(path)
             if expected_revision != previous["revision"] or draft["revision"] != previous["revision"]:

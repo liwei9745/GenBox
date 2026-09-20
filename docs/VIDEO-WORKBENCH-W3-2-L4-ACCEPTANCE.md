@@ -33,8 +33,10 @@ git diff --check
 
 Results from this continuation:
 
-- candidate suite: **11 passed in 25.55s**
+- candidate suite: **12 passed in 34.38s**
 - records/lifecycle/runner regression: **445 passed in 277.61s**
+- L1-L4 plus project/export/storage/jobs scoped regression:
+  **1156 passed in 311.35s**
 - Python compilation: passed
 - whitespace check: passed
 
@@ -59,6 +61,9 @@ mismatch (`av-aac.mp4`) that remains non-accepted.
   trusting compressed metadata.
 - Private mismatch candidates are not ordinary assets and cannot be accepted.
 - Staging cleanup is safe when no stage was allocated.
+- Prepared acceptance recovery was exercised through a fresh `AssetService`
+  initialization; an exact destination was completed and the candidate became
+  accepted without recreating the project.
 
 ## Remaining L4/L5 Work
 
@@ -67,7 +72,8 @@ mismatch (`av-aac.mp4`) that remains non-accepted.
   intervals.
 - Exercise wrong codec/FPS/canvas/pixel-format and VFR outputs with explicit
   assertions for candidate disposition and task state.
-- Complete allocation, reservation, quarantine and settlement fault coverage.
+- Complete allocation, reservation, quarantine and settlement fault coverage;
+  the current scoped run is not the final full-repository regression.
 - Add corruption/ownership/restart cases for prepared acceptances and ordinary
   project mutation blocking.
 - Perform independent read-only review, fix findings, then run the exact

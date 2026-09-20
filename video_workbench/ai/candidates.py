@@ -103,6 +103,27 @@ class AICandidateService:
                         accepted.add(candidate["asset_id"])
         return accepted
 
+    def assert_project_writable(self, owner, project_id):
+        """Block ordinary saves while a populated fork is prepared."""
+        self.service._owner(owner)
+        r.identity(project_id, "prj")
+        root = self.workflow.store.root
+        self.service.media._assert_confined(root, self.service.media.root)
+        if not root.exists():
+            return
+        for directory in sorted(root.iterdir()):
+            self.service.media._assert_confined(directory, root)
+            if not directory.is_dir() or directory.is_symlink():
+                continue
+            r.identity(directory.name, "prj")
+            snapshot = self.workflow.store._read(directory / "state.json", missing=True)
+            if any(
+                acceptance["state"] == "prepared"
+                and acceptance["destination_project_id"] == project_id
+                for acceptance in snapshot["acceptances"]
+            ):
+                raise _fail("conflict", "save", field="project_id")
+
     @staticmethod
     def _rational(value):
         if not isinstance(value, str) or "/" not in value:
