@@ -276,6 +276,84 @@ class AIViews:
                 "input_instruction_revision": plan["binding"]["instruction"]["revision"],
             }
 
+    def _candidate_view(self, owner, candidate_id):
+        r.identity(candidate_id, "cand")
+        with self._read(owner) as flow:
+            snapshot, candidate = flow._locate(
+                owner, "candidates", "candidate_id", candidate_id,
+            )
+            if candidate["disposition"] not in {"private", "mismatch", "accepted", "discarded"}:
+                raise _fail("conflict", "lookup", field="candidate")
+            _, plan = flow._locate_plan(owner, candidate["plan"])
+            output = (
+                flow._value(snapshot, plan["binding"]["output_policy_digest"], "output_policy")
+                if plan["binding"]["output_policy_digest"] is not None else None
+            )
+            facts = candidate["facts"]
+            fps = facts["fps"]
+            actual = {
+                "mime_type": facts["mime_type"],
+                "video_codec": facts["video_codec"],
+                "width": facts["width"],
+                "height": facts["height"],
+                "fps_num": fps["num"],
+                "fps_den": fps["den"],
+                "duration_us": facts["duration_us"],
+                "byte_length": facts["byte_length"],
+                "has_audio": facts["audio"] is not None,
+            }
+            acceptance = next((
+                item for item in snapshot["acceptances"]
+                if item["candidate_id"] == candidate_id
+                and item["state"] == "completed"
+            ), None)
+            return {
+                "candidate_id": candidate["candidate_id"],
+                "revision": candidate["revision"],
+                "task_id": candidate["task_id"],
+                "disposition": candidate["disposition"],
+                "source_project_id": plan["binding"]["project_id"],
+                "source_project_revision": plan["binding"]["expected_project_revision"],
+                "source_interval": {
+                    "source_in_us": plan["binding"]["source"]["source_in_us"],
+                    "source_out_us": plan["binding"]["source"]["source_out_us"],
+                },
+                "actual": actual,
+                "expected": expected_output_view(output),
+                "mismatch_codes": ["output_mismatch"] if candidate["disposition"] == "mismatch" else [],
+                "preview_available": candidate["disposition"] in {"private", "mismatch"},
+                "destination_project_id": (
+                    acceptance["destination_project_id"] if acceptance else None
+                ),
+                "created_at": candidate["created_at"],
+                "updated_at": candidate["updated_at"],
+            }
+
+    @_port
+    def candidate(self, owner, candidate_id):
+        return self._candidate_view(owner, candidate_id)
+
+    @_port
+    def accept_candidate(self, owner, candidate_id, expected_candidate_revision,
+                         expected_project_revision):
+        destination = self.service.ai_candidates.accept_candidate(
+            owner, candidate_id, expected_candidate_revision, expected_project_revision,
+        )
+        view = self._candidate_view(owner, candidate_id)
+        return {
+            "candidate_id": candidate_id,
+            "candidate_revision": view["revision"],
+            "destination_project_id": destination["project_id"],
+            "destination_project_revision": destination["revision"],
+        }
+
+    @_port
+    def discard_candidate(self, owner, candidate_id, expected_candidate_revision):
+        self.service.ai_candidates.discard_candidate(
+            owner, candidate_id, expected_candidate_revision,
+        )
+        return self._candidate_view(owner, candidate_id)
+
     @_port
     def accept_analysis(self, owner, analysis_id, expected_instruction_revision):
         return instruction_view(self.workflow.accept_analysis(

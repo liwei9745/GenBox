@@ -983,6 +983,64 @@ class AICandidateService:
                 "disposition": candidate["disposition"],
             }
 
+    def open_preview(self, owner, candidate_id):
+        """Authorize and open the exact candidate handle used for preview."""
+        r.identity(candidate_id, "cand")
+        lease = None
+        handle = None
+        try:
+            with self.workflow._locked(owner):
+                snapshot, candidate = self.workflow._locate(
+                    owner, "candidates", "candidate_id", candidate_id,
+                )
+                if candidate["disposition"] not in {"private", "mismatch"}:
+                    raise _fail("conflict", "lookup", field="candidate")
+                directory = self._candidate_dir(candidate["asset_id"])
+                path = directory / "original"
+                lease = self.service.runtime.lease(path)
+                lease.__enter__()
+                record = self._verify_claim(snapshot, candidate)
+                flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+                fd = os.open(path, flags)
+                handle = os.fdopen(fd, "rb")
+                info = os.fstat(handle.fileno())
+                if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                    raise _fail("conflict", "lookup", field="candidate")
+                identity = self._identity(path)
+                material = next(item for item in snapshot["materializations"]
+                                if item["task_id"] == candidate["task_id"])
+                if identity != material["original_identity"]:
+                    raise _fail("conflict", "lookup", field="candidate")
+                handle.seek(0)
+                digest = hashlib.sha256()
+                length = 0
+                while True:
+                    chunk = handle.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    digest.update(chunk)
+                    length += len(chunk)
+                if (
+                    length != candidate["facts"]["byte_length"]
+                    or "sha256:" + digest.hexdigest() != candidate["digest"]
+                    or record.byte_length != length
+                ):
+                    raise _fail("conflict", "lookup", field="candidate")
+                handle.seek(0)
+                return {
+                    "handle": handle,
+                    "release": lambda: lease.__exit__(None, None, None),
+                    "mime_type": candidate["facts"]["mime_type"],
+                    "filename": candidate_id + "." + record.metadata.format,
+                    "byte_length": length,
+                }
+        except BaseException:
+            if handle is not None:
+                handle.close()
+            if lease is not None:
+                lease.__exit__(None, None, None)
+            raise
+
     @lifecycle._port
     def discard_candidate(self, owner, candidate_id, expected_candidate_revision):
         r.identity(candidate_id, "cand")

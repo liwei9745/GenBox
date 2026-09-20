@@ -408,7 +408,9 @@ def build_router(get_service, get_admin_key, allowed_origins):
 
     from .ai.api import register_read_routes
 
-    register_read_routes(router, resolve_service, json_body, no_query)
+    register_read_routes(
+        router, resolve_service, json_body, no_query, _candidate_response,
+    )
     return router
 
 
@@ -435,8 +437,9 @@ class _OwnedStreamingResponse(StreamingResponse):
             self._close()
 
 
-def _media_response(path, mime, request, filename, release=lambda: None):
-    handle = path.open("rb")
+def _media_response(path, mime, request, filename, release=lambda: None, handle=None):
+    if handle is None:
+        handle = path.open("rb")
     close_lock = threading.Lock()
     closed = False
 
@@ -470,7 +473,11 @@ def _media_response(path, mime, request, filename, release=lambda: None):
         close()
         return JSONResponse(
             {"error": _fail("invalid_request", "lookup").as_dict()},
-            status_code=416, headers={"Content-Range": f"bytes */{size}"},
+            status_code=416,
+            headers={
+                "Content-Range": f"bytes */{size}",
+                "Cache-Control": "private, no-store",
+            },
         )
     except Exception:
         close()
@@ -499,3 +506,16 @@ def _media_response(path, mime, request, filename, release=lambda: None):
         chunks(), media_type=mime, headers=headers, status_code=206 if raw_range else 200,
         background=BackgroundTask(close), close=close,
     )
+
+
+def _candidate_response(service, candidate_id, request):
+    opened = service.ai_candidates.open_preview(WORKSPACE_OWNER, candidate_id)
+    try:
+        return _media_response(
+            None, opened["mime_type"], request, opened["filename"],
+            release=opened["release"], handle=opened["handle"],
+        )
+    except BaseException:
+        opened["handle"].close()
+        opened["release"]()
+        raise

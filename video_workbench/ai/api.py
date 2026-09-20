@@ -11,7 +11,7 @@ from .views import AIViews
 from ..assets import WORKSPACE_OWNER
 
 
-def register_read_routes(router, resolve_service, json_body, no_query):
+def register_read_routes(router, resolve_service, json_body, no_query, candidate_response):
     async def body(request, fields, limit):
         if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
             records.invalid()
@@ -35,6 +35,10 @@ def register_read_routes(router, resolve_service, json_body, no_query):
         view = AIViews(resolve_service())
         result = await run_in_threadpool(getattr(view, method), WORKSPACE_OWNER, *args, **kwargs)
         return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
+
+    async def candidate_bytes(candidate_id, request):
+        no_query(request)
+        return candidate_response(resolve_service(), candidate_id, request)
 
     @router.get("/ai/profiles")
     async def profiles(request: Request):
@@ -99,6 +103,27 @@ def register_read_routes(router, resolve_service, json_body, no_query):
     async def cancel(task_id: str, request: Request):
         await body(request, "", 1024)
         return await respond("cancel", task_id)
+
+    @router.get("/ai/candidates/{candidate_id}")
+    async def candidate(candidate_id: str, request: Request):
+        await empty(request)
+        return await respond("candidate", candidate_id)
+
+    @router.get("/ai/candidates/{candidate_id}/content")
+    async def candidate_content(candidate_id: str, request: Request):
+        return await candidate_bytes(candidate_id, request)
+
+    @router.post("/ai/candidates/{candidate_id}/accept")
+    async def accept_candidate(candidate_id: str, request: Request):
+        value = await body(
+            request, "expected_candidate_revision expected_project_revision", 1024,
+        )
+        return await respond("accept_candidate", candidate_id, **value)
+
+    @router.post("/ai/candidates/{candidate_id}/discard")
+    async def discard_candidate(candidate_id: str, request: Request):
+        value = await body(request, "expected_candidate_revision", 1024)
+        return await respond("discard_candidate", candidate_id, **value)
 
     @router.get("/ai/analyses/{analysis_id}/result")
     async def analysis(analysis_id: str, request: Request):

@@ -171,6 +171,12 @@
   The default HTTP submission path is covered for safe unavailable behavior;
   configured-fixture HTTP integration remains an unclosed test gap.
   Candidate streaming/adoption is not implemented.
+- **A1 P3 PARTIAL / 2026-09-20:** Added candidate metadata projection,
+  same-handle digest/identity-checked private preview opening, Range-aware
+  stream plumbing, explicit discard/accept route wiring and adoption DTO
+  projection. Native candidate service tests: **2 passed in 5.41s**. The
+  full P3 route/concurrency matrix and populated-fork HTTP acceptance remain
+  to be completed; no candidate is exposed through ordinary asset routes.
 - **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the
   ambient release checkout. Read this section, final WB-2 acceptance and
   cross-phase review. Preserve four untracked `tmp-debug-media*` directories.
