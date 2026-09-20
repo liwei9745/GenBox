@@ -1,7 +1,12 @@
 # W3-2 Visual-Local Integrated Acceptance
 
-Date: 2026-09-20. Status: PENDING frozen-source full regression.
+Date: 2026-09-20. Status: PASS - W3-2 visual-local acceptance only.
 Scope: contract 1.0-rc3 plus USER-APPROVED visual-first revision 0.1 C1/C2/C3.
+
+Final frozen production/test source: `447a39b346e180b32ddfc69b791b76f6e3f30414`.
+Whole-repository regression: **3662 passed in 1542.44s**, no skips or failures.
+The final source was unchanged throughout execution. Subsequent acceptance
+edits are documentation only. Earlier failures below are retained as history.
 
 ## Actual Capability And Limits
 
@@ -26,7 +31,7 @@ AI-first browser integration or claim of semantic model-editing quality.
 | B: silent VP8 + legacy isolation | `c118e9d`: actual VP8 candidate admission/adoption; ordinary import probe still rejects VP8; WebM-audio admission unchanged |
 | B: long original, short selection | `c118e9d`: actual 130-second source, saved [125s,128s), selected [126s,127s), exact populated-fork intervals and original retention |
 | L5: independent integrated review | Read-only review found no P1/P2 in process journey/long-source test and no additional required matrix before full regression; reviewer did not rerun pytest |
-| L5: frozen-source full repository regression | PENDING |
+| L5: frozen-source full repository regression | PASS: 3662 passed, no skips/failures, at 447a39b; includes existing audio tests |
 
 Native delayed/gap/overlap/sample-boundary/long-source PCM and WebM-audio
 qualification remain DEFERRED under C1, not passed. Strict `preserve_source`,
@@ -118,4 +123,31 @@ python -m pytest -q tests/test_video_workbench_ai_candidate_allocations.py tests
 107 passed in 203.04s
 ```
 
-This is scoped evidence only. Final full-repository evidence remains pending.
+This is scoped evidence only; final full-repository evidence follows.
+
+## Final Evidence And Exit
+
+Executed unchanged at `447a39b346e180b32ddfc69b791b76f6e3f30414`:
+
+```text
+python -m pytest -q -W error::pytest.PytestUnhandledThreadExceptionWarning
+3662 passed in 1542.44s
+```
+
+The test process exited 0. No skip/failure was reported. Worktree status before
+and after the run contained only the four pre-existing untracked debug
+directories. Production code equals reviewed `c118e9d`; later code changes are
+test-only after removal of the intermediate wrapper. Independent bounded
+reviews of production, process evidence and final regression fixes found no
+remaining P1/P2. No required Class A or non-audio Class B item remains open.
+Independent documentation-only closure review also found no P1/P2 and confirmed
+the visual-only claim boundaries, unchanged production identity and explicit
+A0 approval gate; reviewer did not rerun the coordinator's full test command.
+
+L4/L5 are accepted ONLY as the approved visual-local packet. Additional audio
+qualification remains explicitly deferred, not accepted. Existing strict
+audio semantics and original-source retention are unchanged.
+The current requested local objective is complete. Next is an A0 proposal for
+authenticated review/consent/candidate streaming; obtain approval before
+implementation. Online adapter qualification, AI-first UI and separately
+authorized real editing remain later undelivered gates.

@@ -9,8 +9,10 @@ mock-based tests, UI, and live-environment verification are separate evidence.
 USER-CONFIRMED new direction on 2026-09-18; use separate WB phase IDs rather
 than renumbering extension phases. WB-0, WB-1 and WB-2 local acceptance are
 complete; W3-1 local foundations also passed. W3-2 local contract 1.0-rc3
-and L1-L5 were approved on 2026-09-20; local implementation starts with L1,
-not online calls.
+and L1-L5 were approved on 2026-09-20. L1-L3 passed; L4/L5 now have
+visual-local acceptance under approved C1/C2/C3, with additional audio
+qualification deferred (not passed). Frozen `447a39b` passed 3662 tests.
+API/online gates remain separate.
 Existing extension and release obligations retain their recorded status.
 On 2026-09-19 the product name and AI-first boundary were aligned with
 [the Omni-Video knowledge base](VIDEO-WORKBENCH-OMNI-ALIGNMENT.md). This does
@@ -21,7 +23,7 @@ not promote any provider to `verified` and does not bypass WB-1 evidence.
 | WB-0: Scope, contracts and feasibility | **Complete (2026-09-18)** | W0.2-W0.5 evidence, frozen scope/contracts/limits/acceptance/ownership |
 | WB-1: Assets and projects | Complete (2026-09-19, confirmed local scope) | W1-5 timings, independent review and 2273-test full regression; later-platform cases not claimed |
 | WB-2: Basic editing and export | Complete (2026-09-19, bounded local scope) | Reviewed `fd58b6e`, 2720-test full regression plus 2 later acceptance tests; see final evidence ledger |
-| WB-3: Online editing and provider extensions | In Progress (W3-1 and W3-2 L1-L3 locally accepted; L4 implementing) | Qualified adapter, candidate workflow and authorized live edit |
+| WB-3: Online editing and provider extensions | In Progress (W3-2 visual-local L1-L5 accepted; A0 approval next) | Qualified adapter, candidate workflow and authorized live edit |
 | WB-4: Integrated acceptance | Planned | Regression, independent review and packaged-runtime evidence |
 
 Topic contracts: [PRD](VIDEO-WORKBENCH-PRD.md),

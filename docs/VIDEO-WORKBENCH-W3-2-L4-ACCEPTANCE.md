@@ -1,7 +1,15 @@
 # W3-2 L4 Candidate Acceptance
 
 Date: 2026-09-20  
-Status: In progress; local implementation evidence only.
+Status: PASS - visual-local scope under approved C1/C2/C3; additional audio
+qualification DEFERRED, not passed.
+
+Final source `447a39b` passed the whole repository: **3662 passed in 1542.44s**,
+no skips/failures. Independent scoped reviews have no remaining P1/P2.
+See `VIDEO-WORKBENCH-W3-2-L5-ACCEPTANCE.md` for process/privacy evidence,
+failed-run history, exact-source identity and final gate. The dated intermediate
+entries below are historical; their pending actions are superseded by this exit.
+No online model, public API, AI-first UI or semantic editing quality is claimed.
 
 ## Scope
 

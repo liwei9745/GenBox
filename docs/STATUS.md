@@ -1,6 +1,6 @@
 # Current Project Status
 
-## Active Phase: WB-3 / W3-2 Local Implementation
+## Active Phase: WB-3 / W3-2 Visual-Local Accepted, A0 Proposal Next
 
 - **USER-CONFIRMED / 2026-09-20:** "确认" approves W3-2 contract
   `VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md` revision 1.0-rc3 and the L1-L5
@@ -90,54 +90,33 @@
   Independent review closed the finding; no remaining L3 blocker identified.
   Evidence/limits: `VIDEO-WORKBENCH-W3-2-L3-ACCEPTANCE.md`.
   Edit candidate decoding remains L4; fixtures do not prove online capability.
-- **W3-2 L4 IN PROGRESS / 2026-09-20:** Candidate decoding, private comparison,
-  populated-fork acceptance and restart recovery are implemented locally but
-  NOT accepted. Materialization now records identities before writes and
-  releases failed-output reservations only after verified cleanup. Native
-  decoding uses a shared 120-second budget, cancellation and issued-handle
-  output; unknown files remain untouched. Uncertain final commits report
-  conflict; transient prepared-recovery failures remain retryable.
-  Physical accounting now measures retained candidate/staging trees, blocks
-  unowned AI paths and source-side decoder remnants, and retains reservations
-  when queued cancellation finds unexpected staging. Unknown files are never
-  deleted. Final affected allocation/audio suites: **41 passed in 70.37s**.
-  Candidate/lifecycle/runner regression: **242 passed in 355.95s**, before the
-  final source-scratch detection addition. Compilation/whitespace checks passed.
-  Silent WebM qualifies;
-  WebM audio and long-source/offset/gap audio remain open. Independent review
-  closed the scoped fixes, not L4. Full commands, earlier failed-run limitations,
-  historical results and remaining gaps:
-  `VIDEO-WORKBENCH-W3-2-L4-ACCEPTANCE.md`.
-- **USER-CONFIRMED STRATEGY / 2026-09-20:** Close the current fix and save a
-  local checkpoint first; then audit remaining L4/L5 criteria and present the
-  shortest delivery path. Separate required fixes, missing evidence and
-  deferrable enhancements. Do not add scope or skip safety. Propose audio
-  policy or contract changes before implementation. Report progress by
-  user-acceptable prompt-driven editing capabilities, not test totals alone.
-- **CHECKPOINT / AUDIT:** Physical-accounting repair saved as `0351e32`.
-  `VIDEO-WORKBENCH-W3-2-DELIVERY-AUDIT.md` distinguishes a confirmed
-  candidate-only VP8/WebM-audio admission gap, missing native audio/long-source
-  evidence, populated-fork/access/fault verification and L5 integrated gates.
-  No audio policy or frozen contract was changed. No new implementation packet
-  was started during the audit.
-- **R1 LOCAL EVIDENCE / 2026-09-20:** Candidate suite **58 passed in 168.72s**
-  after adding partial/populated-fork, clip-limit, all-assets, private-access/
-  owner, actual accepted export and acceptance-commit/replay fault cases.
-  Production source is unchanged. Test checkpoint: `21a1b26`. Independent
-  scoped review found no P1/P2 in the new tests; no reviewer pytest rerun.
-  Follow-up: **3 passed, 57 deselected in 16.22s** for already-trimmed source
-  selections in schema 1/2 and distinct synthetic green output verified across
-  all 60 downsampled exported frames. Source/contract unchanged; no full-suite
-  rerun at this test-only checkpoint. Process-level restart/privacy and
-  final-source regression remain open; these tests do not prove model fidelity.
-  Independent follow-up review found no P1/P2; no reviewer test rerun.
-  This is not L4/L5 acceptance.
-- **USER-CONFIRMED STRATEGY REFINEMENT:** Do not expand audio processing.
-  Save this non-audio checkpoint, independently recheck the supplied Omni-Video
-  2 report, and propose the minimum contract amendment separating visual AI
-  editing from optional local source-audio reuse. Existing strict
-  `preserve_source` semantics remain. No composition or duration changes before
-  explicit approval.
+- **W3-2 L4/L5 VISUAL-LOCAL PASS / 2026-09-20:** All Class A and non-audio
+  Class B gates are closed under approved C1/C2/C3. Frozen production/test
+  source `447a39b346e180b32ddfc69b791b76f6e3f30414` passed **3662 tests in
+  1542.44s**, no skips/failures, including existing audio regression.
+  Independent scoped production/test reviews found no remaining P1/P2.
+  Evidence: `VIDEO-WORKBENCH-W3-2-L4-ACCEPTANCE.md` and
+  `VIDEO-WORKBENCH-W3-2-L5-ACCEPTANCE.md`.
+- **VERIFIED LOCAL CAPABILITY:** Saved prompt -> separately consented analysis
+  -> explicitly reviewed target -> edit consent -> private qualified candidate
+  -> comparison metadata -> explicit populated new-project adoption -> existing
+  export. Native silent VP8/VP9 and H.264 fixtures qualify. Actual 130-second
+  source supports a short [126s,127s) visual selection. Trimmed schema-1/2
+  sources and distinct exported splice pixels are verified.
+- **SAFETY/RECOVERY:** Native decode budget, private claims, unknown-data
+  retention, conservative quota, all-assets checks and original retention remain.
+  Six real-interpreter journeys verify crash/restart, no duplicate callbacks/
+  project writes, missing/exact/conflicting destination handling, explicit retry
+  and privacy markers. This is process-crash evidence, not power-loss proof;
+  existing fsync/replace fault tests supply their separate bounded evidence.
+- **CHECKPOINTS:** `4a08fdb` preserves reviewed trimmed/export evidence;
+  `c118e9d` adds candidate-only silent VP8 plus long-source selection;
+  `ac4c0e3` adds process/privacy integration. Final `447a39b` removes an
+  unnecessary intermediate probe wrapper and corrects the fault-test signature
+  plus browser key targeting. Production code equals reviewed `c118e9d`.
+  Earlier failed full runs (`3659 passed/3 failed`, `3661 passed/1 failed`)
+  and scoped reruns remain honestly recorded in the L5 ledger, not counted as
+  final passes. Do not repeat accepted work without a demonstrated regression.
 - **REPORT RECHECK / VERIFIED LOCAL PDF:** Supplied 18-page Omni-Video 2 v2
   hash matches the knowledge base. Method/data/evaluation define visual
   instruction editing and target captions, not audio editing/preservation.
@@ -152,40 +131,17 @@
   Additional audio qualification is deferred, not passed; runtime audio/timing
   and preserve_source semantics remain unchanged. Follow-up test/document
   checkpoint `4a08fdb` is saved after independent review found no P1/P2.
-- **VISUAL CODEC/SELECTION CHECKPOINT:** Candidate-only silent VP8 and
-  legacy-import rejection pass native fixtures; a real 130-second source accepts
-  a one-second edit at [126s,127s), preserving the source and fork intervals.
-  Format/media/boundary/existing-audio regression: **70 passed in 72.89s**.
-  Independent VP8 review found no P1/P2; no reviewer test rerun. No new audio
-  capability is claimed. See the L4 ledger for the corrected fixture failure.
-- **PROCESS INTEGRATION:** Six real-interpreter journeys pass (**6 passed in
-  34.97s**): reviewed analysis -> edit -> private comparison -> explicit fork,
-  completed export, interrupted/missing/exact/conflicting publication, uncertain
-  POST and sanitized error, with no duplicate callback/project write or implicit
-  publication. Independent review found no P1/P2 and no missing finite matrix
-  before final regression. Evidence and limits:
-  `VIDEO-WORKBENCH-W3-2-L5-ACCEPTANCE.md`. No online fidelity claim.
-- **REGRESSION REPAIR:** The first frozen-source whole-repository run was
-  `3659 passed, 3 failed in 1547.58s`; all failures were staging-tamper tests
-  caused by the candidate probe keyword changing an injected one-argument test
-  replacement. An intermediate wrapper passed targeted tests, but independent
-  review recommended removing its unnecessary shared state. Final repair uses
-  explicit per-call admission and corrects/asserts the test replacement signature.
-  The second full run was `3661 passed, 1 failed in 1632.31s`: a browser
-  filechooser timeout; all four viewports passed on unchanged-source rerun.
-  The test now uses button-targeted Enter, retaining real keyboard/filechooser
-  coverage. Both failed full runs remain historical, not final acceptance.
-  Final scoped fix review found no P1/P2; allocation/format/media-boundary/
-  complete browser-file rerun: **107 passed in 203.04s**.
-- **NEXT:** Freeze this repair and run whole-repository regression again.
-  Do not implement audio changes or silently waive shared safety requirements.
-  Remaining local gate: final-source regression, including existing audio
-  tests; no new audio qualification or composition.
-  R2 integrated restart/privacy and frozen-source regression, A0 approval,
-  approved API + one qualified provider + AI-first UI, and authorized live
-  editing. L4/L5 remain unaccepted; full online editing is not delivered.
-  A separate authenticated API gate precedes UI; real adapter/live use,
-  privacy/cost, dependencies and release remain gated.
+- **DEFERRED, NOT PASSED:** Additional native audio delay/gap/overlap/sample
+  boundary and long-source PCM qualification, candidate WebM Opus/Vorbis.
+  Strict `preserve_source`, generated-audio consent, silent-output rejection
+  and timing/schema rules remain unchanged. Original-soundtrack composition
+  is not implemented or authorized. No online capability may be advertised
+  from synthetic fixtures.
+- **NEXT / APPROVAL GATE:** Prepare the A0 authenticated API/review/consent/
+  candidate-streaming proposal for explicit approval before implementation.
+  No current visual-local blocker remains. Online provider qualification,
+  AI-first UI and authorized live editing are still undelivered. No real model,
+  private upload, paid request, public API, push or release was performed.
 - **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the
   ambient release checkout. Read this section, final WB-2 acceptance and
   cross-phase review. Preserve four untracked `tmp-debug-media*` directories.

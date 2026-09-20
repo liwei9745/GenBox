@@ -122,9 +122,13 @@ The approved W3-1 `video_workbench/ai/` package now contains pure local immutabl
 values, capability/parameter validators, trusted-context intent preflight and
 literal preset/review compilation. Registration tables are empty in the
 application; tests alone inject evidence/predicates and fake protocol adapters.
-This is not a public API or execution/consent grant. Durable intent records,
-online transports and candidate acceptance remain gated on W3-2 and later
-contracts. Existing generation routes and transports remain unchanged.
+This is not a public API or online execution grant. Approved W3-2 now adds
+private durable instructions/consents, explicitly injected offline tasks,
+candidate qualification and journaled populated-project adoption. L4/L5 have
+visual-local acceptance under C1/C2/C3; additional audio qualification remains
+deferred and strict audio semantics unchanged. See the L5 acceptance ledger.
+Online transports and AI-specific public routes await later approved gates.
+Existing generation routes and transports remain unchanged.
 
 ## Future Message Channel Architecture
 

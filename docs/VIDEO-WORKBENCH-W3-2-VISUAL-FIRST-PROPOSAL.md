@@ -4,6 +4,11 @@ Date: 2026-09-20. Revision: 0.1. Status: USER-APPROVED (C1, C2, C3).
 Existing normative contract: `VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md`, 1.0-rc3.
 Non-audio test checkpoint: `21a1b26`; production source: `0351e32`.
 
+Implementation exit (2026-09-20): Class A/non-audio Class B/L5 PASS as
+visual-local scope; frozen `447a39b` passed 3662 repository tests, no skips.
+See `VIDEO-WORKBENCH-W3-2-L5-ACCEPTANCE.md`. Audio qualification is deferred,
+not passed, and C3 still grants no composition implementation.
+
 USER-CONFIRMED on 2026-09-20: C1, C2 and C3 are approved. This changes the
 local acceptance gate only as specified below; it does not claim acceptance
 or authorize audio composition, audio expansion, online calls, private uploads,
@@ -125,7 +130,7 @@ Class C items are optional/deferred enhancements, not current blockers.
 | A: task uncertainty, atomic consumption, no duplicate dispatch | L2/L3 accepted; existing real store fsync/replace fault tests; six real-process journeys pass | Reuse evidence in final regression; process crash is not power-loss proof |
 | A: candidate acceptance replay/recovery | Prepared/exact/missing/conflicting/committed outcomes and process-level replay/write counts pass | Preserve exact destination and explicit retry behavior in final regression |
 | A: path safety, unknown-data retention, quota | `0351e32` scoped repair closed; 41 affected tests, scoped review | Carry into integrated fault/privacy checks; no automatic cleanup or new quota tooling |
-| A: end-to-end privacy and final-source regression | Process privacy markers and no-network/no-publication pass; independent review has no P1/P2 | Frozen-source full suite remains required |
+| A: end-to-end privacy and final-source regression | Process privacy markers and no-network/no-publication pass; independent review has no P1/P2; final 3662 tests pass | Closed for visual-local acceptance |
 | B: actual visual output correctness | Distinct green candidate adopted/exported; all 60 downsampled frames verify exact splice regions in the 3-case follow-up | Reuse local evidence; real online prompt fidelity remains a separately authorized gate |
 | B: candidate silent VP8 / supported visual codecs | Candidate-only VP8 and legacy rejection pass at c118e9d | Carry fixed source into full regression |
 | B: long source with <=120s visual selection | Actual 130s source, [126s,127s) selection/adoption passes | Carry evidence into full regression; no source-duration cap |
@@ -144,13 +149,13 @@ stores/process restart, not a new storage subsystem.
    Report reread and this proposal are documentation only.
 2. DONE: C1-C3 explicitly approved on 2026-09-20. Close shared safety and
    non-audio obligations; deferred audio qualification is not passed evidence.
-3. Close the finite Class A and non-audio Class B gaps; fix only demonstrated
+3. DONE: close the finite Class A and non-audio Class B gaps; fix only demonstrated
    violations. No new features or generic hardening campaigns.
-4. Run one integrated synthetic prompt -> target review -> consent -> task ->
+4. DONE: run an integrated synthetic prompt -> target review -> consent -> task ->
    private candidate -> comparison metadata -> explicit new-project adoption
    journey, including the separate analysis branch and restart/privacy cases.
    A fixture result proves orchestration, not semantic AI editing.
-5. Freeze source, review, and run the full repository suite. Label a passing
+5. DONE: freeze source, review, and run the full repository suite. Label a passing
    outcome visual-local acceptance plus explicit deferred audio items; never
    claim the original all-audio rc3 packet passed.
 6. A0 approved API -> A1 -> one officially qualified online video-edit adapter

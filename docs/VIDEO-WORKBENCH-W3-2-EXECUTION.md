@@ -1,6 +1,7 @@
 # W3-2 Execution And Agent Strategy
 
-Date: 2026-09-20. Status: USER-APPROVED; L1-L3 locally accepted.
+Date: 2026-09-20. Status: L1-L3 locally accepted; L4/L5 visual-local PASS
+under approved C1/C2/C3 (additional audio qualification deferred).
 Normative packet: [contract 1.0-rc3](VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md).
 This is a bounded development plan, not a scheduled/background automation.
 
@@ -100,17 +101,11 @@ directories; never stage them. Use `GenBox-wb1-20260918` on
 `codex/wb1-baseline-20260918`, not the ambient release checkout.
 No service restart is needed for this preparation. No scheduler is created.
 
-Current resume action (user-approved visual-first scope, 2026-09-20):
-physical-accounting checkpoint `0351e32` and non-audio tests `21a1b26` are saved.
-Trimmed-selection/distinct-export follow-up is reviewed and saved at `4a08fdb`.
-The report recheck and remaining checklist accompany the approved
-[visual-first scope proposal](VIDEO-WORKBENCH-W3-2-VISUAL-FIRST-PROPOSAL.md).
-The user explicitly approved C1/C2/C3. Close candidate-only silent VP8,
-long-source short visual selection, real-process restart/privacy/write-count
-integration, independent review and frozen-source regression. Additional audio
-qualification is deferred, not passed. Do not expand audio, implement soundtrack
-composition or change strict preserve_source/timing semantics.
-Report progress by acceptable prompt-driven editing capabilities.
-L4 remains under approved revision 1.0-rc3. L2 source checkpoint is `fc5ed5b`;
-see the L1/L2/L3 acceptance records for scoped evidence and limitations.
-Do not mark this phase complete before implementation and acceptance evidence.
+Current resume action (2026-09-20): visual-local L4/L5 accepted under approved
+C1/C2/C3. Final frozen `447a39b` passed **3662 tests in 1542.44s**, no skips.
+Read `VIDEO-WORKBENCH-W3-2-L5-ACCEPTANCE.md` before further work. Do not repeat
+accepted VP8, long-source, trimmed/export or process/privacy work without a
+demonstrated regression. Next is A0 proposal preparation and user approval,
+not route implementation. Additional audio qualification remains deferred,
+not passed; no composition or strict preserve_source/timing change.
+The online adapter, AI-first UI and real editing are not delivered.

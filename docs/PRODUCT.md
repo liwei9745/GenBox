@@ -21,7 +21,11 @@ original-source rendering with synthetic local evidence. Durable export jobs,
 recovery and explicit library publication now have real UI integration and
 [WB-2 local acceptance](VIDEO-WORKBENCH-WB2-ACCEPTANCE.md), including normal
 backend process restart and full-envelope A/V measurements.
-AI understanding/editing and candidate comparison remain planned, not delivered.
+W3-2 now has visual-local acceptance for the internal prompt/review/consent/
+private-candidate/adoption workflow using offline synthetic callbacks; see
+`VIDEO-WORKBENCH-W3-2-L5-ACCEPTANCE.md`. Online AI understanding/editing,
+AI-first comparison UI and real model quality remain undelivered. Additional
+audio qualification is deferred; strict preservation semantics are unchanged.
 Existing extension-center goals and acceptance remain unchanged.
 
 ## Background

@@ -4,6 +4,14 @@ Date: 2026-09-20.
 Audit baseline: local source checkpoint `0351e32`,
 `codex/wb1-baseline-20260918`, worktree `GenBox-wb1-20260918`.
 
+**Closure / 2026-09-20:** This is the historical audit, not the current queue.
+All Class A and non-audio Class B obligations have visual-local acceptance
+under approved C1/C2/C3. Final frozen `447a39b`: **3662 passed in 1542.44s**,
+no skips/failures. L5 records the evidence, limits and failed-run history.
+Additional audio qualification remains deferred; strict semantics unchanged.
+Resume at A0 proposal preparation, not the historical R1/R2 actions below.
+No API implementation, online call, private upload or release is authorized.
+
 Follow-up: R1 test checkpoint `21a1b26` passed 58 candidate tests with no
 production changes; scoped review found no P1/P2 in the appended tests.
 The user then requested report revalidation and a proposal, NOT audio expansion
