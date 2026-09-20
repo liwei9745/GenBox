@@ -1,0 +1,95 @@
+"""AI review/discovery routes attached to the existing workbench auth guard."""
+
+from fastapi import Request
+from starlette.concurrency import run_in_threadpool
+from starlette.responses import JSONResponse
+
+from . import records
+from .views import AIViews
+from ..assets import WORKSPACE_OWNER
+
+
+def register_read_routes(router, resolve_service, json_body, no_query):
+    async def body(request, fields, limit):
+        if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
+            records.invalid()
+        value = await json_body(request, limit)
+        if not isinstance(value, dict):
+            records.invalid()
+        records.keys(value, fields)
+        records.canonical(value, limit=limit)
+        return value
+
+    async def empty(request):
+        no_query(request)
+        async for chunk in request.stream():
+            if chunk:
+                records.invalid()
+
+    async def respond(method, *args, **kwargs):
+        view = AIViews(resolve_service())
+        result = await run_in_threadpool(getattr(view, method), WORKSPACE_OWNER, *args, **kwargs)
+        return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
+
+    @router.get("/ai/profiles")
+    async def profiles(request: Request):
+        await empty(request)
+        return await respond("profiles")
+
+    @router.post("/ai/projects/{project_id}/instructions")
+    async def save_instruction(project_id: str, request: Request):
+        value = await body(request, "expected_head_revision fields", 128 * 1024)
+        return await respond("save_instruction", project_id, **value)
+
+    @router.get("/ai/projects/{project_id}/instructions/{instruction_id}")
+    async def instruction(project_id: str, instruction_id: str, request: Request):
+        await empty(request)
+        return await respond("instruction", project_id, instruction_id)
+
+    @router.post("/ai/analysis-plans")
+    async def create_analysis_plan(request: Request):
+        value = await body(request, "instruction_ref profile_id parameter_values selection", 128 * 1024)
+        return await respond("create_analysis_plan", **value)
+
+    @router.post("/ai/edit-plans")
+    async def create_edit_plan(request: Request):
+        value = await body(
+            request, "instruction_ref profile_id parameter_values selection audio_policy",
+            128 * 1024,
+        )
+        return await respond("create_edit_plan", **value)
+
+    @router.get("/ai/plans/{operation}/{plan_id}")
+    async def plan(operation: str, plan_id: str, request: Request):
+        await empty(request)
+        return await respond("plan", operation, plan_id)
+
+    @router.post("/ai/consents")
+    async def grant_consent(request: Request):
+        value = await body(request, "plan_ref authorized_actions", 4096)
+        return await respond("grant_consent", **value)
+
+    @router.get("/ai/consents/{consent_id}")
+    async def consent(consent_id: str, request: Request):
+        await empty(request)
+        return await respond("consent", consent_id)
+
+    @router.get("/ai/tasks/{task_id}")
+    async def task(task_id: str, request: Request):
+        await empty(request)
+        return await respond("task", task_id)
+
+    @router.get("/ai/analyses/{analysis_id}/result")
+    async def analysis(analysis_id: str, request: Request):
+        await empty(request)
+        return await respond("analysis", analysis_id)
+
+    @router.post("/ai/analyses/{analysis_id}/accept")
+    async def accept_analysis(analysis_id: str, request: Request):
+        value = await body(request, "expected_instruction_revision", 1024)
+        return await respond("accept_analysis", analysis_id, **value)
+
+    @router.post("/ai/projects/{project_id}/history")
+    async def history(project_id: str, request: Request):
+        value = await body(request, "kind cursor limit", 4096)
+        return await respond("history", project_id, **value)

@@ -1,11 +1,13 @@
 # W3-2 A0: Private AI Workflow API Proposal
 
-Revision: 0.1. Date: 2026-09-20. Status: PROPOSED, NOT APPROVED.
+Revision: 0.2. Date: 2026-09-20. Status: PROPOSED; A1 P1 IMPLEMENTED LOCALLY.
 
 This document completes the route gate in section 10 of
 [W3-2 contract 1.0-rc3](VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md).
 It proposes a local authenticated API over the accepted visual-local core.
-It does not implement routes, enable a model, or establish live AI quality.
+A1 P1 read/review routes are implemented locally; P2/P3 execution and
+candidate-byte routes are not implemented. Nothing here enables a model or
+establishes live AI quality.
 The previous instruction to continue authorizes preparation, not approval of
 these newly specified clauses.
 
@@ -32,7 +34,11 @@ audio composition or audio processing change is proposed. The initial API
 only admits edit plans with `audio_policy: "silent"`; this is a transport
 scope restriction, not reinterpretation or removal of internal audio policies.
 An existing non-silent plan cannot obtain new execution consent through these
-routes. Existing history remains readable and cancellable; candidate adoption
+routes. The dispatcher also rechecks the bound output policy's
+`audio_policy == "silent"` before every **new** submission admission,
+including a consent created by an older/internal caller. A consumed consent
+replay returns its existing durable task without a new dispatch. Existing
+history remains readable and cancellable; candidate adoption
 is delegated to the unchanged qualified core, not silently downgraded.
 
 Excluded: AI-first UI implementation, network adapters, real/private uploads,
@@ -143,10 +149,19 @@ Never spread internal store/record/value dictionaries into a response.
   empty production registry returns `profiles: []`, mode `unavailable`.
 - **PlanReview:** `plan_ref, instruction, selection, profile, parameter_values,
   provider_omissions, compiled_instruction, audio_policy, disclosure,
-  authorized_actions, created_at, expires_at`. `instruction` is InstructionView,
+  expected_output, authorized_actions, created_at, expires_at`.
+  `instruction` is InstructionView,
   `selection` uses the digest-free request type, `profile` is ProfileView,
   audio policy is null for analysis. Values come from the immutable plan's
   bound snapshot, never recomputed from a changed current instruction.
+- **ExpectedOutput:** digest-free projection of the immutable output policy:
+  `{mime_type, container, video_codec, pixel_format, width, height,
+  fps_num, fps_den, expected_duration_us, audio_policy, audio_mode}`.
+  `audio_mode` is the validated output-policy audio behavior; it does not
+  authorize source-audio composition. `expected_output` is null for analysis.
+  The same exact projection is returned by CandidateView as `expected`, so the
+  client can compare numeric expectations without receiving policy digests or
+  private provider metadata.
 - **Disclosure:** existing validated disclosure fields plus
   `media_delivery, source_audio_may_be_uploaded, execution_mode`.
   Derive them from the bound profile and transport policy. A silent output
@@ -173,7 +188,7 @@ Never spread internal store/record/value dictionaries into a response.
   created_at, updated_at`. `source_interval` is `{source_in_us,source_out_us}`;
   `actual` is `{mime_type,video_codec,width,height,fps_num,fps_den,duration_us,
   byte_length,has_audio}` from admitted facts. `expected` is
-  `{audio_policy,output_rule}` projected from the bound validated policy.
+  ExpectedOutput, projected from the bound validated policy.
   `mismatch_codes` uses only existing safe validator codes; if details are
   unavailable use `["output_mismatch"]`, never speculate about visual quality.
   `preview_available` is true only for private/mismatch dispositions, subject
@@ -295,10 +310,14 @@ then W3-4 AI-first UI. Live model/input/privacy/cost approval remains W3-5.
 
 ## 9. Review And Checkpoint
 
-Independent review: pending. No tests run for this documentation-only draft.
+Independent review: revision 0.1 found two P2 gaps; revision 0.2 adds the
+legacy non-silent consent admission check and freezes the exact expected-output
+projection. No tests run for this documentation-only draft.
 Existing accepted source `447a39b` remains unchanged; its 3662-pass run is
-historical evidence, not an A1 API test result.
+historical evidence, not an A1 API test result. A1 P1 local checkpoint tests
+are recorded in STATUS; the full A1 packet remains incomplete.
 
 Resume only in `GenBox-wb1-20260918`. Read STATUS, this proposal and the
 visual-local L5 evidence. Preserve four untracked `tmp-debug-media*` folders.
-Do not implement routes until revision 0.1 A1/A2/A3 is explicitly approved.
+Do not implement routes beyond the explicitly approved A1 read/review packet
+until revision 0.2 A1/A2/A3 is explicitly approved.

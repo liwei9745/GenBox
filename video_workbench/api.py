@@ -406,6 +406,9 @@ def build_router(get_service, get_admin_key, allowed_origins):
         }[asset.metadata.format]
         return _leased_response(service, asset.storage_path, mime, request, asset_id + "." + asset.metadata.format)
 
+    from .ai.api import register_read_routes
+
+    register_read_routes(router, resolve_service, json_body, no_query)
     return router
 
 
