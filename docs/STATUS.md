@@ -149,9 +149,10 @@
   authenticated routes, bounded request/response DTOs, private review and
   consent, offline fixture-only execution, restart/reconciliation behavior,
   same-handle candidate streaming and the finite A1 test packets. This is a
-  proposal only: no routes, scheduler, browser preview or live adapter were
-  implemented, and no A0 approval is implied. User approval is required for
-  the full A1/A2/A3 clauses before submission/executor/candidate code changes.
+  proposal only for the not-yet-implemented packets: no scheduler, browser
+  preview or live adapter were implemented, and no A0 approval is implied.
+  User approval is required for the full A1/A2/A3 clauses before
+  submission/executor/candidate code changes.
 - **A1 P1 PARTIAL / 2026-09-20:** Implemented only the approved read/review
   packet: authenticated capability discovery, instruction projections,
   analysis/edit plan review, consent read/create, task/analysis projections and
