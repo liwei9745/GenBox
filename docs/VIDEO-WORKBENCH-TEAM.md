@@ -1,7 +1,7 @@
 # Video Workbench Agent Collaboration Protocol
 
 Date: 2026-09-20. Revision: 1.0.
-Status: **WB-2 and W3-1 local scope accepted; W3-2 contract gate is next.**
+Status: **WB-2/W3-1 local scope accepted; W3-2 approved, L1 in progress.**
 
 The prior media/candidate checkpoints were coordinator-only. Following user
 approval to continue the recommended next stage, W1-3 uses a project-storage
@@ -17,12 +17,13 @@ Coordinator owns `video_workbench/ai/` and docs; one bounded implementer owns
 `tests/test_video_workbench_ai_contracts.py` and test-only adapter fixtures.
 The independent reviewer closed the W3-1 findings; 311 focused tests and final
 3033-test full regression passed. The bounded test assignment is complete.
-W3-2 and later new contracts remain unapproved. W3-1 implementation packets
+W3-2 1.0-rc3 and L1-L5 were approved on 2026-09-20. Later API/online
+contracts remain gated. W3-1 implementation packets
 are closed. Current preparation uses coordinator-owned contract/docs, the
 existing read-only storage mapper, and the existing independent reviewer.
 The [W3-2 execution packet](VIDEO-WORKBENCH-W3-2-EXECUTION.md) assigns
 coordinator-owned production/shared wiring and one bounded test implementer
-after exact approval; no runtime implementation has been dispatched.
+after exact approval; that approval is now recorded and L1 test work dispatched.
 The [consolidated proposal](VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md) contains the
 interfaces, ownership, safety boundaries and local L1-L5 exit criteria.
 The reviewer rechecked backend/UI fixes and the final acceptance-test gaps;

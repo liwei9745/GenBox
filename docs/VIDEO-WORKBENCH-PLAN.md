@@ -1,7 +1,7 @@
 # Video Workbench Development Plan
 
 Date: 2026-09-19. Revision: 0.9.
-Current primary objective: W3-2 contract preparation after W3-1 local acceptance.
+Current primary objective: approved W3-2 local implementation after W3-1 acceptance.
 Product identity: GenBox AI 视频导演工作台; AI intent resolution and
 candidate comparison are primary, while WB-2 timeline/export are auxiliary.
 Every phase entry/exit records the
@@ -50,7 +50,7 @@ only after that phase's plan and evidence gates pass.
 | WB-0 | **Complete (2026-09-18): W0.2-W0.5 evidence and planning freeze accepted** | Approved scope, frozen schemas/limits, evidence-backed feasibility |
 | WB-1 | **Complete: confirmed local scope; 2273-test regression and independent review** | Applicable local VA-01 through VA-04 and VA-12/13/15/20 |
 | WB-2 | Complete: bounded local scope, reviewed `fd58b6e` and final evidence ledger | VA-05 through VA-07, designated local parts of VA-12/13/15/20 |
-| WB-3 | In Progress (W3-1 accepted; W3-2 gated) | VA-08 through VA-11, VA-17 through VA-19; applicable VA-12/13 |
+| WB-3 | In Progress (W3-1 accepted; W3-2 L1 implementing) | VA-08 through VA-11, VA-17 through VA-19; applicable VA-12/13 |
 | WB-4 | Planned | All required cases, regressions, packaging and independent review |
 
 Later-phase implementation and full phase acceptance remain pending. Local
@@ -107,9 +107,9 @@ tests and independent review. The W3-2 private lifecycle, candidate acceptance
 and separately bound analysis/edit consent now have a
 [consolidated proposal](VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md) and
 [ordered execution/Agent packet](VIDEO-WORKBENCH-W3-2-EXECUTION.md).
-Independent rc3 documentation review is complete; obtain explicit approval
-before implementation.
-L1-L5 can then proceed without routine per-wave approvals; a separate API
+Independent rc3 documentation review is complete; explicit user confirmation
+on 2026-09-20 approves local implementation.
+L1-L5 can proceed without routine per-wave approvals; a separate API
 contract/implementation gate must pass before the AI-first UI.
 The [readiness queue](VIDEO-WORKBENCH-WB3-READINESS.md) separates W3-0..W3-5.
 The [approved W3-1 packet](VIDEO-WORKBENCH-W3-1-CONTRACT-PROPOSAL.md) is a bounded

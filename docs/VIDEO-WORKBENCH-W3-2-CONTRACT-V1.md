@@ -1,11 +1,12 @@
 # W3-2 Local AI Lifecycle Contract
 
 Date: 2026-09-20. Revision: 1.0-rc3.
-Status: REVIEWED PROPOSAL; ready for explicit implementation approval.
+Status: USER-APPROVED for local implementation on 2026-09-20 ("确认").
 
 This document replaces revision 0.2 of
-[the working draft](VIDEO-WORKBENCH-W3-2-CONTRACT-PROPOSAL.md), not an accepted
-runtime contract. Its implementation is governed by
+[the working draft](VIDEO-WORKBENCH-W3-2-CONTRACT-PROPOSAL.md).
+Approval freezes the local contract, not implementation acceptance.
+Its implementation is governed by
 [the execution packet](VIDEO-WORKBENCH-W3-2-EXECUTION.md).
 W3-1 at `128fec6` remains the accepted implementation.
 

@@ -1,6 +1,6 @@
 # W3-2 Execution And Agent Strategy
 
-Date: 2026-09-20. Status: reviewed proposal; awaits approval; implementation not started.
+Date: 2026-09-20. Status: USER-APPROVED; L1 implementation started.
 Normative packet: [contract 1.0-rc3](VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md).
 This is a bounded development plan, not a scheduled/background automation.
 
@@ -100,7 +100,7 @@ directories; never stage them. Use `GenBox-wb1-20260918` on
 `codex/wb1-baseline-20260918`, not the ambient release checkout.
 No service restart is needed for this preparation. No scheduler is created.
 
-Current resume action: request one explicit approval of reviewed revision
-1.0-rc3 plus this L1-L5 packet. Independent documentation recheck found no
+Current resume action: implement L1 under user-approved revision
+1.0-rc3 and this L1-L5 packet. Independent documentation recheck found no
 remaining P1/P2 blockers; no implementation or runtime verification is claimed.
-Do not mark this phase complete or start storage/manifest changes yet.
+Do not mark this phase complete before implementation and acceptance evidence.

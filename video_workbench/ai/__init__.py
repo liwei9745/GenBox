@@ -1,4 +1,4 @@
-"""Pure local AI contracts; no registered models, storage or network clients."""
+"""Local AI contracts and private records; no registered models or network clients."""
 
 from .intents import validate_intent
 from .presets import compile_review, create_preset

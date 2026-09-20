@@ -898,3 +898,16 @@ empty in the application; fixtures do not qualify online models.
 This does not approve W3-2 persistence/consent/job contracts, public AI routes,
 source uploads, billable calls, dependencies, production operations or release.
 Independent review and exact-source regression are required for local acceptance.
+
+### 2026-09-20 Addendum: Approved W3-2 Local Lifecycle
+
+USER-CONFIRMED: "确认" approves
+`VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md` revision 1.0-rc3 and its L1-L5
+execution packet. Implement private owner-bound records, separate analysis/
+edit consent, non-replaying fixture tasks, independently authorized candidates
+and journaled acceptance as a new populated project retaining originals.
+Existing project schemas and derived export claims are not broadened.
+The accepted candidate origin is additive and privately claimed.
+
+This authorizes local implementation/tests/review, not completed acceptance,
+public AI routes, real provider calls/uploads, dependencies, production or release.

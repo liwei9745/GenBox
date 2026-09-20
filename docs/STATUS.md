@@ -1,6 +1,12 @@
 # Current Project Status
 
-## Active Phase: WB-3 / W3-2 Contract Preparation
+## Active Phase: WB-3 / W3-2 Local Implementation
+
+- **USER-CONFIRMED / 2026-09-20:** "确认" approves W3-2 contract
+  `VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md` revision 1.0-rc3 and the L1-L5
+  local execution packet. Begin L1 records/storage, then dependency-ordered
+  L2-L5 with scoped test delegation and independent review. Public routes,
+  real uploads/calls, dependencies, production and push/release remain gated.
 
 - **USER-CONFIRMED / 2026-09-19:** "批准 W3-1 契约方案" resolves the
   W3-1 approval dependency. Implement its pure local types/validation/presets
@@ -52,16 +58,24 @@
   and audio-alignment gaps; rc3 includes fixes. Final independent read-only
   recheck found no remaining P1/P2 blockers and judged rc3 approval-ready.
   Historical 0.2 remains REVISE BEFORE APPROVAL, not a frozen contract.
-- **NEXT:** Request one explicit approval
-  of the exact local contract and L1-L5 execution packet. After approval,
+- **NEXT:** Implement L1 strict records, canonical values and atomic private
+  snapshots with owner/CAS/quota/fault tests. With approval recorded,
   coordinator plus bounded test implementer can proceed through local
   development/recovery tests/review without routine per-wave confirmation.
   A separate authenticated API gate precedes UI; real adapter/live use
-  and privacy/cost gates remain. Earlier "批准" authorized preparation,
-  not retrospective approval of these new persistence/admission contracts.
+  and privacy/cost gates remain. Earlier "批准" authorized preparation;
+  the new explicit confirmation above resolves local implementation approval.
 - **DOC CHECK / 2026-09-20:** Local Markdown target checks and scoped
   whitespace checks passed. No runtime tests were rerun for this docs-only
   change; the 3033/311 counts above remain the W3-1 historical evidence.
+- **W3-2 L1 LOCAL PASS / 2026-09-20:** Strict private records, canonical
+  values, whole-snapshot closure, owner-bound atomic AIStore, quotas and
+  conservative transition checks implemented. Focused L1 suites:
+  **291 passed in 7.36s**. Scoped AI/project/media/export regression:
+  **882 passed in 69.01s**. Independent read-only review found no remaining
+  L1 P1/P2 blockers. Evidence:
+  `VIDEO-WORKBENCH-W3-2-L1-ACCEPTANCE.md`. Next is L2 instruction/plan/
+  consent/submit services; no online or public API work.
 - **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the
   ambient release checkout. Read this section, final WB-2 acceptance and
   cross-phase review. Preserve four untracked `tmp-debug-media*` directories.
