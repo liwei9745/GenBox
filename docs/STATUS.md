@@ -120,11 +120,20 @@
   evidence, populated-fork/access/fault verification and L5 integrated gates.
   No audio policy or frozen contract was changed. No new implementation packet
   was started during the audit.
-- **NEXT:** R1 non-audio acceptance evidence: partial/populated fork, clip
-  limits, all-assets validation, private-access/owner and acceptance faults.
-  Fix only demonstrated contract violations. Present a bounded audio/codec
-  proposal before that packet; do not silently reduce the accepted scope.
-  Then R2 integrated restart/privacy and frozen-source regression, A0 approval,
+- **R1 LOCAL EVIDENCE / 2026-09-20:** Candidate suite **58 passed in 168.72s**
+  after adding partial/populated-fork, clip-limit, all-assets, private-access/
+  owner, actual accepted export and acceptance-commit/replay fault cases.
+  Production source is unchanged. Details and exclusions are in the L4 ledger;
+  independent scoped review requested. This is not L4/L5 acceptance.
+- **USER-CONFIRMED STRATEGY REFINEMENT:** Do not expand audio processing.
+  Save this non-audio checkpoint, independently recheck the supplied Omni-Video
+  2 report, and propose the minimum contract amendment separating visual AI
+  editing from optional local source-audio reuse. Existing strict
+  `preserve_source` semantics remain. No composition or duration changes before
+  explicit approval.
+- **NEXT:** Record the report evidence and proposed visual-first scope amendment;
+  do not implement audio changes or silently waive current requirements.
+  R2 integrated restart/privacy and frozen-source regression, A0 approval,
   approved API + one qualified provider + AI-first UI, and authorized live
   editing. L4/L5 remain unaccepted; full online editing is not delivered.
   A separate authenticated API gate precedes UI; real adapter/live use,

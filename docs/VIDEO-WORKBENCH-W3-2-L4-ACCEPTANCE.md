@@ -237,6 +237,41 @@ during that audit. Audio-policy/contract changes require a proposal first.
 
 ## Remaining L4/L5 Work
 
+### R1 Non-Audio Adoption Evidence
+
+2026-09-20, after `e13cbda`, production source unchanged from `0351e32`.
+Only `tests/test_video_workbench_ai_candidates.py` changed in this packet.
+
+```text
+python -m pytest -q tests/test_video_workbench_ai_candidates.py -x -W error::pytest.PytestUnhandledThreadExceptionWarning
+58 passed in 168.72s
+```
+
+This is the complete candidate test file, including existing and new tests;
+do not add its count to older overlapping runs. New evidence establishes:
+
+- Schema-1/2 start, middle and end selections replace only the chosen range;
+  prefix/suffix, other picture clips, references, independent audio track,
+  schema/output profile and source bytes survive in a populated new project.
+- Splitting 18 clips produces 20; splitting 19/20 clips is refused before an
+  acceptance/project write. Timeline starts and unique IDs remain valid.
+- Missing/changed unrelated unselected assets block adoption.
+- Wrong-owner preview/accept/discard cause no mutation; ordinary save and
+  export independently reject private candidates, even with an injected
+  project-file bypass.
+- Accepted candidates support ordinary save and a real local original-source
+  export; the output is derived, originals remain intact, and no library
+  publication occurs.
+- Prepared destinations cannot be ordinarily saved or discarded; recovery
+  allows the later save. Before/after injected prepared/final receipt commits,
+  retry follows the recorded destination rather than making another fork.
+- Missing/corrupt completed destinations are never recreated by replay.
+
+Audio-track retention here verifies existing project data preservation only:
+no audio strategy, model output policy, composition or timing behavior changed.
+This is local synthetic evidence, not online instruction-following. Independent
+review is requested; L4 and L5 remain unaccepted.
+
 - Finish native delayed-start/gap/sample-boundary audio and long-source tests.
 - Audit remaining quarantine/recovery evidence against the closed physical
   accounting fix; never erase unknown entries to fit a quota.

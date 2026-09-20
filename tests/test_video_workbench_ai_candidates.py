@@ -4,9 +4,12 @@ from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
+import time
 
 from video_workbench.ai import records
 from video_workbench.ai.runner import AIRunner, FixtureCallbacks, FixtureReceipt
+from video_workbench.media import MediaIngestError
+from video_workbench.media.ingest import _fail, run_media
 from video_workbench.projects import schema
 from test_video_workbench_ai_lifecycle import (
     OWNER, PROFILE_ID, UNDERSTAND_ID, FIXTURES, make_plan, plan_ref, rejected,
@@ -572,6 +575,330 @@ def test_decodable_policy_mismatch_is_comparable_but_not_accepted(candidate_rig)
             OWNER, candidate["candidate_id"], candidate["revision"],
             candidate_rig.project["revision"],
         )
+
+
+@pytest.fixture
+def one_second_candidate(candidate_rig, tmp_path):
+    path = tmp_path / "one-second-edit.mp4"
+    result = run_media([
+        candidate_rig.service.media.ffmpeg, "-hide_banner", "-v", "error", "-y",
+        "-f", "lavfi", "-i", "color=c=green:s=640x360:r=30:d=1",
+        "-an", "-c:v", "libx264", "-threads", "1", "-pix_fmt", "yuv420p", str(path),
+    ], cwd=tmp_path, timeout=10)
+    assert result.returncode == 0
+    return path.read_bytes()
+
+
+def _select_project(test_rig, document, start, end):
+    project = test_rig.service.projects.save(
+        OWNER, document["project_id"], document["revision"], document,
+    )
+    test_rig.project = project
+    test_rig.selection.update(
+        project_id=project["project_id"], expected_project_revision=project["revision"],
+    )
+    test_rig.selection["source"].update(source_in_us=start, source_out_us=end)
+    test_rig.workflow.output_policies[PROFILE_ID]["expected_duration_us"] = end - start
+    return project
+
+
+@pytest.mark.parametrize("schema_version", [1, 2])
+@pytest.mark.parametrize("start,end", [(0, 1_000_000), (500_000, 1_500_000), (1_000_000, 2_000_000)])
+def test_partial_adoption_preserves_populated_project(
+    candidate_rig, one_second_candidate, schema_version, start, end,
+):
+    service = candidate_rig.service
+    source_clip = deepcopy(candidate_rig.project["tracks"][0]["clips"][0])
+    document = service.projects.create(
+        OWNER, "Populated source", candidate_rig.project["output_profile"],
+        schema_version=schema_version,
+    )
+    document["asset_refs"] = deepcopy(candidate_rig.project["asset_refs"])
+    if schema_version == 2:
+        source_clip["audio"] = None
+        imported = service.import_files(
+            OWNER, "retained_audio", [("audio.wav", (FIXTURES / "audio-pcm.wav").read_bytes())],
+        )
+        assert imported["job"]["state"] == "succeeded"
+        audio = service.asset(OWNER, imported["files"][0]["asset_id"])
+        document["asset_refs"].append({
+            "asset_id": audio.asset_id, "kind": "audio", "digest": "sha256:" + audio.content_sha256,
+        })
+        document["tracks"][1]["clips"] = [{
+            "clip_id": "retained_audio", "asset_id": audio.asset_id, "source_in_us": 0,
+            "source_out_us": 1_000_000, "duration_us": 1_000_000,
+            "timeline_start_us": 750_000, "playback_rate": {"num": 1, "den": 1},
+            "audio": {"muted": True, "gain_milli": 750},
+        }]
+    prefix = {**deepcopy(source_clip), "clip_id": "before", "source_out_us": 1_000_000,
+              "duration_us": 1_000_000}
+    selected = {**deepcopy(source_clip), "timeline_start_us": 1_000_000}
+    suffix = {**deepcopy(prefix), "clip_id": "after", "timeline_start_us": 3_000_000}
+    document["tracks"][0]["clips"] = [prefix, selected, suffix]
+    project = _select_project(candidate_rig, document, start, end)
+    source_bytes = project_path(candidate_rig).read_bytes()
+    originals = {
+        ref["asset_id"]: service.asset(OWNER, ref["asset_id"]).storage_path.read_bytes()
+        for ref in project["asset_refs"]
+    }
+    result, _, _ = run_candidate(candidate_rig, one_second_candidate)
+    assert result["state"] == "completed"
+    candidate = candidate_record(candidate_rig)
+    destination = service.ai_candidates.accept_candidate(
+        OWNER, candidate["candidate_id"], 1, project["revision"],
+    )
+    assert destination["project_id"] != project["project_id"]
+    assert destination["revision"] == 1 and destination["candidate_refs"] == []
+    assert destination["title"] == project["title"]
+    assert destination["schema_version"] == schema_version
+    assert destination["output_profile"] == project["output_profile"]
+    assert destination["asset_refs"][:-1] == project["asset_refs"]
+    assert destination["tracks"][1] == project["tracks"][1]
+    clips = destination["tracks"][0]["clips"]
+    assert clips[0] == prefix and clips[-1] == suffix
+    middle = clips[1:-1]
+    expected_ranges = (
+        ([(candidate_rig.asset.asset_id, 0, start)] if start else [])
+        + [(candidate["asset_id"], 0, 1_000_000)]
+        + ([(candidate_rig.asset.asset_id, end, 2_000_000)] if end < 2_000_000 else [])
+    )
+    assert [(clip["asset_id"], clip["source_in_us"], clip["source_out_us"])
+            for clip in middle] == expected_ranges
+    assert middle[0]["clip_id"] == selected["clip_id"]
+    ids = [clip["clip_id"] for clip in clips]
+    assert len(ids) == len(set(ids))
+    assert all(clip["clip_id"] not in {prefix["clip_id"], selected["clip_id"], suffix["clip_id"]}
+               for clip in middle[1:])
+    cursor = 0
+    for clip in clips:
+        assert clip["timeline_start_us"] == cursor
+        assert clip["playback_rate"] == {"num": 1, "den": 1}
+        if schema_version == 2:
+            assert clip["audio"] is None
+        cursor += clip["duration_us"]
+    assert cursor == 4_000_000
+    assert project_path(candidate_rig).read_bytes() == source_bytes
+    for asset_id, raw in originals.items():
+        assert service.asset(OWNER, asset_id).storage_path.read_bytes() == raw
+
+
+@pytest.mark.parametrize("original_count,accepted", [(18, True), (19, False), (20, False)])
+def test_partial_adoption_enforces_final_clip_limit(
+    candidate_rig, one_second_candidate, original_count, accepted,
+):
+    document = deepcopy(candidate_rig.project)
+    selected = document["tracks"][0]["clips"][0]
+    document["tracks"][0]["clips"] = [
+        {**deepcopy(selected), "clip_id": selected["clip_id"] if index == 0 else f"other_{index}",
+         "timeline_start_us": index * 2_000_000}
+        for index in range(original_count)
+    ]
+    project = _select_project(candidate_rig, document, 500_000, 1_500_000)
+    run_candidate(candidate_rig, one_second_candidate)
+    candidate = candidate_record(candidate_rig)
+    before = project_path(candidate_rig).read_bytes()
+    files = set(candidate_rig.service.projects.root.iterdir())
+    accept = candidate_rig.service.ai_candidates.accept_candidate
+    arguments = (OWNER, candidate["candidate_id"], 1, project["revision"])
+    if accepted:
+        destination = accept(*arguments)
+        assert len(destination["tracks"][0]["clips"]) == 20
+        assert sum(clip["duration_us"] for clip in destination["tracks"][0]["clips"]) == 36_000_000
+    else:
+        with pytest.raises(MediaIngestError) as caught:
+            accept(*arguments)
+        assert caught.value.code == "conflict"
+        assert snapshot(candidate_rig)["acceptances"] == []
+        assert set(candidate_rig.service.projects.root.iterdir()) == files
+    assert project_path(candidate_rig).read_bytes() == before
+
+
+@pytest.mark.parametrize("damage", ["missing", "changed"])
+def test_adoption_checks_unrelated_unselected_assets(candidate_rig, damage):
+    service = candidate_rig.service
+    imported = service.import_files(
+        OWNER, "unrelated_asset", [("still.png", (FIXTURES / "still.png").read_bytes())],
+    )
+    assert imported["job"]["state"] == "succeeded"
+    asset = service.asset(OWNER, imported["files"][0]["asset_id"])
+    document = deepcopy(candidate_rig.project)
+    document["asset_refs"].append({
+        "asset_id": asset.asset_id, "kind": asset.kind, "digest": "sha256:" + asset.content_sha256,
+    })
+    _select_project(candidate_rig, document, 0, 2_000_000)
+    run_candidate(candidate_rig)
+    candidate = candidate_record(candidate_rig)
+    before = project_path(candidate_rig).read_bytes()
+    if damage == "missing":
+        asset.storage_path.unlink()
+    else:
+        asset.storage_path.write_bytes(b"changed synthetic unrelated asset")
+    with pytest.raises(MediaIngestError):
+        service.ai_candidates.accept_candidate(
+            OWNER, candidate["candidate_id"], 1, candidate_rig.project["revision"],
+        )
+    assert snapshot(candidate_rig)["acceptances"] == []
+    assert candidate_record(candidate_rig)["disposition"] == "private"
+    assert project_path(candidate_rig).read_bytes() == before
+
+
+@pytest.mark.parametrize("operation", ["preview", "accept", "discard"])
+def test_candidate_operations_reject_wrong_owner_without_mutation(candidate_rig, operation):
+    run_candidate(candidate_rig)
+    candidate = candidate_record(candidate_rig)
+    before = snapshot(candidate_rig)
+    candidates = candidate_rig.service.ai_candidates
+    args = ("other-owner", candidate["candidate_id"])
+    method = candidates.preview_candidate
+    if operation == "accept":
+        method = candidates.accept_candidate
+        args += (1, candidate_rig.project["revision"])
+    elif operation == "discard":
+        method = candidates.discard_candidate
+        args += (1,)
+    with pytest.raises(MediaIngestError) as caught:
+        method(*args)
+    assert caught.value.code == "forbidden"
+    assert snapshot(candidate_rig) == before
+
+
+def test_private_candidate_cannot_enter_ordinary_save_or_export(candidate_rig):
+    run_candidate(candidate_rig)
+    candidate = candidate_record(candidate_rig)
+    service = candidate_rig.service
+    draft = deepcopy(candidate_rig.project)
+    draft["asset_refs"].append({
+        "asset_id": candidate["asset_id"], "kind": "video", "digest": candidate["digest"],
+    })
+    draft["tracks"][0]["clips"][0]["asset_id"] = candidate["asset_id"]
+    before = project_path(candidate_rig).read_bytes()
+    with pytest.raises(MediaIngestError):
+        service.projects.save(OWNER, draft["project_id"], draft["revision"], draft)
+    # Simulate an on-disk bypass of the public save validation. Export must
+    # independently resolve claims instead of trusting the project document.
+    project_path(candidate_rig).write_bytes(schema.encode(draft))
+    try:
+        with pytest.raises(MediaIngestError):
+            service.exports.plan(OWNER, draft["project_id"], draft["revision"])
+        assert not service.exports.plans_root.exists() or not list(service.exports.plans_root.iterdir())
+    finally:
+        project_path(candidate_rig).write_bytes(before)
+    assert candidate_record(candidate_rig)["disposition"] == "private"
+
+
+def test_accepted_candidate_reuses_existing_save_and_export(candidate_rig):
+    run_candidate(candidate_rig)
+    candidate = candidate_record(candidate_rig)
+    service = candidate_rig.service
+    destination = service.ai_candidates.accept_candidate(
+        OWNER, candidate["candidate_id"], 1, candidate_rig.project["revision"],
+    )
+    destination["title"] = "Accepted candidate ordinary save"
+    saved = service.projects.save(
+        OWNER, destination["project_id"], destination["revision"], destination,
+    )
+    plan = service.exports.plan(OWNER, saved["project_id"], saved["revision"])
+    submitted = service.exports.submit(OWNER, plan["plan_id"], "candidate-adoption-export")
+    job_id = submitted["job"]["job_id"]
+    deadline = time.monotonic() + 45
+    while True:
+        result = service.exports.get(OWNER, job_id)
+        if result["job"]["state"] in {"succeeded", "failed", "cancelled", "interrupted"}:
+            break
+        assert time.monotonic() < deadline, "local synthetic export did not settle"
+        time.sleep(.05)
+    assert result["job"]["state"] == "succeeded", result
+    exported = service.asset(OWNER, result["job"]["asset_ids"][0])
+    assert exported.origin == "derived"
+    assert exported.metadata.duration_us == 2_000_000
+    assert candidate_path(candidate_rig).read_bytes() == copied_candidate_bytes(candidate_rig)
+    assert source_path(candidate_rig).read_bytes() == copied_candidate_bytes(candidate_rig)
+    assert not service.gallery.exists() or not list(service.gallery.iterdir())
+    assert not service.videos.exists() or not list(service.videos.iterdir())
+
+
+def test_prepared_destination_blocks_ordinary_save_and_discard(candidate_rig, monkeypatch):
+    candidate = _prepare_with_crash(candidate_rig, monkeypatch, "exact")
+    acceptance = snapshot(candidate_rig)["acceptances"][0]
+    service = candidate_rig.service
+    destination = service.projects.read(OWNER, acceptance["destination_project_id"])
+    original = schema.encode(destination)
+    destination["title"] = "Must not overwrite prepared destination"
+    with pytest.raises(MediaIngestError) as caught:
+        service.projects.save(OWNER, destination["project_id"], destination["revision"], destination)
+    assert caught.value.code == "conflict"
+    with pytest.raises(MediaIngestError) as caught:
+        service.ai_candidates.discard_candidate(OWNER, candidate["candidate_id"], 1)
+    assert caught.value.code == "conflict"
+    assert service.projects._path(destination["project_id"]).read_bytes() == original
+    candidate_rig.workflow.recover(OWNER)
+    assert snapshot(candidate_rig)["acceptances"][0]["state"] == "completed"
+    saved = service.projects.save(OWNER, destination["project_id"], destination["revision"], destination)
+    assert saved["revision"] == 2
+
+
+@pytest.mark.parametrize("stage", ["prepared", "completed"])
+@pytest.mark.parametrize("committed", [False, True])
+def test_acceptance_commit_uncertainty_never_recreates_destination(
+    candidate_rig, monkeypatch, stage, committed,
+):
+    run_candidate(candidate_rig)
+    candidate = candidate_record(candidate_rig)
+    workflow = candidate_rig.workflow
+    commit = workflow._commit
+    observed = []
+
+    def fail_commit(state, **kwargs):
+        if state["acceptances"] and state["acceptances"][-1]["state"] == stage:
+            observed.append(state["acceptances"][-1]["destination_project_id"])
+            if committed:
+                commit(state, **kwargs)
+            raise _fail("conflict", "publish")
+        return commit(state, **kwargs)
+
+    monkeypatch.setattr(workflow, "_commit", fail_commit)
+    args = (OWNER, candidate["candidate_id"], 1, candidate_rig.project["revision"])
+    with pytest.raises(MediaIngestError) as caught:
+        candidate_rig.service.ai_candidates.accept_candidate(*args)
+    assert caught.value.code == "conflict"
+    assert len(observed) == 1
+    destination_path = candidate_rig.service.projects._path(observed[0])
+    assert destination_path.exists() is (stage == "completed")
+    monkeypatch.setattr(workflow, "_commit", commit)
+    workflow.recover(OWNER)
+    state = snapshot(candidate_rig)
+    if stage == "prepared" and not committed:
+        assert state["acceptances"] == []
+        assert not destination_path.exists()
+    else:
+        assert state["acceptances"][0]["state"] == (
+            "completed" if stage == "completed" else "interrupted"
+        )
+        destination = candidate_rig.service.ai_candidates.accept_candidate(*args)
+        assert destination["project_id"] == observed[0]
+        assert len(snapshot(candidate_rig)["acceptances"]) == 1
+    assert project_path(candidate_rig).read_bytes() == schema.encode(candidate_rig.project)
+
+
+@pytest.mark.parametrize("damage", ["missing", "corrupt"])
+def test_completed_adoption_replay_never_recreates_lost_destination(candidate_rig, damage):
+    run_candidate(candidate_rig)
+    candidate = candidate_record(candidate_rig)
+    args = (OWNER, candidate["candidate_id"], 1, candidate_rig.project["revision"])
+    destination = candidate_rig.service.ai_candidates.accept_candidate(*args)
+    path = candidate_rig.service.projects._path(destination["project_id"])
+    if damage == "missing":
+        path.unlink()
+    else:
+        path.write_bytes(b"synthetic corrupt destination")
+    with pytest.raises(MediaIngestError) as caught:
+        candidate_rig.service.ai_candidates.accept_candidate(*args)
+    assert caught.value.code == "conflict"
+    assert len(snapshot(candidate_rig)["acceptances"]) == 1
+    if damage == "missing":
+        assert not path.exists()
+    else:
+        assert path.read_bytes() == b"synthetic corrupt destination"
 
 
 __all__ = [
