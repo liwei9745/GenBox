@@ -13,7 +13,7 @@ import json
 import math
 import os
 from pathlib import Path
-import shutil
+import stat
 import struct
 import tempfile
 import uuid
@@ -70,8 +70,46 @@ class AICandidateService:
                     )
                     if acceptance is None or acceptance["state"] != "completed":
                         return None
+                    self._verify_claim(snapshot, candidate)
                     return deepcopy(candidate)
         return None
+
+    def _verify_claim(self, snapshot, candidate):
+        directory = self._candidate_dir(candidate["asset_id"])
+        with self.service.runtime.lease(directory / "original"):
+            record = self.service.media._read_record(directory)
+            material = next(
+                item for item in snapshot["materializations"]
+                if item["task_id"] == candidate["task_id"]
+            )
+            facts = candidate["facts"]
+            if (
+                record is None or record.origin != "ai_candidate"
+                or record.kind != "video" or record.state != "ready"
+                or record.asset_id != candidate["asset_id"]
+                or "sha256:" + record.content_sha256 != candidate["digest"]
+                or record.byte_length != facts["byte_length"]
+                or self._identity(directory) != material["stage_identity"]
+                or self._identity(directory / "original") != material["original_identity"]
+                or self._identity(directory / "asset.json") != material["manifest_identity"]
+            ):
+                raise _fail("conflict", "lookup", field="candidate")
+            metadata, audio = record.metadata, facts["audio"]
+            if (
+                metadata.format != facts["mime_type"].split("/")[1]
+                or metadata.width != facts["width"] or metadata.height != facts["height"]
+                or metadata.video_codec != facts["video_codec"]
+                or metadata.rotation != 0 or metadata.video_streams != 1
+                or metadata.time_base != (facts["time_base"]["num"], facts["time_base"]["den"])
+                or metadata.audio_streams != int(audio is not None)
+                or metadata.audio_codec != (audio["codec"] if audio else None)
+                or metadata.sample_rate_hz != (audio["sample_rate_hz"] if audio else None)
+                or metadata.channels != (audio["channels"] if audio else None)
+                or metadata.duration_us is None
+                or abs(metadata.duration_us - facts["duration_us"]) > self._epsilon_us(facts)
+            ):
+                raise _fail("conflict", "lookup", field="candidate")
+            return record
 
     def accepted_asset_ids(self, owner):
         """Return only owner-bound candidate assets with completed acceptance."""
@@ -282,7 +320,7 @@ class AICandidateService:
         try:
             rate = int(stream["sample_rate"])
             channels = int(stream["channels"])
-            layout = stream.get("channel_layout") or ("mono" if channels == 1 else "stereo")
+            layout = stream["channel_layout"]
             if layout not in {"mono", "stereo"} or (layout == "mono") != (channels == 1):
                 raise ValueError
             start = Fraction(Decimal(str(stream["start_time"])))
@@ -295,11 +333,36 @@ class AICandidateService:
         os.close(fd)
         output = Path(raw_path)
         try:
+            frames = self._audio_frames(staged, time_base)
+            total_samples = sum(count for _, count in frames)
+            selection_filter = []
+            if start_us is None:
+                samples = total_samples
+                if require_origin and (
+                    frames[0][0] != video_origin or not self._audio_interval_is_contiguous(
+                        frames, video_origin, video_origin + Fraction(total_samples, rate), rate,
+                    )
+                ):
+                    raise ValueError
+            else:
+                # Slice decoded samples without rebasing audio PTS, resampling
+                # or materializing an unrelated full-length source PCM file.
+                requested_start = video_origin + Fraction(start_us, 1_000_000)
+                requested_end = video_origin + Fraction(end_us, 1_000_000)
+                first_sample, samples = self._audio_window(
+                    frames, requested_start, requested_end, rate,
+                )
+                selection_filter = [
+                    "-af", f"atrim=start_sample={first_sample}:end_sample={first_sample + samples}",
+                ]
+            if not 0 < samples <= 120 * rate + 192:
+                raise ValueError
             result = run_media([
                 self.service.media.ffmpeg, "-hide_banner", "-v", "error", "-xerror",
                 "-err_detect", "explode",
                 *self.service.media._input_options(Path(staged.filename).suffix.lower()),
                 "-i", str(staged.path), "-map", "0:a:0", "-vn", "-sn", "-dn",
+                *selection_filter,
                 "-acodec", "pcm_f64le", "-f", "f64le", "-y", str(output),
             ], cwd=staged.path.parent, timeout=120, kind="decode")
             if result.returncode or not output.is_file():
@@ -308,38 +371,8 @@ class AICandidateService:
             stride = channels * 8
             if size <= 0 or size % stride or size > 120 * 96000 * 2 * 8 + 4096:
                 raise ValueError
-            total_samples = size // stride
-            if start_us is None:
-                first_sample, samples = 0, total_samples
-            else:
-                # The source interval is expressed on the one shared video
-                # timeline.  Decode order is retained; selection is by exact
-                # native sample boundaries and never by a retiming filter.
-                frames = self._audio_frames(staged)
-                if not frames:
-                    raise ValueError
-                first_pts = frames[0][0]
-                last_end = frames[-1][0] + Fraction(frames[-1][1], rate)
-                requested_start = video_origin + Fraction(start_us, 1_000_000)
-                requested_end = video_origin + Fraction(end_us, 1_000_000)
-                first_sample_fraction = (requested_start - first_pts) * rate
-                end_sample_fraction = (requested_end - first_pts) * rate
-                if (
-                    first_sample_fraction.denominator != 1
-                    or end_sample_fraction.denominator != 1
-                    or first_sample_fraction < 0
-                    or end_sample_fraction <= first_sample_fraction
-                    or end_sample_fraction > total_samples
-                    or requested_start < first_pts
-                    or requested_end > last_end
-                ):
-                    raise ValueError
-                first_sample = first_sample_fraction.numerator
-                samples = end_sample_fraction.numerator - first_sample
-                if not self._audio_interval_is_contiguous(
-                    frames, requested_start, requested_end, rate,
-                ):
-                    raise ValueError
+            if size // stride != samples:
+                raise ValueError
             header = r.canonical({
                 "pcm_format": "f64le", "sample_rate_hz": rate,
                 "channels": channels, "channel_layout": layout,
@@ -347,7 +380,6 @@ class AICandidateService:
             }) + b"\n"
             digest = hashlib.sha256(header)
             with output.open("rb") as handle:
-                handle.seek(first_sample * stride)
                 remaining = samples * stride
                 while chunk := handle.read(1024 * 1024):
                     if remaining <= 0:
@@ -382,7 +414,7 @@ class AICandidateService:
             except OSError:
                 raise _fail("cleanup_pending", "cleanup", retryable=True) from None
 
-    def _audio_frames(self, staged):
+    def _audio_frames(self, staged, time_base):
         fd, raw_path = tempfile.mkstemp(
             prefix=".audio-frames-", suffix=".json", dir=staged.path.parent,
         )
@@ -400,31 +432,14 @@ class AICandidateService:
             if result.returncode or not output.is_file() or output.stat().st_size > 4 * 1024 * 1024:
                 raise ValueError
             payload = json.loads(output.read_bytes())
-            # Audio PTS is in the stream time base; re-probe the stream so the
-            # frame helper never trusts a filename or a caller-provided rate.
-            probe = run_media([
-                self.service.media.ffprobe, "-v", "error", "-select_streams", "a:0",
-                "-show_entries", "stream=time_base,sample_rate",
-                "-of", "json",
-                *self.service.media._input_options(Path(staged.filename).suffix.lower()),
-                str(staged.path),
-            ], cwd=staged.path.parent, timeout=120, kind="decode")
-            if probe.returncode:
-                raise ValueError
-            stream = json.loads(probe.stdout)["streams"][0]
-            base = self._rational(stream["time_base"])
-            rate = int(stream["sample_rate"])
             frames = []
             for frame in payload["frames"]:
                 pts = int(frame["best_effort_timestamp"])
                 count = int(frame["nb_samples"])
                 if count <= 0:
                     raise ValueError
-                frames.append((pts * base, count))
-            if not frames or any(
-                right[0] != left[0] + Fraction(left[1], rate)
-                for left, right in zip(frames, frames[1:])
-            ):
+                frames.append((pts * time_base, count))
+            if not frames:
                 raise ValueError
             return frames
         except (FileNotFoundError, OSError, WorkerLimitError):
@@ -439,17 +454,39 @@ class AICandidateService:
 
     @staticmethod
     def _audio_interval_is_contiguous(frames, start, end, rate):
-        cursor = start
+        try:
+            AICandidateService._audio_window(frames, start, end, rate)
+        except ValueError:
+            return False
+        return True
+
+    @staticmethod
+    def _audio_window(frames, start, end, rate):
+        """Map continuous timeline coverage to an unchanged decoded PCM slice."""
+        if end <= start:
+            raise ValueError
+        cursor, offset, first, total = start, 0, None, 0
         for pts, count in frames:
             frame_end = pts + Fraction(count, rate)
-            if frame_end <= cursor:
+            if frame_end <= start or pts >= end:
+                offset += count
                 continue
-            if pts > cursor:
-                return False
-            if end <= frame_end:
-                return ((end - pts) * rate).denominator == 1
-            cursor = frame_end
-        return False
+            left, right = max(start, pts), min(end, frame_end)
+            if left != cursor:
+                raise ValueError
+            in_sample, out_sample = (left - pts) * rate, (right - pts) * rate
+            if in_sample.denominator != 1 or out_sample.denominator != 1:
+                raise ValueError
+            if first is None:
+                first = offset + int(in_sample)
+            elif offset + int(in_sample) != first + total:
+                raise ValueError
+            total += int(out_sample - in_sample)
+            cursor = right
+            offset += count
+        if first is None or cursor != end:
+            raise ValueError
+        return first, total
 
     def _policy(self, snapshot, plan):
         return self.workflow._value(
@@ -463,16 +500,13 @@ class AICandidateService:
             "source_check", "source." + asset.metadata.format, "video",
             asset.storage_path, asset.byte_length, asset.content_sha256,
         )
-        details = self._details(staged, allow_delayed_audio=True)
-        if details["audio"] is None:
+        if asset.metadata.audio_streams == 0:
             return None
-        # `_details` proves the source video origin and stream shape.  Reprobe
-        # the audio stream for the exact selected native sample window.
         command = [
             self.service.media.ffprobe, "-v", "error", "-print_format", "json",
             "-show_streams", "-show_entries",
             "stream=codec_type,codec_name,sample_rate,channels,channel_layout,"
-            "start_time,time_base",
+            "start_time,start_pts,time_base",
             *self.service.media._input_options(Path(staged.filename).suffix.lower()),
             str(staged.path),
         ]
@@ -484,9 +518,9 @@ class AICandidateService:
             streams = json.loads(result.stdout)["streams"]
             audio = [item for item in streams if item.get("codec_type") == "audio"]
             video = [item for item in streams if item.get("codec_type") == "video"]
-            first = self._frame_pts(
-                staged, self._rational(video[0]["time_base"]),
-            )[0]
+            if len(audio) != 1 or len(video) != 1:
+                raise ValueError
+            first = int(video[0]["start_pts"]) * self._rational(video[0]["time_base"])
             return self._audio_facts(
                 staged, audio[0], first,
                 start_us=source["source_in_us"],
@@ -515,6 +549,17 @@ class AICandidateService:
             raise _OutputMismatch("output")
         audio = facts["audio"]
         expected_audio = policy["audio"]
+        source = self.service.asset(owner, plan["binding"]["source"]["asset_id"])
+        if project["schema_version"] == 1 and (audio is not None or source.metadata.audio_streams):
+            raise _OutputMismatch("audio")
+        if (audio is None) != (expected_audio is None) or audio is not None and any(
+            audio[name] != expected_audio[name] for name in ("codec", "sample_rate_hz", "channels")
+        ):
+            raise _OutputMismatch("audio")
+        if audio is not None and Fraction(
+            abs(audio["duration_us"] - facts["duration_us"]), 1,
+        ) > Fraction(1_000_000, audio["sample_rate_hz"]) + epsilon:
+            raise _OutputMismatch("audio")
         if policy["audio_policy"] == "silent":
             if audio is not None:
                 raise _OutputMismatch("audio")
@@ -554,8 +599,11 @@ class AICandidateService:
         media._assert_confined(directory, media.staging_root)
         original = directory / "original"
         manifest = directory / "asset.json"
+        identities = {"directory": self._identity(directory)}
         try:
+            media._owned_stage(staged, verify_bytes=True)
             os.replace(staged.path, original)
+            identities["original"] = self._identity(original)
             record = AssetRecord(
                 asset_id=asset_id, kind="video", origin="ai_candidate",
                 content_sha256=staged.content_sha256,
@@ -566,20 +614,49 @@ class AICandidateService:
                              ensure_ascii=True, sort_keys=True,
                              separators=(",", ":")).encode("ascii")
             with manifest.open("xb") as handle:
+                identities["asset.json"] = self._identity(manifest)
                 handle.write(raw)
                 handle.flush()
                 os.fsync(handle.fileno())
-            return directory, original, manifest, target
-        except OSError:
-            try:
-                shutil.rmtree(directory)
-            except OSError:
-                pass
+            return directory, original, manifest, target, identities
+        except (OSError, MediaIngestError):
+            self._cleanup_private_directory(directory, identities)
             raise _fail("disk_space", "publish", retryable=True) from None
 
-    def _publish_private(self, directory, target):
+    def _assert_private_directory(self, directory, identities):
+        self.service.media._assert_confined(directory, self.service.media.staging_root)
+        info = directory.lstat()
+        if not stat.S_ISDIR(info.st_mode) or self._identity(directory) != identities["directory"]:
+            raise _fail("cleanup_pending", "cleanup")
+        expected = set(identities) - {"directory"}
+        if {path.name for path in directory.iterdir()} != expected:
+            raise _fail("cleanup_pending", "cleanup")
+        for name in expected:
+            path = directory / name
+            self.service.media._assert_confined(path, directory)
+            info = path.lstat()
+            if (
+                not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                or self._identity(path) != identities[name]
+            ):
+                raise _fail("cleanup_pending", "cleanup")
+
+    def _cleanup_private_directory(self, directory, identities):
+        try:
+            self._assert_private_directory(directory, identities)
+            for name in set(identities) - {"directory"}:
+                path = directory / name
+                if self._identity(path) != identities[name]:
+                    return False
+                path.unlink()
+            directory.rmdir()
+            return True
+        except (OSError, MediaIngestError):
+            return False
+
+    def _publish_private(self, directory, target, identities):
         media = self.service.media
-        media._assert_confined(directory, media.staging_root)
+        self._assert_private_directory(directory, identities)
         media._assert_confined(target, media.assets_root)
         if target.exists():
             raise _fail("conflict", "publish", field="asset_id")
@@ -621,6 +698,7 @@ class AICandidateService:
         staged = None
         candidate_directory = None
         candidate_target = None
+        candidate_identities = None
         disposition = "private"
         with self.workflow._locked(owner):
             snapshot, task = self.workflow._locate(owner, "tasks", "task_id", task_id)
@@ -657,29 +735,38 @@ class AICandidateService:
                 "disposition": "private", "acceptance_id": None,
                 "created_at": lifecycle._now(), "updated_at": lifecycle._now(),
             })["facts"]
-            directory, original, manifest, target = self._prepare_private(
+            directory, original, manifest, target, identities = self._prepare_private(
                 asset_id, staged, metadata,
             )
             candidate_directory = directory
             candidate_target = target
+            candidate_identities = identities
             with self.workflow._locked(owner):
                 snapshot, task = self.workflow._locate(owner, "tasks", "task_id", task_id)
+                if task["state"] in r.TERMINAL:
+                    return deepcopy(task)
+                if task["cancel_requested"]:
+                    return self.workflow._finish_task(snapshot, task, "submission_unknown")
                 material = next(item for item in snapshot["materializations"] if item["task_id"] == task_id)
                 if material["candidate_id"] != candidate_id or material["asset_id"] != asset_id:
                     raise _fail("conflict", "publish", field="materialization")
                 self._set_material(snapshot, material, state="staging",
-                                   stage_identity=self._identity(directory),
-                                   original_identity=self._identity(original),
-                                   manifest_identity=self._identity(manifest))
+                                   stage_identity=identities["directory"],
+                                   original_identity=identities["original"],
+                                   manifest_identity=identities["asset.json"])
                 # Materialization identity issuance is its own durable
                 # boundary. A later crash must leave a known staging record,
                 # never an in-memory claim that can be mistaken for publish.
-                self.workflow._commit(snapshot)
+                self.workflow._settle(snapshot, task_id)
 
-            self._publish_private(directory, target)
+            self._publish_private(directory, target, identities)
 
             with self.workflow._locked(owner):
                 snapshot, task = self.workflow._locate(owner, "tasks", "task_id", task_id)
+                if task["state"] in r.TERMINAL:
+                    return deepcopy(task)
+                if task["cancel_requested"]:
+                    return self.workflow._finish_task(snapshot, task, "submission_unknown")
                 material = next(item for item in snapshot["materializations"] if item["task_id"] == task_id)
                 if material["candidate_id"] != candidate_id or material["asset_id"] != asset_id:
                     raise _fail("conflict", "publish", field="materialization")
@@ -722,15 +809,12 @@ class AICandidateService:
             # publication.  If qualification or the durable settlement fails,
             # remove only that exact issued directory, then release the stage
             # reservation.  Never scan or delete by a caller-controlled name.
-            if candidate_directory is not None and candidate_directory.exists():
-                try:
-                    self.service.media._assert_confined(
-                        candidate_directory, self.service.media.staging_root,
-                    )
-                    if candidate_target is None or not candidate_target.exists():
-                        shutil.rmtree(candidate_directory)
-                except OSError:
-                    pass
+            if (
+                candidate_directory is not None and candidate_directory.exists()
+                and candidate_identities is not None
+                and (candidate_target is None or not candidate_target.exists())
+            ):
+                self._cleanup_private_directory(candidate_directory, candidate_identities)
             # ``os.replace`` moves the issued stage path, so the normal
             # cleanup guard intentionally refuses it.  Once the candidate is
             # published (or the exact staging directory was removed), retire
@@ -768,31 +852,30 @@ class AICandidateService:
             snapshot, candidate = self.workflow._locate(owner, "candidates", "candidate_id", candidate_id)
             if candidate["revision"] != expected_candidate_revision:
                 raise _fail("conflict", "publish", field="candidate_revision")
-            if candidate["disposition"] not in {"private", "mismatch"}:
+            if candidate["disposition"] == "discarded":
                 return deepcopy(candidate)
+            if candidate["disposition"] not in {"private", "mismatch"} or any(
+                item["candidate_id"] == candidate_id and item["state"] == "prepared"
+                for item in snapshot["acceptances"]
+            ):
+                raise _fail("conflict", "publish", field="candidate")
             candidate.update(disposition="discarded", revision=candidate["revision"] + 1,
                              updated_at=lifecycle._now())
             self.workflow._commit(snapshot)
             return deepcopy(candidate)
 
-    def _candidate_asset(self, candidate):
+    def _candidate_asset(self, snapshot, candidate):
         directory = self._candidate_dir(candidate["asset_id"])
-        record = self.service.media._read_record(directory)
-        if (
-            record is None or record.origin != "ai_candidate"
-            or record.asset_id != candidate["asset_id"]
-            or "sha256:" + record.content_sha256 != candidate["digest"]
-            or record.byte_length != candidate["facts"]["byte_length"]
-        ):
-            raise _fail("conflict", "preflight", field="candidate")
-        staged = StagedMedia(
-            "candidate_check", "candidate." + record.metadata.format, "video",
-            record.storage_path, record.byte_length, record.content_sha256,
-        )
-        facts = self._details(staged)
-        if not r._equal(facts, candidate["facts"]):
-            raise _fail("conflict", "preflight", field="candidate")
-        return record, staged, facts
+        with self.service.runtime.lease(directory / "original"):
+            record = self._verify_claim(snapshot, candidate)
+            staged = StagedMedia(
+                "candidate_check", "candidate." + record.metadata.format, "video",
+                record.storage_path, record.byte_length, record.content_sha256,
+            )
+            facts = self._details(staged)
+            if not r._equal(facts, candidate["facts"]):
+                raise _fail("conflict", "preflight", field="candidate")
+            return record, staged, facts
 
     @staticmethod
     def _new_clip_id():
@@ -844,9 +927,7 @@ class AICandidateService:
                 policy = self._policy_from_plan(plan)
                 if candidate["facts"]["audio"] is None:
                     candidate_clip["audio"] = None
-                elif policy["audio_policy"] == "preserve_source":
-                    if clip["audio"] is None:
-                        raise _fail("conflict", "preflight", field="audio")
+                elif clip["audio"] is not None:
                     candidate_clip["audio"] = deepcopy(clip["audio"])
                 else:
                     candidate_clip["audio"] = {"muted": False, "gain_milli": 1000}
@@ -930,17 +1011,28 @@ class AICandidateService:
             )
             existing = self._prepared(snapshot, candidate)
             if existing and existing["state"] == "completed":
-                # Completion increments the candidate revision exactly once;
-                # replay therefore supplies the current accepted revision,
-                # while the receipt retains the private revision it consumed.
                 if expected_candidate_revision not in {
                     existing["candidate_revision"], existing["candidate_revision"] + 1,
-                } or candidate["revision"] != expected_candidate_revision:
+                } or candidate["revision"] != existing["candidate_revision"] + 1:
                     raise _fail("conflict", "preflight", field="candidate_revision")
-                destination = self._snapshot_value(snapshot, existing["destination_snapshot_digest"])
-                if not r._equal(self.service.projects._read(
-                    self.service.projects._path(existing["destination_project_id"]),
-                ), destination):
+                if expected_project_revision != existing["source_project_revision"]:
+                    raise _fail("conflict", "preflight", field="project_revision")
+                original = self._snapshot_value(snapshot, existing["destination_snapshot_digest"])
+                try:
+                    destination = self.service.projects._read(
+                        self.service.projects._path(existing["destination_project_id"]),
+                    )
+                except MediaIngestError:
+                    raise _fail("conflict", "lookup", field="destination_project_id") from None
+                if (
+                    destination["project_id"] != original["project_id"]
+                    or destination["created_at"] != original["created_at"]
+                    or destination["schema_version"] != original["schema_version"]
+                    or destination["revision"] < original["revision"]
+                    or destination["revision"] == original["revision"] and not r._equal(
+                        destination, original,
+                    )
+                ):
                     raise _fail("conflict", "lookup", field="destination_project_id")
                 return destination
             if candidate["disposition"] != "private" or (
@@ -960,8 +1052,14 @@ class AICandidateService:
             )
             if project["revision"] != expected_project_revision:
                 raise _fail("conflict", "preflight", field="project_revision")
-            candidate_asset, candidate_staged, candidate_facts = self._candidate_asset(candidate)
-            self._qualify_facts(owner, plan, project, candidate_facts, self._policy(snapshot, plan))
+            resources.enter_context(self.service.runtime.lease(
+                self._candidate_dir(candidate["asset_id"]) / "original",
+            ))
+            candidate_asset, candidate_staged, candidate_facts = self._candidate_asset(snapshot, candidate)
+            try:
+                self._qualify_facts(owner, plan, project, candidate_facts, self._policy(snapshot, plan))
+            except _OutputMismatch:
+                raise _fail("conflict", "preflight", field="candidate") from None
             assets = self._all_assets(owner, project, candidate_asset, resources)
             if existing is None:
                 acceptance_id = lifecycle._id("acc")
@@ -1014,6 +1112,16 @@ class AICandidateService:
             except Exception:
                 path = self.service.projects._path(acceptance["destination_project_id"])
                 state = "conflict" if path.exists() else "interrupted"
+                exact = False
+                if path.exists():
+                    try:
+                        exact = r._equal(self.service.projects._read(path), destination)
+                    except MediaIngestError:
+                        pass
+                if exact:
+                    # Publication may have succeeded before fsync failed.
+                    # Keep the prepared receipt for startup reconciliation.
+                    raise _fail("conflict", "publish") from None
                 self._settle_acceptance(snapshot, candidate, acceptance, state)
                 raise
             snapshot = self._settle_acceptance(snapshot, candidate, acceptance, "completed")
@@ -1033,7 +1141,7 @@ class AICandidateService:
                 destination = self._snapshot_value(snapshot, acceptance["destination_snapshot_digest"])
                 path = self.service.projects._path(acceptance["destination_project_id"])
                 try:
-                    self._candidate_asset(candidate)
+                    self._candidate_asset(snapshot, candidate)
                     candidate_valid = True
                 except (MediaIngestError, OSError, ValueError, KeyError, TypeError):
                     candidate_valid = False

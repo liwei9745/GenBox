@@ -90,21 +90,26 @@
   Independent review closed the finding; no remaining L3 blocker identified.
   Evidence/limits: `VIDEO-WORKBENCH-W3-2-L3-ACCEPTANCE.md`.
   Edit candidate decoding remains L4; fixtures do not prove online capability.
-- **W3-2 L4 IN PROGRESS / 2026-09-20:** Candidate qualification now derives
-  actual container, stream count, rotation, decoded frame cadence, first PTS,
-  integer duration and bounded canonical PCM facts. Complete but policy-
-  incompatible output is retained as a private `mismatch` candidate for
-  comparison; decode/probe failures do not create candidates. Populated-fork
-  acceptance and crash recovery remain covered by the local candidate suite.
-  Candidate-focused regression: **12 passed in 34.38s**. L1-L3 records,
-  lifecycle and runner regression: **445 passed in 277.61s**. The combined
-  L1-L4/project/export/storage/jobs selection passed **1156 tests in
-  311.35s**. Compilation and `git diff --check` passed. Evidence/limits:
+- **W3-2 L4 IN PROGRESS / 2026-09-20:** Candidate decoding, private comparison,
+  populated-fork acceptance and restart recovery are implemented locally but
+  NOT accepted. Review fixes cover accepted-asset tampering, exact acceptance
+  replay after ordinary saves, post-publication reconciliation, cancellation
+  and metadata settlement. Queued unused media allocations now release their
+  reservation; unknown files remain untouched. Latest unchanged-source scoped
+  runs: candidate/audio/isolation **54 passed in 139.54s**; lifecycle/runner
+  **207 passed in 307.71s**. Compilation and whitespace checks passed.
+  Independent review closed the latest three scoped findings (private/prepared
+  claim checks, queued settlement failure handling, explicit recovery wiring);
+  the remaining L4 gaps below stay open. The earlier full run
+  finished with **3546 passed, 1 failed in 1517.72s**; its stale import-export
+  expectation is corrected, but source changed during that run, so it is NOT
+  final acceptance. Full commands, historical results and remaining gaps:
   `VIDEO-WORKBENCH-W3-2-L4-ACCEPTANCE.md`.
-- **NEXT:** Add explicit generated/preserved-audio fixtures, VFR and wrong-
-  parameter negatives, allocation/quarantine fault coverage, acceptance
-  corruption/restart cases, then perform independent review and L5 integrated
-  local restart/privacy/full regression. Continue L1-L5 without
+- **NEXT:** Close durable identity-before-write in `ai/candidates.py`,
+  failed-output quota release, shared 120-second decode deadline/native
+  cancellation and native audio/codec/VFR/WebM coverage before L4 review
+  acceptance. L5 integrated restart/privacy/frozen-source full regression is
+  still pending. Continue L1-L5 without
   routine per-wave approval; do not skip unresolved acceptance findings.
   A separate authenticated API gate precedes UI; real adapter/live use,
   privacy/cost, dependencies and release remain gated.

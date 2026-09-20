@@ -576,11 +576,36 @@ class AIWorkflow:
         return "cancelled" if cancelled else "interrupted"
 
     def _finish_task(self, snapshot, task, state, *, reason_code=None, **changes):
+        never_dispatched = (
+            task["state"] == "queued" and task["upload_boundary"] == "none"
+            and task["post_boundary"] == "not_reached"
+        )
         self._change_task(task, state=state, reason_code=reason_code, **changes)
-        # Until L4 proves absence/issued cleanup, retain the full media reserve.
         for material in snapshot["materializations"]:
             if material["task_id"] == task["task_id"] and material["state"] in {"reserved", "staging"}:
-                material.update(state="quarantined", revision=material["revision"] + 1,
+                releasable = never_dispatched and material["state"] == "reserved" and all(
+                    material[name] is None for name in (
+                        "stage_identity", "original_identity", "manifest_identity",
+                        "digest", "byte_length",
+                    )
+                )
+                if releasable:
+                    target = self.service.media.assets_root / material["asset_id"]
+                    try:
+                        self.service.media._assert_confined(target, self.service.media.assets_root)
+                        try:
+                            target.lstat()
+                        except FileNotFoundError:
+                            pass
+                        else:
+                            releasable = False
+                    except (OSError, MediaIngestError):
+                        releasable = False
+                # Only a queued task proves no local stage was issued. Once
+                # dispatch starts, unknown or uncleared bytes retain capacity.
+                material.update(state="released" if releasable else "quarantined",
+                                reserved_bytes=0 if releasable else material["reserved_bytes"],
+                                revision=material["revision"] + 1,
                                 updated_at=task["updated_at"])
         self._settle(snapshot, task["task_id"])
         return deepcopy(task)
@@ -628,6 +653,7 @@ class AIWorkflow:
     def recover(self, owner):
         with self._locked(owner):
             self._recover_locked()
+            self.service.ai_candidates._recover_locked()
 
     @_port
     def accept_analysis(self, owner, analysis_id, expected_instruction_revision):

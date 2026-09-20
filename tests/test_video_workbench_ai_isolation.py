@@ -1,4 +1,4 @@
-"""Fresh-interpreter and malformed-value checks for W3-1's local boundary."""
+"""Fresh-interpreter and malformed-value checks for the local AI boundary."""
 
 from dataclasses import FrozenInstanceError
 import subprocess
@@ -41,8 +41,9 @@ assert not validation.PREDICATES
 assert "main" not in sys.modules
 assert set(ai.__all__) == {
     "validate_profile", "initial_parameters", "validate_parameters",
-    "create_preset", "validate_intent", "compile_review",
+    "create_preset", "validate_intent", "compile_review", "AIWorkflow",
 }
+assert ai.AIWorkflow.__module__ == "video_workbench.ai.lifecycle"
 """
     result = subprocess.run(
         [sys.executable, "-B", "-c", script], capture_output=True, text=True, timeout=30,

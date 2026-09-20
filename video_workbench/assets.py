@@ -781,7 +781,9 @@ class AssetService:
                 metadata = self.media._read_record(directory, verify_content=False)
                 if metadata is None or (kind is not None and metadata.kind != kind):
                     continue
-                if metadata.origin == "ai_candidate" and self.ai_candidates.claim_accepted(
+                if (
+                    metadata.origin == "ai_candidate" or claims[asset_id]["operation"] == "ai_candidate"
+                ) and self.ai_candidates.claim_accepted(
                     owner, asset_id,
                 ) is None:
                     continue
