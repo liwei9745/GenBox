@@ -2,6 +2,10 @@
 
 ## W3-4 Final Source Freeze / 2026-09-21
 
+- Refreeze after global navigation repair: `leave()` is now safe before workbench
+  mount. Dock + AI browser/API/candidate/P4: **48 passed in 214.41s**.
+  The full run at `ad710a8` was interrupted for this known regression and does
+  not count as whole-repository acceptance. Next rerun full suite on this commit.
 - U1-U3 implemented; review follow-up fixes prompt-entry selected-video button
   state and adds the actual prompt-entry range preparation test.
 - Latest browser/API/candidate/P4 combination: **46 passed in 230.79s**.

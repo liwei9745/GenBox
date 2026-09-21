@@ -389,6 +389,14 @@ def test_u1_prompt_entry_prepares_selected_video(wb):
     assert not errors
 
 
+def test_leave_before_mount_is_safe(wb):
+    page, _, url, _ = wb
+    # A separate document starts on another page: workbench has never mounted.
+    page.goto(url + "/#/dashboard", wait_until="domcontentloaded")
+    page.evaluate("window.genboxWorkbench.leave()")
+    page.evaluate("window.genboxWorkbench.leave()")
+
+
 @pytest.mark.parametrize("preset,prop", [
     ("local_add", "presence"), ("local_remove", "presence"),
     ("local_replace", "identity"), ("attribute_change", "clothing"),

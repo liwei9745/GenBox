@@ -31,6 +31,9 @@ python -m pytest -q tests/test_video_workbench_ai_browser.py tests/test_video_wo
 46 passed in 230.79s
 ```
 
+Navigation repair refreeze: same command plus `tests/test_dock_lock_browser.py`,
+including the new pre-mount-leave regression: **48 passed in 214.41s**.
+
 Playwright Chromium operates against real loopback FastAPI/temporary storage,
 not browser-mocked success responses. Only fault/limit cases intercept selected
 responses. Source/output are the repository's synthetic silent H.264 fixture.
@@ -80,6 +83,11 @@ The first full run at `ddeaef9` was stopped before completion when review found
 the source-button refresh defect; it already showed failures whose details were
 not yet emitted. It is NOT counted as a completed regression. The fixed source
 adds a direct prompt-entry browser test and requires a fresh full run.
+The next run at `ad710a8` was also stopped after reproducing a navigation
+regression: global navigation invokes workbench `leave()` before its first
+mount, and the new cleanup accessed an undefined root. The follow-up guards
+unmounted leave and adds coverage. The independently rerun Dock test now passes;
+only the subsequent full run can establish the final repository result.
 
 ## Local Acceptance Entry
 

@@ -1899,6 +1899,7 @@
     if (selected) selectAsset(selected.asset_id);
   }
   function leave() {
+    if (!mounted) return;
     active = false; generation++; listing++; selection++;
     aiInvalidate();
     clearTimeout(ai.taskTimer); ai.taskRead++;
