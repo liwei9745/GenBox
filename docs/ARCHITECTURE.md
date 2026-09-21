@@ -127,8 +127,12 @@ private durable instructions/consents, explicitly injected offline tasks,
 candidate qualification and journaled populated-project adoption. L4/L5 have
 visual-local acceptance under C1/C2/C3; additional audio qualification remains
 deferred and strict audio semantics unchanged. See the L5 acceptance ledger.
-Online transports and AI-specific public routes await later approved gates.
-Existing generation routes and transports remain unchanged.
+The separately approved A1 API contract now has authenticated local review,
+consent, history, owned fixture dispatch and same-handle private candidate
+streaming/adoption routes. Application execution registries remain empty.
+The final A1 frozen-source regression is tracked in the freeze ledger;
+online transports, AI-first browser UI and public exposure remain separate
+gates. Existing generation routes and transports remain unchanged.
 
 ## Future Message Channel Architecture
 

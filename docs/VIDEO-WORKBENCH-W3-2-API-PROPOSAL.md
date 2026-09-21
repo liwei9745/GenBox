@@ -10,12 +10,12 @@ A1 P1 read/review routes, the bounded fixture-only P2 dispatcher, and P3
 candidate metadata/byte/adoption routes are implemented locally with the
 required targeted safety coverage. Nothing here enables a model or establishes
 live AI quality.
-The previous instruction to continue authorizes preparation, not approval of
-these newly specified clauses.
+The subsequent local approval covers clauses A1/A2/A3 below, not a live
+adapter, browser UI, public exposure or release authorization.
 
 ## 1. Scope And Approval
 
-Approve or revise these clauses together before A1 implementation:
+The approved local clauses are:
 
 - **A1: Authenticated workflow and explicit review.** Add the exact routes,
   bounded requests and field-whitelisted responses below. Separate analysis
@@ -321,9 +321,10 @@ Existing accepted source `447a39b` remains unchanged; its 3662-pass run is
 historical evidence, not an A1 API test result. P4 now has a local synthetic
 HTTP closed-loop test and a same-root service rebuild readback. The subsequent
 `facecec` checkpoint adds real-interpreter HTTP readbacks and reviewed worker
-ownership fixes, passing 3694 tests. A1 still requires the specific remaining
-dispatcher/HTTP evidence in `VIDEO-WORKBENCH-A1-FREEZE-REVIEW.md`; that ledger
-supersedes blanket claims that all targeted evidence is already complete.
+ownership fixes, passing 3694 tests. Test-only checkpoint `963e6ad` closes the
+five remaining dispatcher/HTTP gaps in focused runs and independent static
+review. Final frozen-source full regression is pending. Exact results and
+limitations in `VIDEO-WORKBENCH-A1-FREEZE-REVIEW.md` control acceptance.
 
 Resume only in `GenBox-wb1-20260918`. Read STATUS, this proposal and the
 visual-local L5 evidence. Preserve four untracked `tmp-debug-media*` folders.

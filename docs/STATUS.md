@@ -1,7 +1,14 @@
 # Current Project Status
 
-## Active Phase: WB-3 / A1 Final Evidence Closure
+## Active Phase: WB-3 / W3-3 Provider Qualification Preparation
 
+- **CURRENT / VERIFIED LOCAL 2026-09-21:** Test-only source checkpoint
+  `963e6ad` closes the five listed dispatcher/HTTP evidence gaps in focused
+  testing: **45 passed in 102.98s** across dispatcher, P4 HTTP, candidate API,
+  AI API and process journey. Independent static review found no added blocker.
+  Production code remains `facecec`. Exact frozen-source full regression then
+  passed **3701 in 2073.53s (34:33)**, no failures/skips. A1 offline evidence
+  closure is accepted at this bounded scope; online/provider/UI gates remain.
 - **CURRENT / VERIFIED LOCAL 2026-09-21:** Production/test checkpoint
   `facecec` passes frozen-source full regression:
   `python -m pytest -q -W error::pytest.PytestUnhandledThreadExceptionWarning`
@@ -13,13 +20,11 @@
   Accept/discard retained handles and candidate stream disconnect cleanup
   are verified. This supersedes the partial evidence at `010f399`, not
   the online/UI gates.
-- **NEXT / A1 NOT YET ACCEPTED:** Close remaining dispatcher commit-fault,
-  submission-request disconnect, concurrent first-submit and combined
-  start/lock-failure evidence; finalize HTTP privacy assertions and review.
-  See `VIDEO-WORKBENCH-A1-FREEZE-REVIEW.md` for exact results, limits,
-  superseded failures and the shortest delivery path. Do not start W3-3
-  implementation to bypass these acceptance items. Audio, live requests,
-  private uploads, push/release and new dependencies remain unauthorized.
+- **NEXT / W3-3 PREPARATION:** Prepare official-document qualification for one
+  provider-neutral visual-edit adapter. Declare capability versus fixture
+  evidence versus live evidence; propose any DTO/contract changes before
+  implementation. No real model call, private upload, paid request, audio
+  expansion, public API, push or release is authorized.
 
 - **USER-CONFIRMED / 2026-09-20:** "确认" approves W3-2 contract
   `VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md` revision 1.0-rc3 and the L1-L5
@@ -156,22 +161,29 @@
   and timing/schema rules remain unchanged. Original-soundtrack composition
   is not implemented or authorized. No online capability may be advertised
   from synthetic fixtures.
-- **NEXT / APPROVAL GATE:** Prepare the A0 authenticated API/review/consent/
-  candidate-streaming proposal for explicit approval before implementation.
-  No current visual-local blocker remains. Online provider qualification,
-  AI-first UI and authorized live editing are still undelivered. No real model,
-  private upload, paid request, public API, push or release was performed.
+- **HISTORICAL A0 GATE / RESOLVED:** The subsequent approved local API
+  contract and A1 packets supersede the earlier proposal-preparation gate.
+  Online provider qualification, AI-first UI and authorized live editing
+  remain undelivered. No real model call, private upload, paid request,
+  public exposure, push or release was performed.
 - **A0 PROPOSAL / 2026-09-20:** Drafted
   `VIDEO-WORKBENCH-W3-2-API-PROPOSAL.md` revision 0.2. Independent review
   found two P2 gaps; the revision adds the legacy non-silent consent admission
   check and exact expected-output projection. It specifies exact
   authenticated routes, bounded request/response DTOs, private review and
   consent, offline fixture-only execution, restart/reconciliation behavior,
-  same-handle candidate streaming and the finite A1 test packets. This is a
-  proposal only for the not-yet-implemented packets: no scheduler, browser
-  preview or live adapter were implemented, and no A0 approval is implied.
-  User approval is required for the full A1/A2/A3 clauses before
-  submission/executor/candidate code changes.
+  same-handle candidate streaming and the finite A1 test packets. It was
+  subsequently approved for local implementation as recorded in that contract;
+  P1-P4 below implement that bounded authorization, not browser UI or live
+  adapter approval.
+- **A1 OFFLINE ACCEPTED / 2026-09-21:** Frozen source `963e6ad` passed the
+  complete repository command
+  `python -m pytest -q -W error::pytest.PytestUnhandledThreadExceptionWarning`
+  with **3701 passed in 2073.53s (34:33)** and no failures/skips. This closes
+  the five dispatcher/HTTP evidence gaps listed in the freeze ledger. The
+  acceptance is limited to authenticated local fixture/API behavior, recovery,
+  privacy and candidate adoption. It is not online model, browser UI, live
+  quality or deployment evidence.
 - **A1 P1 LOCAL / 2026-09-20:** Authenticated capability discovery,
   instruction projections, analysis/edit plan review, consent read/create,
   task/analysis projections and bounded history cursors are implemented.

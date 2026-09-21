@@ -1,6 +1,7 @@
 # WB-3 Readiness And Execution Queue
 
-Date: 2026-09-20. Status: W3-1 LOCAL PASS; W3-2 approved, L1 in progress.
+Date: 2026-09-21. Status: W3-1 LOCAL PASS; W3-2 L1-L5 visual-local PASS;
+A1 offline API final frozen-source regression pending.
 WB-2 accepted locally at production `fd58b6e`; evidence/test checkpoint `3f3f8d0`.
 
 ## Phase Objective
@@ -39,22 +40,18 @@ One successful trial cannot verify all six presets or every provider profile.
 - Human: new contracts/storage versions, actual upload/cost, new dependencies/
   licenses, production operations and every Git push/release.
 
-Current action: implement the user-approved, independently reviewed contract
-[revision 1.0-rc3](VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md) and
-[execution packet](VIDEO-WORKBENCH-W3-2-EXECUTION.md)
-following
-[W3-1 local acceptance](VIDEO-WORKBENCH-W3-1-ACCEPTANCE.md).
-Coordinator/test implementer/independent reviewer completed the bounded W3-1
-packet. User confirmation on 2026-09-20 approves the exact W3-2 contract
-1.0-rc3 and local L1-L5 packet. No online activity is authorized.
-Historical revision 0.2 was not approval-ready. The consolidated proposal
-resolves D1-D8 and incorporates subsequent independent-review findings.
-Final rc3 scoped review found no remaining P1/P2 blockers; runtime tests and
-implementation are not claimed by that documentation review.
-No new public routes are introduced in the local packet. It explicitly
-proposes a separate candidate origin/claim and project-admission boundary,
-including an additive accepted-asset origin view, subject to exact approval.
-L1-L5 are one bounded local implementation authorization, not repeated gates.
+Current action: collect the final full regression at frozen source `963e6ad`
+and record A1 offline acceptance only on success. W3-2 L1-L5 visual-local
+acceptance is already recorded under approved C1/C2/C3, and the separately
+approved [local API contract](VIDEO-WORKBENCH-W3-2-API-PROPOSAL.md) has
+authenticated routes and fixture-only execution. Five final evidence gaps
+passed focused tests and independent static review; see the
+[freeze ledger](VIDEO-WORKBENCH-A1-FREEZE-REVIEW.md).
+
+After A1, prepare W3-3 official-document qualification for one source-video
+visual-edit adapter. Propose any necessary contract changes before implementing
+them. No online activity, extra audio processing or public exposure is
+authorized. W3-4 browser UI and W3-5 live verification remain undelivered.
 
 ## Required Alignment At Each Exit
 
