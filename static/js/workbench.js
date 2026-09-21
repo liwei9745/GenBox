@@ -38,6 +38,203 @@
     { plan_id: pendingIDs[0], idempotency_key: pendingIDs[1] } : null;
   var exportPlanning = false, exportSubmitting = false;
   var latestProject = readIDs('project', /^prj_[0-9a-f]{32}$/)[0] || '';
+  var ai = { projectID: '', clipID: '', instruction: null, dirty: false, busy: false,
+    epoch: 0, history: [], profiles: [], mode: 'unavailable', loading: false };
+  var AI_PRESETS = [['local_add', '局部添加'], ['local_remove', '局部移除'],
+    ['local_replace', '局部替换'], ['attribute_change', '属性修改'],
+    ['global_change', '全局修改'], ['complex_edit', '复杂编辑'], ['free_edit', '自由指令']];
+  var AI_PROPERTIES = [['presence', '存在'], ['identity', '身份'], ['appearance', '外观'],
+    ['clothing', '服装'], ['motion', '动作'], ['background', '背景'], ['lighting', '光照'],
+    ['camera', '镜头'], ['style', '风格'], ['other', '其他']];
+
+  function aiUnsaved() {
+    return ai.busy || (ai.dirty && !window.confirm('放弃未保存的手工意图？'));
+  }
+  function aiNotice(text) { byId('wbAINotice').textContent = text; }
+  function aiInvalidate() {
+    ai.epoch++;
+    if (ai.plan) ai.plan = null;
+    if (byId('wbAIReview')) byId('wbAIReview').replaceChildren();
+  }
+  function aiEdited() {
+    ai.dirty = true; aiInvalidate(); aiRender();
+  }
+  function aiRow(kind, value) {
+    var row = element('div', 'wb-ai-row'), target = element('input'), prop = element('select');
+    target.value = value && value.target || ''; target.maxLength = 256;
+    target.placeholder = '对象'; target.setAttribute('aria-label', kind === 'changes' ? '修改对象' : '保留对象');
+    AI_PROPERTIES.forEach(function (item) { prop.add(new Option(item[1], item[0])); });
+    prop.value = value && value.property || 'appearance'; prop.setAttribute('aria-label', '属性');
+    row.append(target, prop);
+    if (kind === 'changes') {
+      var text = element('input'); text.value = value && value.instruction || '';
+      text.maxLength = 8000; text.placeholder = '修改要求'; text.setAttribute('aria-label', '修改要求'); row.append(text);
+    }
+    var remove = button('×', function () { row.remove(); aiEdited(); }, 'wb-icon-button');
+    remove.title = '移除此项'; remove.setAttribute('aria-label', '移除此项'); row.append(remove);
+    row.addEventListener('input', aiEdited); row.addEventListener('change', aiEdited);
+    byId(kind === 'changes' ? 'wbAIChanges' : 'wbAIPreserve').append(row);
+  }
+  function aiRows(kind) {
+    return Array.from(byId(kind === 'changes' ? 'wbAIChanges' : 'wbAIPreserve').children).map(function (row) {
+      var inputs = row.querySelectorAll('input'), result = { target: inputs[0].value.trim(), property: row.querySelector('select').value };
+      if (kind === 'changes') result.instruction = inputs[1].value.trim();
+      return result;
+    });
+  }
+  function aiFill(value) {
+    ai.instruction = value || null; ai.dirty = false;
+    byId('wbAIPreset').value = value ? value.preset_id : 'free_edit';
+    byId('wbAIInstruction').value = value ? value.user_instruction : '';
+    byId('wbAITarget').value = value ? value.target_description : '';
+    byId('wbAIChanges').replaceChildren(); byId('wbAIPreserve').replaceChildren();
+    (value ? value.changes : []).forEach(function (item) { aiRow('changes', item); });
+    (value ? value.preserve : []).forEach(function (item) { aiRow('preserve', item); });
+    aiInvalidate(); aiRender();
+  }
+  function aiClips() {
+    return tracks.flatMap(function (track) { return track.clips; }).filter(function (clip) {
+      return refs.some(function (ref) { return ref.asset_id === clip.asset_id && ref.kind === 'video'; });
+    });
+  }
+  function aiClip() { return aiClips().find(function (clip) { return clip.clip_id === ai.clipID; }); }
+  function aiRender() {
+    if (!byId('wbAIClip')) return;
+    var clips = aiClips(), select = byId('wbAIClip');
+    select.replaceChildren(new Option('选择视频片段', ''));
+    clips.forEach(function (clip, index) {
+      select.add(new Option((index + 1) + ' · ' + seconds(clip.source_in_us) + '–' + seconds(clip.source_out_us) + ' 秒', clip.clip_id));
+    });
+    select.value = ai.clipID;
+    var clip = aiClip(), clean = cleanExportProject();
+    byId('wbAISource').textContent = clip ? clip.asset_id + ' · 源 ' + seconds(clip.source_in_us) + '–' + seconds(clip.source_out_us) + ' 秒' : '尚未选择视频片段';
+    byId('wbAIOrigin').textContent = ai.dirty ? '手工填写 · 未保存' :
+      ai.instruction ? (ai.instruction.target_origin === 'manual' ? '手工填写 · 已保存' : '已审阅分析结果') : '手工填写';
+    byId('wbAIAvailability').textContent = ai.mode === 'offline_fixture' ?
+      '隔离模拟测试 · 非真实 AI' : 'AI 理解/编辑不可用';
+    byId('wbAISave').disabled = !clean || !clip || ai.busy || ai.loading;
+    byId('wbAIRestore').disabled = !project || ai.busy || ai.loading;
+    byId('wbAIRange').disabled = !clip || saving || editing || ai.busy;
+    byId('wbAIPrepare').disabled = !selected || selected.kind !== 'video' || saving || editing || ai.busy;
+    byId('wbAIPreflight').disabled = true;
+    byId('wbAIForm').disabled = ai.busy || ai.loading;
+    byId('wbAIClip').disabled = ai.busy || ai.loading;
+    byId('wbAIDraftState').textContent = !clean ? '工程尚未保存，不能保存意图或预检' :
+      ai.loading ? '正在读取意图记录' : '';
+  }
+  function aiSync() {
+    if (!byId('wbAIClip')) return;
+    var id = project ? project.project_id : '';
+    if (ai.projectID !== id) {
+      ai.projectID = id; ai.clipID = ''; ai.history = []; aiFill(null);
+      if (active && id) aiRestore(false);
+    }
+    aiRender();
+  }
+  async function aiHistory(kind, signal) {
+    var items = [], cursor = null, path = '/ai/projects/' + ai.projectID + '/history';
+    do {
+      var result = await json(path, { method: 'POST', json: { kind: kind, cursor: cursor, limit: 50 }, signal: signal });
+      items.push(...result.items); cursor = result.next_cursor;
+    } while (cursor);
+    return items;
+  }
+  async function aiRestore(explicit) {
+    if (!project || ai.busy || ai.loading || (explicit && aiUnsaved())) return;
+    var pid = project.project_id, epoch = ++ai.epoch;
+    ai.loading = true; aiRender();
+    try {
+      var entries = await aiHistory('instructions');
+      if (!active || epoch !== ai.epoch || ai.projectID !== pid) return;
+      ai.history = entries;
+      var choice = byId('wbAIHistory'); choice.replaceChildren(new Option('已保存意图', ''));
+      entries.slice().reverse().forEach(function (entry, index) { choice.add(new Option('意图 ' + (entries.length - index) + ' · v' + entry.revision, entry.id)); });
+      var latest = entries[entries.length - 1];
+      if (latest) {
+        var value = await json('/ai/projects/' + pid + '/instructions/' + latest.id);
+        if (!active || epoch !== ai.epoch || ai.projectID !== pid) return;
+        ai.clipID = value.clip_id; choice.value = latest.id; aiFill(value);
+        aiNotice('已恢复手工意图记录。');
+      } else { aiFill(null); aiNotice('暂无已保存意图。'); }
+    } catch (error) { if (active && ai.projectID === pid) aiNotice(message(error)); }
+    finally { ai.loading = false; aiRender(); }
+  }
+  async function aiLoadInstruction(id) {
+    if (!id || !project || aiUnsaved()) return;
+    var pid = project.project_id, epoch = ++ai.epoch;
+    ai.loading = true; aiRender();
+    try {
+      var value = await json('/ai/projects/' + pid + '/instructions/' + id);
+      if (active && epoch === ai.epoch && ai.projectID === pid) { ai.clipID = value.clip_id; aiFill(value); aiNotice('已读取意图记录。'); }
+    } catch (error) { if (active && ai.projectID === pid) aiNotice(message(error)); }
+    finally { ai.loading = false; aiRender(); }
+  }
+  async function aiSave() {
+    var clip = aiClip();
+    if (!cleanExportProject() || !clip || ai.busy || ai.loading) return;
+    var pid = project.project_id, revision = project.revision, epoch = ++ai.epoch, old = ai.instruction;
+    var fields = { instruction_id: old && old.clip_id === clip.clip_id ? old.instruction_id : null,
+      clip_id: clip.clip_id, preset_id: byId('wbAIPreset').value,
+      user_instruction: byId('wbAIInstruction').value.trim(), target_description: byId('wbAITarget').value.trim(),
+      changes: aiRows('changes'), preserve: aiRows('preserve'), unresolved: [] };
+    if (!fields.user_instruction) { aiNotice('请输入编辑指令。'); return; }
+    if (!fields.target_description) fields.unresolved.push('target_description_required');
+    ai.busy = true; aiRender();
+    try {
+      var value = await json('/ai/projects/' + pid + '/instructions', { method: 'POST',
+        json: { expected_head_revision: fields.instruction_id ? old.revision : 0, fields: fields } });
+      if (!active || epoch !== ai.epoch || ai.projectID !== pid || project.revision !== revision) return;
+      aiFill(value); aiNotice('手工意图已保存，未进行 AI 理解或模型调用。');
+      var choice = byId('wbAIHistory');
+      if (!Array.from(choice.options).some(function (option) { return option.value === value.instruction_id; }))
+        choice.add(new Option('意图 · v' + value.revision, value.instruction_id));
+      choice.value = value.instruction_id;
+    } catch (error) { aiNotice(message(error) + ' 意图草稿仍保留；不自动重发。'); }
+    finally { ai.busy = false; aiRender(); }
+  }
+  async function aiDiscover() {
+    try {
+      var value = await json('/ai/profiles');
+      if (!active) return;
+      ai.profiles = value.profiles; ai.mode = value.execution_mode; aiRender();
+    } catch (_) { ai.profiles = []; ai.mode = 'unavailable'; aiRender(); }
+  }
+  function aiMount() {
+    var host = element('section', 'wb-ai'); host.setAttribute('aria-label', '提示词编辑');
+    host.innerHTML = `
+      <div class="wb-section-heading"><h2>提示词编辑</h2><span id="wbAIAvailability" role="status">AI 理解/编辑不可用</span></div>
+      <div class="wb-ai-source"><label>视频片段<select id="wbAIClip"></select></label>
+        <button type="button" id="wbAIPrepare" class="wb-button">使用所选视频</button>
+        <button type="button" id="wbAIRange" class="wb-button">调整源区间</button>
+        <span id="wbAISource" class="wb-muted"></span></div>
+      <fieldset id="wbAIForm" class="wb-ai-form">
+        <label>编辑类型<select id="wbAIPreset"></select></label>
+        <label>编辑指令<textarea id="wbAIInstruction" maxlength="8000" rows="3"></textarea></label>
+        <label>目标描述<textarea id="wbAITarget" maxlength="8000" rows="3"></textarea></label>
+        <div class="wb-ai-lists"><div><div class="wb-section-heading"><h2>修改清单</h2><button type="button" id="wbAIAddChange" class="wb-icon-button" title="添加修改项" aria-label="添加修改项">+</button></div><div id="wbAIChanges"></div></div>
+          <div><div class="wb-section-heading"><h2>保留清单</h2><button type="button" id="wbAIAddPreserve" class="wb-icon-button" title="添加保留项" aria-label="添加保留项">+</button></div><div id="wbAIPreserve"></div></div></div>
+      </fieldset>
+      <div class="wb-ai-actions"><span id="wbAIOrigin">手工填写</span><button type="button" id="wbAISave" class="wb-button wb-primary">保存手工意图</button>
+        <select id="wbAIHistory" aria-label="已保存意图"><option value="">已保存意图</option></select><button type="button" id="wbAIRestore" class="wb-button">恢复最新记录</button>
+        <button type="button" id="wbAIPreflight" class="wb-button" disabled>能力预检</button></div>
+      <p id="wbAIDraftState" class="wb-muted"></p><p id="wbAINotice" role="status"></p><div id="wbAIReview"></div>`;
+    root.querySelector('.wb-workspace').before(host);
+    AI_PRESETS.forEach(function (item) { byId('wbAIPreset').add(new Option(item[1], item[0])); });
+    byId('wbAIPreset').value = 'free_edit';
+    ['wbAIPreset', 'wbAIInstruction', 'wbAITarget'].forEach(function (id) { byId(id).addEventListener('input', aiEdited); });
+    byId('wbAIAddChange').onclick = function () { if (byId('wbAIChanges').children.length < 16) { aiRow('changes'); aiEdited(); } };
+    byId('wbAIAddPreserve').onclick = function () { if (byId('wbAIPreserve').children.length < 16) { aiRow('preserve'); aiEdited(); } };
+    byId('wbAISave').onclick = aiSave;
+    byId('wbAIRestore').onclick = function () { aiRestore(true); };
+    byId('wbAIHistory').onchange = function () { aiLoadInstruction(this.value); };
+    byId('wbAIClip').onchange = function () {
+      if (aiUnsaved()) { this.value = ai.clipID; return; }
+      ai.clipID = this.value; aiFill(null);
+      var clip = aiClip(); if (clip) selectAsset(clip.asset_id, false, clip.clip_id);
+    };
+    byId('wbAIPrepare').onclick = function () { if (selected && selected.kind === 'video') openClipEditor(null, selected.asset_id); };
+    byId('wbAIRange').onclick = function () { if (aiClip()) openClipEditor(ai.clipID); };
+  }
 
   function byId(id) { return root.querySelector('#' + id); }
   function element(tag, className, text) {
@@ -304,8 +501,9 @@
       if (!dialog) importFiles(Array.from(event.dataTransfer.files));
     });
     window.addEventListener('beforeunload', function (event) {
-      if (dirty || saving || importing) { event.preventDefault(); event.returnValue = ''; }
+      if (dirty || saving || importing || ai.dirty || ai.busy) { event.preventDefault(); event.returnValue = ''; }
     });
+    aiMount();
     mounted = true;
     resetHistory(); renderReferences(); renderProject(); renderTimeline();
   }
@@ -315,6 +513,7 @@
   }
   function changed() { if (!saving && !editing) { recordChange(); renderProject(); } }
   function renderProject() {
+    aiSync();
     byId('wbSaveState').textContent = saving ? '正在保存…' : conflict ? '保存冲突 · 草稿保留' : dirty ? '有未保存更改' : project ? '已保存' : '尚未保存';
     byId('wbSaveState').classList.toggle('is-dirty', dirty);
     byId('wbProjectID').textContent = project ? project.project_id : '未保存';
@@ -434,7 +633,7 @@
       selected.asset_id !== id && !unavailable.has(selected.asset_id);
   }
   function newProject() {
-    if (saving || editing || (dirty && !window.confirm('放弃未保存草稿并新建工程？'))) return;
+    if (saving || editing || aiUnsaved() || (dirty && !window.confirm('放弃未保存草稿并新建工程？'))) return;
     project = null; refs = []; tracks = emptyTracks(); dirty = false; conflict = false; unavailable.clear();
     selection++; selected = null; clearPreview(); renderDetails();
     latestProject = ''; remember('project', []);
@@ -447,7 +646,7 @@
     latestProject = project.project_id; remember('project', [latestProject]);
   }
   async function saveProject(asCopy, upgrade) {
-    if (saving || editing) return;
+    if (saving || editing || ai.busy || (asCopy && aiUnsaved())) return;
     var title = byId('wbProjectTitle').value.trim();
     if (!title || title.length > 200 || /[\u0000-\u001f\u007f]/.test(title)) { announce('请输入有效工程名称（1–200 字）。', true); return; }
     saving = true; renderProject(); renderReferences();
@@ -483,7 +682,7 @@
     } finally { saving = false; renderProject(); renderReferences(); }
   }
   async function loadProject(id) {
-    if (saving || editing) return;
+    if (saving || editing || aiUnsaved()) return;
     saving = true; renderProject();
     try {
       var loaded = await json('/projects/' + id);
@@ -676,6 +875,7 @@
     } finally { editing = false; renderProject(); renderReferences(); if (applied) refreshClipPreview(); }
   }
   function renderTimeline() {
+    aiRender();
     var container = byId('wbTracks');
     if (!container) return;
     byId('wbUndo').disabled = saving || editing || !undoStack.length;
@@ -1342,6 +1542,8 @@
         if (!jobs.has(id)) jobs.set(id, { job: { job_id: id, operation: 'export', state: 'preparing', stage: 'lookup' }, names: [] });
       });
       renderExportState();
+      aiSync(); aiDiscover();
+      if (project && !ai.instruction && !ai.dirty) aiRestore(false);
       renderJobs(); pollJobs();
     } finally {
       connecting = false;
@@ -1357,6 +1559,7 @@
   }
   function leave() {
     active = false; generation++; listing++; selection++;
+    aiInvalidate();
     clearTimeout(timer); closeDialog(); clearPreview();
   }
   window.addEventListener('pagehide', function () { if (mounted) leave(); });

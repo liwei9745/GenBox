@@ -1,4 +1,24 @@
 /* Scoped WB-1 surfaces; legacy generation workspaces are intentionally untouched. */
+#pageWorkbench .wb-ai { padding: 14px 16px; border-bottom: 1px solid var(--wb-border); }
+#pageWorkbench .wb-ai-source, #pageWorkbench .wb-ai-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+#pageWorkbench .wb-ai-source label { min-width: 180px; }
+#pageWorkbench .wb-ai-source span { overflow-wrap: anywhere; font-size: 11px; }
+#pageWorkbench .wb-ai-form { border: 0; padding: 0; margin: 12px 0; display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr); gap: 12px; min-width: 0; }
+#pageWorkbench .wb-ai label { display: grid; gap: 6px; font-size: 12px; min-width: 0; }
+#pageWorkbench .wb-ai textarea { width: 100%; min-height: 80px; max-height: 220px; resize: vertical; overflow: auto; padding: 8px; font: inherit; color: inherit; background: var(--wb-surface); border: 1px solid var(--wb-border); border-radius: 5px; }
+#pageWorkbench .wb-ai-lists { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+#pageWorkbench .wb-ai-row { display: grid; grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1.5fr) 30px; gap: 6px; margin-bottom: 6px; }
+#pageWorkbench #wbAIPreserve .wb-ai-row { grid-template-columns: minmax(0, 1fr) 100px 30px; }
+#pageWorkbench .wb-ai-actions select { width: auto; max-width: 220px; }
+#pageWorkbench #wbAIAvailability, #pageWorkbench #wbAIOrigin { font-size: 12px; color: var(--wb-muted); }
+#pageWorkbench #wbAINotice, #pageWorkbench #wbAIDraftState { font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  #pageWorkbench .wb-ai-form, #pageWorkbench .wb-ai-lists { grid-template-columns: minmax(0, 1fr); }
+  #pageWorkbench .wb-ai-row { grid-template-columns: minmax(0, 1fr) 80px 30px; }
+  #pageWorkbench .wb-ai-row input:nth-of-type(2) { grid-column: 1 / 3; grid-row: 2; }
+  #pageWorkbench .wb-ai-row button { grid-column: 3; grid-row: 1; }
+  #pageWorkbench .wb-ai .wb-section-heading { flex-wrap: wrap; }
+}
 #pageWorkbench {
   --wb-border: var(--border-strong, #d8dce1);
   --wb-surface: var(--bg-surface, #fff);

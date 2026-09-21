@@ -1,5 +1,25 @@
 # Current Project Status
 
+## W3-4 U1 Offline UI / 2026-09-21
+
+- G1 approval checkpoint: `5c82016`. U1 adds a prompt-first entry above auxiliary
+  preparation, existing video-clip/source-range selection, seven preset IDs,
+  target/change/preserve fields and authenticated manual instruction save/restore.
+- Existing API only: profiles, project instructions and paginated history.
+  Default profiles are empty, AI understanding/editing explicitly unavailable.
+  Unsaved projects cannot save intent or preflight; unsaved intent replacement
+  requires confirmation. Save errors retain drafts and do not retry.
+- Evidence: `python -m pytest -q tests/test_video_workbench_ai_browser.py
+  tests/test_video_workbench_ai_api.py -W
+  error::pytest.PytestUnhandledThreadExceptionWarning`: **21 passed in 60.21s**.
+  Real loopback API and Chromium, synthetic media; desktop 1440x900 and narrow
+  390x844 screenshots and overflow assertions. Seven preset save shapes, manual
+  provenance, refresh restore, dirty-project protection and failed-save covered.
+- No real model, credential read, provider activation or private upload.
+  U2/U3 not yet implemented. Next: capability/plan/consent/task UI, then private
+  comparison/adoption. Full regression only after source freeze. W3-3 PARTIAL,
+  C1/C2/E1-E4 and missing real understanding remain unchanged.
+
 ## Prompt-First Workflow Alignment / 2026-09-21
 
 - **USER-CONFIRMED:** `eda96ea` is the accepted W3-5 offline repair checkpoint,
