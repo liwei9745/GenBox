@@ -56,6 +56,37 @@ no transport or streaming claim follows. Synthetic output is deliberately
 not valid MP4; MIME is only declared. Native candidate qualification remains
 mandatory and unchanged.
 
+## Offline Lifecycle Checkpoint (2026-09-21)
+
+The approved offline packet now contains `video_workbench/ai/omni_fixture.py`.
+It is an explicitly injected callback fixture over the existing `AIRunner`;
+it is not an HTTP client, provider registration, upload implementation or
+Google DTO. It covers only the bounded local states needed to exercise the
+documented lifecycle:
+
+- Files-like `PROCESSING -> ACTIVE` and `FAILED` handling;
+- one submit boundary with opaque in-memory handles;
+- `in_progress -> completed|failed` polling;
+- the already-qualified inline `steps -> model_output -> video` parser;
+- upload failure before submit, submission uncertainty without retry, and
+  post-submit failure without candidate publication.
+
+The fixture preserves existing task uncertainty and private-candidate
+handoff semantics. It does not prove the vendor's upload state names,
+idempotency, cancellation, retention, account/region availability, output
+quality, silent output or strict `preserve_source`. Those remain unqualified.
+The fixture's handles, status envelope and byte limits are local test
+vocabulary, not provider wire claims.
+
+Focused command:
+
+```text
+python -m pytest -q tests/test_video_workbench_ai_omni.py tests/test_video_workbench_ai_omni_wire.py tests/test_video_workbench_ai_omni_fixture.py tests/test_video_workbench_ai_contracts.py tests/test_video_workbench_ai_api.py tests/test_video_workbench_ai_isolation.py -W error::pytest.PytestUnhandledThreadExceptionWarning
+```
+
+Result: **457 passed in 15.86s**. This is scoped offline evidence, not W3-3
+acceptance or online capability.
+
 ## Next Work
 
 Continue approved W3-3: pin Files/Interactions reference schemas, map

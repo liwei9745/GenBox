@@ -179,6 +179,14 @@ It discards private input/thought echoes and rejects output URI rather than
 fetching it. Returned bytes are explicitly unqualified; no native decode,
 ownership/adoption or runtime dispatch is granted.
 
+`video_workbench/ai/omni_fixture.py` now supplies a test-only lifecycle harness
+around the existing `AIRunner`. It covers local Files-like processing states,
+one submit boundary, bounded polling, inline-result parsing, upload failure,
+submission uncertainty and post-submit failure. Opaque `fixture_` handles are
+in-memory test values only; no provider identifiers, URLs or credentials are
+accepted. Successful bytes still enter the existing private candidate
+qualification path and are not automatically adopted.
+
 The discarded first draft passed 14 tests (and 325 combined) but incorrectly
 suggested wire qualification, declared silent/preserved outputs and omitted
 full selection binding. Those counts are not final acceptance evidence.
@@ -202,6 +210,17 @@ Result: **445 passed in 5.64s**. These are overlapping scoped results, not
 a new full-repository freeze or W3-3 acceptance. Independent static review
 closed the normalization finding and found no additional wire-subset blocker.
 The reviewer did not rerun the suite or verify official sources independently.
+
+The subsequent lifecycle fixture command added twelve focused cases and
+re-ran the surrounding Omni/contracts/API/isolation suites:
+
+```text
+python -m pytest -q tests/test_video_workbench_ai_omni.py tests/test_video_workbench_ai_omni_wire.py tests/test_video_workbench_ai_omni_fixture.py tests/test_video_workbench_ai_contracts.py tests/test_video_workbench_ai_api.py tests/test_video_workbench_ai_isolation.py -W error::pytest.PytestUnhandledThreadExceptionWarning
+```
+
+Result: **457 passed in 15.86s**. This closes only the local fixture evidence
+gap; it does not qualify the Google Files/Interactions transport, output
+policy, account, region, pricing, retention, cancellation or live quality.
 
 ## Next Gate
 

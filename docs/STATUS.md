@@ -46,6 +46,17 @@
   subsequently loaded and its REST examples were inspected. Complete transport
   and silent/timing qualification remain open. W3-3 is PARTIAL, not accepted;
   no whole-repository rerun for this subpacket.
+- **W3-3 OFFLINE LIFECYCLE CHECKPOINT / 2026-09-21:** Added the explicit
+  test-only `video_workbench/ai/omni_fixture.py` harness over the existing
+  `AIRunner`. It covers local Files-like processing, one submit boundary,
+  bounded polling, inline result parsing, upload failure, submission
+  uncertainty and post-submit failure without retry or candidate publication.
+  No provider wire DTO, network client, credential, registry or audio behavior
+  was added. Scoped command:
+  `python -m pytest -q tests/test_video_workbench_ai_omni.py tests/test_video_workbench_ai_omni_wire.py tests/test_video_workbench_ai_omni_fixture.py tests/test_video_workbench_ai_contracts.py tests/test_video_workbench_ai_api.py tests/test_video_workbench_ai_isolation.py -W error::pytest.PytestUnhandledThreadExceptionWarning`
+  -> **457 passed in 15.86s**. W3-3 remains PARTIAL; official lifecycle,
+  output-policy, account/region, retention, cancellation and live quality
+  remain unqualified.
 
 - **USER-CONFIRMED / 2026-09-20:** "确认" approves W3-2 contract
   `VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md` revision 1.0-rc3 and the L1-L5
