@@ -1,12 +1,15 @@
 # WB-3 W3-3 Provider Qualification Proposal
 
-Date: 2026-09-21. Revision: 0.1. Status: PROPOSAL; no live adapter enabled.
+Date: 2026-09-21. Revision: 0.1, evidence correction addendum.
+Status: USER-APPROVED LOCAL PACKET; PARTIAL IMPLEMENTATION, NOT ACCEPTED.
+No live adapter enabled. This addendum corrects evidence claims, not scope,
+audio policy, API contracts or the user's approval.
 Parent contracts: [provider contract](VIDEO-WORKBENCH-PROVIDERS.md),
 [W3-2 API contract](VIDEO-WORKBENCH-W3-2-API-PROPOSAL.md).
 
-## Decision Requested
+## Approved Decision
 
-Approve the bounded W3-3 qualification packet below:
+The user approved revision 0.1 with "批准，并继续下一步". The bounded packet is:
 
 1. qualify one documented online visual-edit profile for `gemini-omni-1.1-flash`
    without enabling it in the application registry;
@@ -21,36 +24,32 @@ Approval does not authorize a paid/live trial. A later W3-5 authorization is
 required for any real model call and separately names the model, media,
 region/account, privacy disclosure and cost limit.
 
-## Official Evidence Snapshot
+## Evidence Correction
 
-Evidence level is **documented**, not fixture-verified or live-verified.
-The official Omni page was read on 2026-09-21:
+**EVIDENCE CORRECTION / 2026-09-21:** The preceding revision claimed an
+official-page read, exact edit task fields, ten-second vendor limit and
+regional restrictions without retaining inspectable evidence. Initial
+implementation-time retrievals failed:
 
-- `https://ai.google.dev/gemini-api/docs/omni`
-- model: `gemini-omni-1.1-flash`
-- REST surface: `POST /v1beta/interactions`
-- documented task values include `text_to_video`, `image_to_video`,
-  `reference_to_video`, `edit`, and `extend`;
-- stateful editing uses `previous_interaction_id` for iterative edits;
-- uploaded-video editing is documented through the Files API, with an input
-  video and text instruction;
-- the page documents simple edit prompts and a “keep everything else the same”
-  instruction pattern;
-- the page documents uploaded-video editing restrictions, including a maximum
-  upload duration of 10 seconds, regional unavailability in EEA/Switzerland/
-  UK for uploaded-video edit/extension, and no voice editing;
-- generated audio is part of the documented model behavior. This proposal
-  does not adopt generated audio and keeps GenBox's existing silent first
-  adapter output policy.
+- web tool requests returned no usable content;
+- Agent Reach/Jina read of the public Omni page failed without content;
+- `curl.exe -L --max-time 45 -sS` of the official page timed out after 45003 ms;
+- an in-app browser navigation initially timed out.
 
-These statements establish a candidate wire profile only. They do not prove
-GenBox's account, region, endpoint, quota, result bytes, privacy retention or
-visual quality.
+Public source to recheck: `https://ai.google.dev/gemini-api/docs/omni`.
+The same browser tab subsequently loaded. A fresh page snapshot and its REST
+tab now provide inspectable documentation evidence; see
+[Omni source evidence](VIDEO-WORKBENCH-W3-3-OMNI-EVIDENCE.md) for section anchors,
+observed fields, inconsistencies and limits. No credentials, prompts or media
+were sent. Do not rely on the earlier summary or fabricated fixture fields
+as a wire schema. Complete Files/Interactions lifecycle, retention and output
+qualification remain unfinished. Model-list, generation or understanding
+support cannot qualify source-video editing.
 
-The current Veo documentation is retained as a generation/reference
-comparison, not as evidence for source-video editing. A model-list entry,
-image-to-video support or video-understanding support cannot promote a profile
-to `video_edit`.
+The ten-second selected-interval limit is retained as the approved local
+envelope and was confirmed in the recovered page's limitations section.
+Current code's byte,
+dimension and MIME limits are GenBox-local constraints, not provider claims.
 
 ## Proposed Profile
 
@@ -58,14 +57,14 @@ to `video_edit`.
 | --- | --- | --- |
 | `adapter_id` | `google-omni-interactions` | local proposal |
 | `provider_id` | `google` | existing provider identity |
-| `model_id` | `gemini-omni-1.1-flash` | official documentation |
-| `operation` | `video_edit` | documented `edit` task and uploaded-video workflow |
-| `readiness` | `experimental` | no fixture/live qualification yet |
+| `model_id` | `gemini-omni-1.1-flash` | candidate identity; wire qualification pending |
+| `operation` | `video_edit` | intended operation, not an execution grant |
+| `readiness` | `unavailable / missing_evidence` | only tests explicitly inject experimental fixtures |
 | source role | exactly one `source_video` | mapped from GenBox canonical intent |
-| initial duration bound | `<= 10s` uploaded selected interval | documented restriction |
+| initial duration bound | `<= 10s` selected interval | local envelope; recovered official limitations agree |
 | references | none in first adapter packet | reduce unqualified combinations |
-| transport | async-capable interaction with Files API input | documented surface; exact adapter mapping pending |
-| output | private candidate, silent policy at GenBox boundary | local contract, not provider claim |
+| transport | async synthetic fixture, no network implementation | exact adapter mapping pending |
+| output | duration/audio/canvas unknown | do not declare vendor silence or preservation |
 | cancellation/reconciliation | unavailable until fixture contract is proven | fail closed |
 
 The ten-second bound applies to the selected interval sent to the provider,
@@ -85,7 +84,7 @@ validated adapter options
 consent and idempotency context
 ```
 
-The adapter compiles this into a provider-owned request:
+The intended future adapter flow, still subject to exact source qualification:
 
 ```text
 Files API upload of the selected source interval
@@ -97,9 +96,14 @@ No browser-supplied URL, filesystem path, credential, remote handle or
 provider JSON is accepted. Provider handles remain private and never appear in
 ordinary task, history or diagnostic projections.
 
-`preserve_source` remains local retention semantics. “Keep everything else the
-same” is a prompt hint, not a guarantee and not a replacement for the local
-preservation contract.
+Correction: `preserve_source` is the strict AUDIO policy defined by W3-2
+section 8, not merely original-file retention. It requires both tracks absent
+or matching canonical decoded PCM, native sample rate/layout/count and exact
+timeline alignment. Original-file retention is a separate invariant.
+`silent` requires no audio in the candidate. No local stripping, mixing,
+retiming or prompt-only promise can satisfy that requirement by substitution.
+If an online profile cannot establish the approved output requirements, it
+remains unavailable; a different audio policy requires a separate proposal.
 
 ## Offline Qualification Packet
 
@@ -115,7 +119,7 @@ preservation contract.
 ### Required tests
 
 1. canonical prompt and reviewed target compile to one deterministic request;
-2. source interval is bounded to the documented ten-second candidate profile;
+2. source interval is bounded to the approved ten-second local test profile;
 3. invalid MIME, size, duration, role and stale capability fail before upload;
 4. no credentials, private URLs, prompts or source paths enter ordinary logs;
 5. upload failure does not submit; submit uncertainty does not retry;
@@ -146,15 +150,65 @@ Every result must be labeled separately:
 - no claim that Omni supports every Omni-Video research task;
 - no claim that an offline fixture is online model success.
 
-The main blocker after this proposal is exact transport qualification: the
-provider's current interaction/file lifecycle, retention, quota, regional
-availability and output delivery must be confirmed for the user's account
-before W3-5. If any of those require a contract or DTO change, stop and submit
-that change separately.
+The current W3-3 blocker is exact protocol/output qualification, BEFORE
+fixture promotion or W3-4. Account and live quality validation remain W3-5.
+If protocol/output qualification requires a contract or DTO change, stop that
+change and submit it separately.
+
+## Implemented Subpacket
+
+`video_workbench/ai/omni.py` is explicitly synthetic offline scaffolding:
+
+- unavailable profile by default, no evidence or runtime registration;
+- exact test-only profile, trusted-context preflight reused from W3-1;
+- source/clip/revision/digest/ownership checks and exact interval binding;
+- metadata selection plan, not a media file or upload authorization;
+- deterministic literal reviewed intent, not a Google wire request;
+- strict synthetic receipt IDs, task correlation, types, fields and byte cap;
+- no network, credentials, media opening, conversion or audio processing.
+
+Synthetic handles start with `fixture_`; they are NOT Files API identifiers.
+Response metadata validation is not media decoding, candidate authorization,
+polling, upload, submit-once or recovery evidence. Existing A1 tests retain
+their scope and are not reclassified as Omni transport tests.
+
+`video_workbench/ai/omni_wire.py` additionally implements the documented
+completed-inline-MP4 response subset with a local byte budget, duplicate-key
+rejection, exact root/step shape, task correlation and strict Base64 decoding.
+It discards private input/thought echoes and rejects output URI rather than
+fetching it. Returned bytes are explicitly unqualified; no native decode,
+ownership/adoption or runtime dispatch is granted.
+
+The discarded first draft passed 14 tests (and 325 combined) but incorrectly
+suggested wire qualification, declared silent/preserved outputs and omitted
+full selection binding. Those counts are not final acceptance evidence.
+Its initial 3 failing test assertions were also superseded. The corrected
+combined Omni/contracts/API suite passed 403 tests in 4.72s. Independent
+review then found mapping-shaped source facts were read before normalization;
+fixed by reusing the core normalized snapshot after validation. An intermediate
+407-pass/8-failure run caught altered error categories when normalizing inside
+the resolver; moving normalization after validation fixed them. The resulting
+Omni/contracts/API/isolation suite passed 415 in 5.08s.
+
+After adding the wire subset parser, an intermediate run had 444 passes and
+two setup errors from very long parametrized IDs on Windows. Explicit short
+IDs fixed those. Final five-file command:
+
+```text
+python -m pytest -q tests/test_video_workbench_ai_omni.py tests/test_video_workbench_ai_omni_wire.py tests/test_video_workbench_ai_contracts.py tests/test_video_workbench_ai_api.py tests/test_video_workbench_ai_isolation.py -W error::pytest.PytestUnhandledThreadExceptionWarning
+```
+
+Result: **445 passed in 5.64s**. These are overlapping scoped results, not
+a new full-repository freeze or W3-3 acceptance. Independent static review
+closed the normalization finding and found no additional wire-subset blocker.
+The reviewer did not rerun the suite or verify official sources independently.
 
 ## Next Gate
 
-After approval of this proposal, implement only the offline adapter boundary
-and fixtures, then run focused security/contract tests. W3-4 UI work starts
-only after those tests and independent review pass. W3-5 live use remains a
-separate human approval gate.
+Reuse the already-approved W3-3 scope; do not request its approval again.
+Resume from the recovered official evidence ledger, qualify remaining
+Files/Interactions/output requirements, then add only source-backed protocol
+fixtures and admission/submit uncertainty/polling
+tests and candidate handoff; do not invent Google schemas from fixture DTOs.
+Independent review, remaining W3-3 evidence and final frozen regression are
+required before W3-4. W3-5 live use remains separately human-authorized.

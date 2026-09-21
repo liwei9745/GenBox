@@ -1,6 +1,6 @@
 # Current Project Status
 
-## Active Phase: WB-3 / W3-3 Provider Qualification Preparation
+## Active Phase: WB-3 / W3-3 Offline Qualification (Partial)
 
 - **CURRENT / VERIFIED LOCAL 2026-09-21:** Test-only source checkpoint
   `963e6ad` closes the five listed dispatcher/HTTP evidence gaps in focused
@@ -20,17 +20,32 @@
   Accept/discard retained handles and candidate stream disconnect cleanup
   are verified. This supersedes the partial evidence at `010f399`, not
   the online/UI gates.
-- **NEXT / W3-3 PREPARATION:** Prepare official-document qualification for one
-  provider-neutral visual-edit adapter. Declare capability versus fixture
-  evidence versus live evidence; propose any DTO/contract changes before
-  implementation. No real model call, private upload, paid request, audio
-  expansion, public API, push or release is authorized.
+- **NEXT / W3-3:** Continue from `VIDEO-WORKBENCH-W3-3-OMNI-EVIDENCE.md`.
+  Complete Files/Interactions protocol qualification and compatibility with
+  strict silent output remain unqualified. Continue the already-approved
+  offline packet, not W3-4. Any necessary DTO/audio contract change requires
+  a separate proposal. No real call, private upload, paid request, audio
+  expansion, public exposure, push or release is authorized.
 - **W3-3 PROPOSAL / 2026-09-21:** Drafted
   `VIDEO-WORKBENCH-W3-3-PROVIDER-QUALIFICATION.md`. It proposes a documented,
   experimental Gemini Omni visual-edit profile with a ten-second selected
   interval, offline-only fixtures and strict silent/preserve-source semantics.
-  It does not enable a registry entry or authorize a live call. Approval is
-  required before adapter code changes.
+  Subsequently user-approved. Its evidence addendum corrects unsubstantiated
+  wire claims and the mistaken definition of preserve_source; no policy change.
+- **W3-3 LOCAL IMPLEMENTATION / 2026-09-21:** User approval received. Added
+  `video_workbench/ai/omni.py` with unavailable-by-default profile and explicit
+  synthetic selection/request/response checks. Source identity, ownership,
+  revisions and exact selected interval are rechecked; unknown output behavior
+  stays unknown. A bounded documented inline REST result parser was also added;
+  returned bytes remain unqualified. No executable adapter, media preparation,
+  HTTP client, credentials, audio processing or registry hook was added.
+  Final Omni/wire/contracts/API/isolation suite: **445 passed in 5.64s**.
+  Independent static review closed one normalization bug; no further blocker
+  in this subpacket. Earlier failures/results are recorded in the proposal.
+  Official-page retrieval initially failed, but the delayed browser page
+  subsequently loaded and its REST examples were inspected. Complete transport
+  and silent/timing qualification remain open. W3-3 is PARTIAL, not accepted;
+  no whole-repository rerun for this subpacket.
 
 - **USER-CONFIRMED / 2026-09-20:** "确认" approves W3-2 contract
   `VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md` revision 1.0-rc3 and the L1-L5

@@ -40,7 +40,11 @@ One successful trial cannot verify all six presets or every provider profile.
 - Human: new contracts/storage versions, actual upload/cost, new dependencies/
   licenses, production operations and every Git push/release.
 
-Current action: prepare W3-3 qualification after A1 offline acceptance.
+Current action: continue the approved W3-3 offline qualification packet.
+Selection/fixture guards and the documented inline-result parser subset have
+445 passing scoped tests and independent static review. W3-3 remains PARTIAL;
+complete request/upload lifecycle and output-policy qualification before W3-4.
+See [official evidence](VIDEO-WORKBENCH-W3-3-OMNI-EVIDENCE.md).
 Frozen source `963e6ad` passed 3701 tests in 2073.53s, with no failures/skips.
 W3-2 L1-L5 visual-local
 acceptance is already recorded under approved C1/C2/C3, and the separately
@@ -49,9 +53,10 @@ authenticated routes and fixture-only execution. Five final evidence gaps
 passed focused tests and independent static review; see the
 [freeze ledger](VIDEO-WORKBENCH-A1-FREEZE-REVIEW.md).
 
-After A1, review the
+The user approved the
 [W3-3 provider qualification proposal](VIDEO-WORKBENCH-W3-3-PROVIDER-QUALIFICATION.md)
-for one source-video visual-edit adapter. Propose any necessary contract
+for one source-video visual-edit adapter. Do not repeat that approval request.
+Propose any necessary contract
 changes before implementing them. No online activity, extra audio processing
 or public exposure is authorized. W3-4 browser UI and W3-5 live verification
 remain undelivered.
