@@ -1,5 +1,48 @@
 # Current Project Status
 
+## Prompt-First Workflow Alignment / 2026-09-21
+
+- **USER-CONFIRMED:** `eda96ea` is the accepted W3-5 offline repair checkpoint,
+  NOT online acceptance or permission to call Google. Only worktree
+  `GenBox-wb1-20260918` is in scope.
+- **USER CAPABILITY:** Existing browser supports local asset/library,
+  source-range and auxiliary export workflows. Prompt/preset/target review,
+  plan/consent/task and private candidate accept/discard are backend/API
+  capabilities with offline evidence, NOT yet an AI-first browser closed loop.
+  Default profiles/dispatcher remain unavailable; real understanding adapter
+  is missing. No new user-facing capability was added this round.
+- **GATE AUDIT:** W3-3 remains PARTIAL. Existing queue/proposal/API contract
+  require protocol/output qualification before W3-4. W3-5 code repairs do
+  not close W3-3. `VIDEO-WORKBENCH-W3-4-ENTRY-AUDIT.md` classifies necessary
+  code/integration gaps, external evidence and deferred enhancements.
+- **PROPOSED G1, NOT APPROVED:** Permit a separately accepted W3-4 offline
+  UI substage on existing A1 APIs while W3-3 stays PARTIAL. Production AI stays
+  unavailable; full fixture journey runs only in isolated tests. This changes
+  phase ordering only, not DTO/audio/Provider permissions. Await approval
+  before starting U1-U3; no UI or new contract implementation this round.
+- **CODE GAPS:** W3-5 caller bytes/instruction still need production binding
+  to the authorized context; its model identity and transport differ from the
+  W3-3 fixture profile. Do not promote either by renaming a model. Real
+  understanding remains an independent gap, not secretly added to this task.
+- **EVIDENCE:** Read-only source audit plus focused API/isolation/HTTP-flow/
+  candidate API regression: **34 passed in 40.86s**, command in the entry audit.
+  No browser or real-model acceptance this round. No production/test source
+  change or new phase freeze; no whole-repository rerun. Knowledge base and
+  WB3-READINESS now distinguish code/offline/browser/live evidence.
+- **BLOCKERS:** G1 decision for offline UI entry; W3-3 wire/output qualification
+  and source binding for production adapter; effective cost evidence and fresh
+  authorization for any real call. `verified` is an external declaration,
+  not a bill guarantee. No billing-system work.
+- **RESUME:** Read `VIDEO-WORKBENCH-W3-4-ENTRY-AUDIT.md`, updated Omni mapping
+  and WB3 execution queue. If G1 is approved, implement U1 manual-intent entry,
+  U2 review/preflight, then U3 candidate comparison on existing APIs; UI must
+  label unavailable understanding and manual target provenance honestly.
+  Run relevant tests per packet and full regression only at accept-ready source
+  freeze. Without G1, retain original W3-3 gate; do not implement W3-4.
+  Preserve no live/private upload, no paid call/Provider enablement, no automatic
+  retry/switch, no audio/preserve_source changes, no push/release. Four unrelated
+  `tmp-debug-media*` directories remain untouched.
+
 ## W3-5 Offline Repair Checkpoint / 2026-09-21
 
 **离线修复完成情况待验收，真实调用仍被费用证据与重新授权阻塞**。

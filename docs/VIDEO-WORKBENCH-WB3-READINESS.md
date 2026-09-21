@@ -1,7 +1,9 @@
 # WB-3 Readiness And Execution Queue
 
-Date: 2026-09-21. Status: W3-1 LOCAL PASS; W3-2 L1-L5 visual-local PASS;
-A1 offline API accepted, frozen-source regression 3701 passed.
+Date: 2026-09-21. Audit baseline: `eda96ea`.
+Status: W3-1 LOCAL PASS; W3-2 L1-L5 visual-local PASS;
+A1 offline API accepted. W3-3 PARTIAL; W3-4 NOT STARTED.
+W3-5 offline repair checkpoint accepted, NOT live acceptance.
 WB-2 accepted locally at production `fd58b6e`; evidence/test checkpoint `3f3f8d0`.
 
 ## Phase Objective
@@ -40,18 +42,49 @@ One successful trial cannot verify all six presets or every provider profile.
 - Human: new contracts/storage versions, actual upload/cost, new dependencies/
   licenses, production operations and every Git push/release.
 
-Current action: continue the approved W3-3 offline qualification packet.
-Selection/fixture guards and the documented inline-result parser subset have
-445 passing scoped tests and independent static review. W3-3 remains PARTIAL;
-complete request/upload lifecycle and output-policy qualification before W3-4.
-See [official evidence](VIDEO-WORKBENCH-W3-3-OMNI-EVIDENCE.md).
-Frozen source `963e6ad` passed 3701 tests in 2073.53s, with no failures/skips.
-W3-2 L1-L5 visual-local
-acceptance is already recorded under approved C1/C2/C3, and the separately
-approved [local API contract](VIDEO-WORKBENCH-W3-2-API-PROPOSAL.md) has
-authenticated routes and fixture-only execution. Five final evidence gaps
-passed focused tests and independent static review; see the
-[freeze ledger](VIDEO-WORKBENCH-A1-FREEZE-REVIEW.md).
+## Current Decision And Queue
+
+USER-CONFIRMED: `eda96ea` is an accepted W3-5 offline repair checkpoint only.
+The existing strict gate still requires W3-3 qualification before W3-4.
+See [entry audit and proposed G1](VIDEO-WORKBENCH-W3-4-ENTRY-AUDIT.md);
+it classifies necessary code work, external evidence and deferred enhancements.
+**G1 is not approved and does not change the table's current gates.**
+
+| Order | Work | Current state / next exit |
+| --- | --- | --- |
+| Q0 | Align knowledge base, code/API/browser/live evidence and stage prerequisites | This documentation checkpoint; no product code changed |
+| Q1 | Human decision on G1: separate W3-4 offline UI acceptance from W3-3 online-adapter qualification | Awaiting approval; no implicit gate bypass |
+| Q2 / U1 | Saved source/interval, six presets/free prompt, manual target/changes/preserve using existing instructions API | Only after G1, or after the original W3-3 gate actually passes |
+| Q3 / U2 | Profile discovery, target review, preflight and explicit consent/task views | Default AI understanding/edit unavailable; fixtures confined to isolated browser tests |
+| Q4 / U3 | Private source/candidate comparison, explicit accept-as-new-project or discard, refresh/unknown-submit recovery | Existing candidate/history/content APIs only; no parallel workflow |
+| Q5 | Freeze U1-U3 code, independent review, full-repository regression and browser acceptance record | Accept only offline UI scope, not model functionality |
+| Separate W3-3 gap | Source bytes/reviewed text to authorized context binding; exact profile/wire/output evidence | Must close before production adapter eligibility; W3-5 repairs do not close it |
+| Separate understanding gap | Real video_understand adapter and capability/evidence qualification | NOT IMPLEMENTED; no implementation in this round |
+| W3-5 live gate | Verified cost evidence and fresh explicit request authorization, exact live checklist | BLOCKED; no real/paid request, no billing-system scope |
+
+If G1 is not approved, stay with the current W3-3 offline queue and leave
+Q2-Q5 unstarted. Approval of G1 never changes W3-3 to accepted.
+
+W3-2 visual-local acceptance and the authenticated
+[A1 API](VIDEO-WORKBENCH-W3-2-API-PROPOSAL.md) remain reusable foundations.
+No repeat rebuild/requalification of those accepted engines is scheduled.
+Historical complete regression evidence stays in the
+[freeze ledger](VIDEO-WORKBENCH-A1-FREEZE-REVIEW.md), not a UI delivery claim.
+
+## Evidence By User Capability
+
+| User capability | Code / offline validation | Browser acceptance | Real model |
+| --- | --- | --- | --- |
+| Import/library, select source range, save/export | WB-1/WB-2 accepted | Prior local browser acceptance | Not AI evidence |
+| Six presets/free intent, manual target and change/preserve validation | Implemented and locally accepted | Not wired into AI-first browser flow | NOT RUN |
+| Analysis/edit review and private lifecycle | API + isolated fixture journey accepted | W3-4 NOT RUN | Real understanding adapter missing |
+| Private candidate preview/accept/discard | Implemented, HTTP tested; original retained | W3-4 NOT RUN | No generated candidate qualified |
+| Controlled Omni upload/result/cleanup | `eda96ea` offline-tested only | No default transport UI | BLOCKED |
+
+Current default browser users still cannot execute the AI-edit closed loop.
+HTTP fixtures prove backend behavior, not a browser or online feature.
+Default registries and dispatch remain empty/unavailable. Manual provenance
+cannot be shown as AI understanding; a simulated result is never default data.
 
 The user approved the
 [W3-3 provider qualification proposal](VIDEO-WORKBENCH-W3-3-PROVIDER-QUALIFICATION.md)
@@ -60,6 +93,12 @@ Propose any necessary contract
 changes before implementing them. No online activity, extra audio processing
 or public exposure is authorized. W3-4 browser UI and W3-5 live verification
 remain undelivered.
+
+No new dependencies, DTOs or lifecycle variants are assumed by Q2-Q5. New
+contracts/dependencies require their own proposal. Cost attestations are not
+billing guarantees. Private uploads, real/paid requests, default Provider
+activation, automatic retry/model switch, audio expansion and push/release
+remain forbidden.
 
 ## Required Alignment At Each Exit
 
