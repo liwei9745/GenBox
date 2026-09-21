@@ -87,6 +87,16 @@ python -m pytest -q tests/test_video_workbench_ai_omni.py tests/test_video_workb
 Result: **457 passed in 15.86s**. This is scoped offline evidence, not W3-3
 acceptance or online capability.
 
+Frozen-source repository regression after checkpoint `87b48d8`:
+
+```text
+python -m pytest -q -W error::pytest.PytestUnhandledThreadExceptionWarning
+```
+
+Result: **3837 passed in 2277.29s (37:57)**, no failures/skips. This is
+cross-phase local regression evidence only; W3-3 remains partial and no live
+provider capability is claimed.
+
 ## Next Work
 
 Continue approved W3-3: pin Files/Interactions reference schemas, map

@@ -222,6 +222,12 @@ Result: **457 passed in 15.86s**. This closes only the local fixture evidence
 gap; it does not qualify the Google Files/Interactions transport, output
 policy, account, region, pricing, retention, cancellation or live quality.
 
+Frozen-source repository regression after checkpoint `87b48d8`:
+**3837 passed in 2277.29s (37:57)** with no failures/skips under
+`python -m pytest -q -W error::pytest.PytestUnhandledThreadExceptionWarning`.
+This is local cross-phase regression evidence and does not change the
+partial/unavailable status of the Omni profile.
+
 ## Next Gate
 
 Reuse the already-approved W3-3 scope; do not request its approval again.

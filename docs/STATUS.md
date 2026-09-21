@@ -57,6 +57,12 @@
   -> **457 passed in 15.86s**. W3-3 remains PARTIAL; official lifecycle,
   output-policy, account/region, retention, cancellation and live quality
   remain unqualified.
+- **W3-3 FROZEN-SOURCE REGRESSION / 2026-09-21:** After the lifecycle fixture
+  checkpoint `87b48d8`, the exact repository command
+  `python -m pytest -q -W error::pytest.PytestUnhandledThreadExceptionWarning`
+  completed with **3837 passed in 2277.29s (37:57)**, no failures/skips. This
+  validates local cross-phase regression only; it does not promote Omni to a
+  live/verified provider or close W3-3.
 
 - **USER-CONFIRMED / 2026-09-20:** "确认" approves W3-2 contract
   `VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md` revision 1.0-rc3 and the L1-L5
