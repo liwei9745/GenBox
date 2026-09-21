@@ -1,5 +1,27 @@
 # Current Project Status
 
+## W3-4 U3 Freeze Candidate / 2026-09-21
+
+- U2 checkpoint `2fe655e`. U3 now compares original/candidate via authorized
+  fetch and memory-only URLs, preserves 64 MiB limits, accepts into a populated
+  new project or explicitly discards without deleting retained bytes.
+- Final targeted command: `python -m pytest -q
+  tests/test_video_workbench_ai_browser.py tests/test_video_workbench_ai_api.py
+  tests/test_video_workbench_ai_candidate_api.py tests/test_video_workbench_ai_p4_http.py
+  -W error::pytest.PytestUnhandledThreadExceptionWarning`:
+  **45 passed in 213.85s**. Browser evidence includes default unavailable,
+  manual restore, seven presets, stale plans/late consent, separately consented
+  simulated understanding/editing, private authenticated playback, adoption,
+  discard, 64 MiB cap, lost submit/accept response reconciliation and URL cleanup.
+  Real models/fees: NOT RUN.
+- Source freeze candidate is this U3 commit. Next run whole-repository regression
+  on this exact source and perform a separate author self-review; do not call it
+  second-reviewer/independent-agent audit. No further features in this packet.
+- Production registry remains empty. W3-3 PARTIAL, W3-5 live blocked by cost
+  evidence/re-authorization, real understanding absent; C1/C2/E1-E4 unchanged.
+  No new DTO, dependencies, audio work or external calls. Four debug directories
+  remain untouched. Any regression failure must be recorded before acceptance.
+
 ## W3-4 U2 Offline UI / 2026-09-21
 
 - U1 checkpoint `3c84b4a`; U2 adds profile-derived parameters, immutable plan

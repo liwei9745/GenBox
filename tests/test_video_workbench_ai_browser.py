@@ -83,6 +83,12 @@ def simulated(wb, monkeypatch):
     for key, operation in [(PROFILE_ID, "video_edit"), (UNDERSTAND_ID, "video_understand")]:
         profiles[key] = profile_value(operation)
         profiles[key]["profile_id"] = key
+    profiles[PROFILE_ID]["parameters"] = [{
+        "key": "fixture_strength", "label": "模拟参数", "value_type": "integer",
+        "unit": None, "required": False, "editable": True, "allowed_values": None,
+        "minimum": 1, "maximum": 3, "step": 1, "default_mode": "value",
+        "default_value": 1, "evidence_ref": "fixture_doc",
+    }]
     AIWorkflow(service, profiles=profiles, output_policies={
         PROFILE_ID: output_policy(
             records.make_value("profile", profiles[PROFILE_ID])["digest"],
@@ -169,6 +175,160 @@ def test_u2_lost_submit_response_reconciles_without_resubmission(wb, monkeypatch
     expect(page.locator("#wbAITasks")).to_contain_text("已完成", timeout=20000)
     assert calls == ["edit"]
     assert len(posts) == 1
+    assert not errors
+
+
+def candidate_ready(wb, monkeypatch):
+    page, _, url, _ = wb
+    identity, calls = simulated(wb, monkeypatch)
+    before = api(page, url, "/projects/" + identity)
+    preflight(page)
+    page.locator("#wbAIConfirm").click()
+    expect(page.locator("#wbAITasks")).to_contain_text("已完成", timeout=20000)
+    page.get_by_role("button", name="比较私有候选", exact=True).click()
+    expect(page.locator(".wb-ai-candidate-state")).to_contain_text("尚未接受")
+    return identity, before, calls
+
+
+@pytest.mark.parametrize("action,width", [("accept", 1440), ("discard", 390)])
+def test_u3_private_preview_adopt_discard_and_source_unchanged(wb, monkeypatch, tmp_path, action, width):
+    from test_video_workbench_browser import KEY
+
+    page, _, url, errors = wb
+    page.set_viewport_size({"width": width, "height": 900})
+    preview_requests = []
+    page.on("request", lambda request: preview_requests.append(request)
+            if "/ai/candidates/" in request.url and request.url.endswith("/content") else None)
+    identity, before, calls = candidate_ready(wb, monkeypatch)
+    expect(page.locator("#wbAIComparison video")).to_have_count(2, timeout=20000)
+    page.wait_for_function("Array.from(document.querySelectorAll('#wbAIComparison video')).every(v => v.readyState >= 2)")
+    assert len(preview_requests) == 1
+    assert preview_requests[0].headers["x-admin-key"] == KEY
+    assert KEY not in preview_requests[0].url
+    assert page.locator("#wbAIComparison video").evaluate_all("(nodes) => nodes.every(n => n.src.startsWith('blob:'))")
+    urls = page.locator("#wbAIComparison video").evaluate_all("(nodes) => nodes.map(n => n.src)")
+    assert api(page, url, "/projects/" + identity) == before
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#wbAIComparison").scroll_into_view_if_needed()
+    page.screenshot(path=str(tmp_path / f"u3-{action}-{width}.png"), full_page=True)
+    page.on("dialog", lambda dialog: dialog.accept())
+    page.locator("#wbAIAcceptCandidate" if action == "accept" else "#wbAIDiscardCandidate").click()
+    expect(page.locator(".wb-ai-candidate-state")).to_contain_text(
+        "已接受为新工程" if action == "accept" else "已放弃", timeout=20000)
+    assert page.evaluate("(urls) => urls.every(u => !wbLiveURLs.has(u))", urls)
+    assert api(page, url, "/projects/" + identity) == before
+    if action == "accept":
+        page.get_by_role("button", name="打开新工程", exact=True).click()
+        expect(page.locator("#wbProjectID")).not_to_have_text(identity)
+        destination = api(page, url, "/projects/" + page.locator("#wbProjectID").inner_text())
+        assert destination["tracks"][0]["clips"]
+    assert calls == ["edit"]
+    assert not errors
+
+
+def test_u3_preview_limit_and_route_cleanup(wb, monkeypatch):
+    page, _, _, errors = wb
+    candidate_ready(wb, monkeypatch)
+    expect(page.locator("#wbAIComparison video")).to_have_count(2, timeout=20000)
+    page.get_by_role("button", name="关闭比较", exact=True).click()
+    assert page.locator("#wbAIComparison video").count() == 0
+
+    def oversized(route):
+        response = route.fetch()
+        value = response.json()
+        value["actual"]["byte_length"] = 64 * 1024 * 1024 + 1
+        route.fulfill(response=response, json=value)
+
+    page.route("**/ai/candidates/cand_*", oversized)
+    page.get_by_role("button", name="比较私有候选", exact=True).click()
+    expect(page.locator("#wbAIComparison")).to_contain_text("超过 64 MiB", timeout=15000)
+    expect(page.locator("#wbAIComparison video")).to_have_count(1)
+    urls = page.locator("#wbAIComparison video").evaluate_all("(nodes) => nodes.map(n => n.src)")
+    page.evaluate("switchNav('video', document.getElementById('navVideo'))")
+    assert page.evaluate("(urls) => urls.every(u => !wbLiveURLs.has(u))", urls)
+    assert not errors
+
+
+def test_u2_parameter_range_and_late_consent_invalidate(wb, monkeypatch):
+    page, _, _, errors = wb
+    _, calls = simulated(wb, monkeypatch)
+    preflight(page)
+    page.locator('#wbAIParameters input').fill("2")
+    expect(page.locator("#wbAIConfirm")).to_have_count(0)
+    preflight(page)
+    page.locator("#wbAIRange").click()
+    page.locator("#wbClipIn").fill("0.1")
+    page.locator("#wbClipApply").click()
+    expect(page.locator(".wb-dialog")).to_have_count(0)
+    expect(page.locator("#wbAIConfirm")).to_have_count(0)
+    expect(page.locator("#wbAIPreflight")).to_be_disabled()
+    # Restore the already approved output interval; do not weaken its contract.
+    page.locator("#wbAIRange").click()
+    page.locator("#wbClipIn").fill("0")
+    page.locator("#wbClipApply").click()
+    save(page, "Saved interval")
+    preflight(page)
+
+    def changed_during_consent(route):
+        response = route.fetch()
+        assert response.ok
+        page.locator("#wbProjectTitle").fill("Changed during confirmation")
+        route.fulfill(response=response)
+
+    page.route("**/ai/consents", changed_during_consent)
+    page.locator("#wbAIConfirm").click()
+    expect(page.locator("#wbAINotice")).to_contain_text("未提交")
+    assert calls == []
+    assert not errors
+
+
+def test_u2_analysis_review_is_explicit_and_edit_has_separate_consent(wb, monkeypatch):
+    from test_video_workbench_ai_lifecycle import PROFILE_ID, UNDERSTAND_ID
+
+    page, _, url, errors = wb
+    identity, calls = simulated(wb, monkeypatch)
+    page.locator("#wbAIProfile").select_option(UNDERSTAND_ID)
+    page.locator("#wbAIPreflight").click()
+    expect(page.locator("#wbAIConfirm")).to_be_visible()
+    page.locator("#wbAIConsentCheck").check()
+    page.locator("#wbAIConfirm").click()
+    expect(page.locator("#wbAITasks")).to_contain_text("已完成", timeout=20000)
+    expect(page.locator("#wbAIOrigin")).to_have_text("手工填写 · 已保存")
+    page.get_by_role("button", name="审阅模拟分析", exact=True).click()
+    expect(page.locator("#wbAIAcceptAnalysis")).to_be_enabled()
+    page.locator("#wbAIAcceptAnalysis").click()
+    expect(page.locator("#wbAIOrigin")).to_have_text("已审阅分析结果")
+    assert calls == ["analysis"]
+    page.locator("#wbAIProfile").select_option(PROFILE_ID)
+    preflight(page)
+    page.locator("#wbAIConfirm").click()
+    expect(page.get_by_role("button", name="比较私有候选", exact=True)).to_be_visible(timeout=20000)
+    assert calls == ["analysis", "edit"]
+    history = api(page, url, f"/ai/projects/{identity}/history", "post",
+                  {"kind": "consents", "cursor": None, "limit": 50})
+    assert len(history["items"]) == 2
+    assert not errors
+
+
+def test_u3_lost_accept_response_only_reconciles(wb, monkeypatch):
+    page, _, url, errors = wb
+    identity, before, _ = candidate_ready(wb, monkeypatch)
+    posts = []
+
+    def lost(route):
+        posts.append(route.request.post_data_json)
+        response = route.fetch()
+        assert response.ok
+        route.abort()
+
+    page.route("**/ai/candidates/*/accept", lost)
+    page.on("dialog", lambda dialog: dialog.accept())
+    page.locator("#wbAIAcceptCandidate").click()
+    expect(page.locator(".wb-ai-candidate-state")).to_contain_text("结果待对账")
+    page.locator("#wbAICandidateRefresh").click()
+    expect(page.locator(".wb-ai-candidate-state")).to_contain_text("已接受为新工程")
+    assert len(posts) == 1
+    assert api(page, url, "/projects/" + identity) == before
     assert not errors
 
 

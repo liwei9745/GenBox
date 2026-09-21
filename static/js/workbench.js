@@ -40,7 +40,8 @@
   var latestProject = readIDs('project', /^prj_[0-9a-f]{32}$/)[0] || '';
   var ai = { projectID: '', clipID: '', instruction: null, dirty: false, busy: false,
     epoch: 0, history: [], profiles: [], mode: 'unavailable', loading: false,
-    tasks: [], taskTimer: null, taskRead: 0, plan: null, context: '' };
+    tasks: [], taskTimer: null, taskRead: 0, plan: null, context: '',
+    compareEpoch: 0, compareAbort: null, compareURLs: [], readAbort: null, instructionRead: 0 };
   var AI_TERMINAL = new Set(['completed', 'failed', 'cancelled', 'upload_unknown', 'submission_unknown', 'interrupted']);
   var AI_STATES = { queued: '排队中', uploading: '准备输入', submitting: '提交中',
     running: '处理中', polling: '查询中', completed: '已完成', failed: '失败', cancelled: '已取消',
@@ -56,10 +57,19 @@
     return ai.busy || (ai.dirty && !window.confirm('放弃未保存的手工意图？'));
   }
   function aiNotice(text) { byId('wbAINotice').textContent = text; }
+  function aiStopReads() {
+    if (ai.readAbort) ai.readAbort.abort();
+    ai.readAbort = new AbortController(); ai.instructionRead++; ai.loading = false;
+  }
+  function aiRead(path, options) {
+    if (!ai.readAbort) ai.readAbort = new AbortController();
+    return json(path, Object.assign({ signal: ai.readAbort.signal }, options || {}));
+  }
   function aiInvalidate() {
     ai.epoch++;
     if (ai.plan) ai.plan = null;
     if (byId('wbAIReview')) byId('wbAIReview').replaceChildren();
+    aiClearComparison();
   }
   function aiEdited() {
     ai.dirty = true; aiInvalidate(); aiRender();
@@ -135,6 +145,7 @@
     var id = project ? project.project_id : '';
     var switched = ai.projectID !== id;
     if (switched) {
+      aiStopReads();
       ai.projectID = id; ai.clipID = ''; ai.history = []; aiFill(null);
       clearTimeout(ai.taskTimer); ai.taskRead++; ai.tasks = []; aiRenderTasks();
     }
@@ -148,14 +159,16 @@
   async function aiHistory(kind, signal) {
     var items = [], cursor = null, path = '/ai/projects/' + ai.projectID + '/history';
     do {
-      var result = await json(path, { method: 'POST', json: { kind: kind, cursor: cursor, limit: 50 }, signal: signal });
+      var options = { method: 'POST', json: { kind: kind, cursor: cursor, limit: 50 } };
+      if (signal) options.signal = signal;
+      var result = await aiRead(path, options);
       items.push(...result.items); cursor = result.next_cursor;
     } while (cursor);
     return items;
   }
   async function aiRestore(explicit) {
     if (!project || ai.busy || ai.loading || (explicit && aiUnsaved())) return;
-    var pid = project.project_id, epoch = ++ai.epoch;
+    var pid = project.project_id, epoch = ++ai.epoch, reading = ++ai.instructionRead;
     ai.loading = true; aiRender();
     try {
       var entries = await aiHistory('instructions');
@@ -165,23 +178,23 @@
       entries.slice().reverse().forEach(function (entry, index) { choice.add(new Option('意图 ' + (entries.length - index) + ' · v' + entry.revision, entry.id)); });
       var latest = entries[entries.length - 1];
       if (latest) {
-        var value = await json('/ai/projects/' + pid + '/instructions/' + latest.id);
+        var value = await aiRead('/ai/projects/' + pid + '/instructions/' + latest.id);
         if (!active || epoch !== ai.epoch || ai.projectID !== pid) return;
         ai.clipID = value.clip_id; choice.value = latest.id; aiFill(value);
-        aiNotice('已恢复手工意图记录。');
+        aiNotice(value.target_origin === 'manual' ? '已恢复手工意图记录。' : '已恢复审阅记录；来源以服务端记录为准。');
       } else { aiFill(null); aiNotice('暂无已保存意图。'); }
-    } catch (error) { if (active && ai.projectID === pid) aiNotice(message(error)); }
-    finally { ai.loading = false; aiRender(); }
+    } catch (error) { if (active && ai.projectID === pid && error.name !== 'AbortError') aiNotice(message(error)); }
+    finally { if (reading === ai.instructionRead) { ai.loading = false; aiRender(); } }
   }
   async function aiLoadInstruction(id) {
     if (!id || !project || aiUnsaved()) return;
-    var pid = project.project_id, epoch = ++ai.epoch;
+    var pid = project.project_id, epoch = ++ai.epoch, reading = ++ai.instructionRead;
     ai.loading = true; aiRender();
     try {
-      var value = await json('/ai/projects/' + pid + '/instructions/' + id);
+      var value = await aiRead('/ai/projects/' + pid + '/instructions/' + id);
       if (active && epoch === ai.epoch && ai.projectID === pid) { ai.clipID = value.clip_id; aiFill(value); aiNotice('已读取意图记录。'); }
-    } catch (error) { if (active && ai.projectID === pid) aiNotice(message(error)); }
-    finally { ai.loading = false; aiRender(); }
+    } catch (error) { if (active && ai.projectID === pid && error.name !== 'AbortError') aiNotice(message(error)); }
+    finally { if (reading === ai.instructionRead) { ai.loading = false; aiRender(); } }
   }
   async function aiSave() {
     var clip = aiClip();
@@ -208,7 +221,7 @@
   }
   async function aiDiscover() {
     try {
-      var value = await json('/ai/profiles');
+      var value = await aiRead('/ai/profiles');
       if (!active) return;
       ai.profiles = value.profiles; ai.mode = value.execution_mode;
       var select = byId('wbAIProfile'), previous = select.value;
@@ -264,7 +277,22 @@
       aiSignature() === signature && Date.parse(plan.expires_at) > Date.now();
   }
   function aiDetail(host, label, value) {
-    host.append(element('dt', '', label), element('dd', '', typeof value === 'string' ? value : JSON.stringify(value)));
+    var names = { target: '对象', property: '属性', instruction: '要求', mime_type: '格式',
+      video_codec: '编码', pixel_format: '像素格式', container: '容器', width: '宽', height: '高',
+      fps_num: '帧率分子', fps_den: '帧率分母', expected_duration_us: '预计时长（微秒）',
+      duration_us: '时长（微秒）', audio_policy: '音频策略', audio_mode: '音频行为', has_audio: '含音轨',
+      byte_length: '字节数', role: '用途', kinds: '媒体类型', mime_types: '格式', min_count: '最少数量',
+      max_count: '最多数量', max_bytes_each: '单项字节上限', min_duration_us: '最短时长（微秒）',
+      max_duration_us: '最长时长（微秒）', max_width: '最大宽度', max_height: '最大高度' };
+    function format(item) {
+      if (item === null || item === undefined) return '未指定';
+      if (typeof item === 'boolean') return item ? '是' : '否';
+      if (Array.isArray(item)) return item.length ? item.map(format).join('\n') : '无';
+      if (typeof item === 'object') return Object.keys(item).map(function (key) { return (names[key] || key) + '：' + format(item[key]); }).join(' · ');
+      var property = AI_PROPERTIES.find(function (pair) { return pair[0] === item; });
+      return property ? property[1] : String(item);
+    }
+    host.append(element('dt', '', label), element('dd', '', format(value)));
   }
   async function aiPreflight() {
     if (byId('wbAIPreflight').disabled) return;
@@ -341,12 +369,12 @@
       var entries = await aiHistory('tasks'), tasks = [];
       for (var entry of entries) {
         if (!active || read !== ai.taskRead || ai.projectID !== pid) return;
-        tasks.push(await json('/ai/tasks/' + entry.id));
+        tasks.push(await aiRead('/ai/tasks/' + entry.id));
       }
       if (!active || read !== ai.taskRead || ai.projectID !== pid) return;
       ai.tasks = tasks.reverse(); aiRenderTasks(); aiScheduleTasks();
       if (!tasks.length) aiNotice('没有任务记录；不会重新提交旧确认。');
-    } catch (error) { if (active && ai.projectID === pid) aiNotice(message(error) + ' 已停止自动查询，请手动对账。'); }
+    } catch (error) { if (active && ai.projectID === pid && error.name !== 'AbortError') aiNotice(message(error) + ' 已停止自动查询，请手动对账。'); }
   }
   function aiRenderTasks() {
     var host = byId('wbAITasks'); if (!host) return;
@@ -364,6 +392,7 @@
         cancel.disabled = task.cancel_requested; row.append(cancel);
       }
       if (task.result && task.result.kind === 'analysis') row.append(button('审阅模拟分析', function () { aiReviewAnalysis(task); }));
+      if (task.result && task.result.kind === 'candidate') row.append(button('比较私有候选', function () { aiCompare(task.result.candidate_id); }));
       host.append(row);
     });
   }
@@ -371,8 +400,8 @@
     if (ai.busy || ai.dirty || !cleanExportProject()) { aiNotice('请先保存工程与手工意图。'); return; }
     var epoch = ++ai.epoch, pid = ai.projectID;
     try {
-      var result = await json('/ai/analyses/' + task.result.analysis_id + '/result');
-      var bound = await json('/ai/plans/analysis/' + result.plan_ref.plan_id);
+      var result = await aiRead('/ai/analyses/' + task.result.analysis_id + '/result');
+      var bound = await aiRead('/ai/plans/analysis/' + result.plan_ref.plan_id);
       if (!active || epoch !== ai.epoch || pid !== ai.projectID) return;
       var host = byId('wbAIReview'); host.replaceChildren();
       var detail = element('dl', 'wb-ai-review');
@@ -390,9 +419,120 @@
       });
       accept.id = 'wbAIAcceptAnalysis';
       accept.disabled = !ai.instruction || bound.instruction.instruction_id !== ai.instruction.instruction_id ||
-        ai.instruction.revision !== result.input_instruction_revision || result.unresolved.length > 0 || result.ambiguity !== 'low';
+        ai.instruction.revision !== result.input_instruction_revision || result.unresolved.length > 0 || !['none', 'low'].includes(result.ambiguity);
       host.append(detail, accept);
     } catch (error) { aiNotice(message(error)); }
+  }
+  function aiClearComparison() {
+    ai.compareEpoch++;
+    if (ai.compareAbort) ai.compareAbort.abort();
+    ai.compareAbort = null;
+    ai.compareURLs.forEach(function (url) { URL.revokeObjectURL(url); }); ai.compareURLs = [];
+    if (byId('wbAIComparison')) byId('wbAIComparison').replaceChildren();
+  }
+  async function aiCandidatePlan(candidate, signal) {
+    var entries = await aiHistory('consents', signal);
+    for (var entry of entries) {
+      var consent = await json('/ai/consents/' + entry.id, { signal: signal });
+      if (consent.task_id === candidate.task_id)
+        return json('/ai/plans/' + consent.plan_ref.operation + '/' + consent.plan_ref.plan_id, { signal: signal });
+    }
+    throw failure('not_found');
+  }
+  async function aiCompare(id) {
+    if (!project || ai.busy) return;
+    aiClearComparison();
+    var epoch = ai.compareEpoch, pid = project.project_id, controller = new AbortController();
+    ai.compareAbort = controller;
+    var host = byId('wbAIComparison');
+    function current() { return active && epoch === ai.compareEpoch && pid === ai.projectID; }
+    host.append(element('p', '', '正在读取私有候选…'));
+    try {
+      var candidate = await json('/ai/candidates/' + id, { signal: controller.signal });
+      if (!current()) return;
+      if (candidate.source_project_id !== pid) throw failure('conflict');
+      host.replaceChildren();
+      var heading = element('div', 'wb-section-heading');
+      var close = button('×', aiClearComparison, 'wb-icon-button'); close.title = '关闭比较'; close.setAttribute('aria-label', '关闭比较');
+      heading.append(element('h2', '', '原片 / 私有候选'), close); host.append(heading);
+      var status = element('p', 'wb-ai-candidate-state', {
+        private: '私有候选 · 尚未接受', mismatch: '输出不符合接收规则 · 不可接受',
+        accepted: '已接受为新工程', discarded: '已放弃 · 文件保留在私有存储',
+      }[candidate.disposition] || '不可用');
+      host.append(status);
+      var facts = element('dl', 'wb-ai-review');
+      aiDetail(facts, '实际输出', candidate.actual); aiDetail(facts, '预期输出', candidate.expected);
+      aiDetail(facts, '接收检查', candidate.mismatch_codes); host.append(facts);
+      var actions = element('div', 'wb-ai-actions'); host.append(actions);
+      if (candidate.destination_project_id) {
+        actions.append(button('打开新工程', function () { loadProject(candidate.destination_project_id); }));
+        return;
+      }
+      if (!candidate.preview_available) return;
+      var accept = button('接受为新工程', function () { settle('accept'); }, 'wb-primary');
+      var discard = button('放弃候选', function () { settle('discard'); });
+      accept.id = 'wbAIAcceptCandidate'; discard.id = 'wbAIDiscardCandidate';
+      accept.disabled = candidate.disposition !== 'private' || !cleanExportProject() || ai.dirty ||
+        project.revision !== candidate.source_project_revision;
+      discard.disabled = ai.busy;
+      var reconcile = button('对账候选状态', function () { aiCompare(id); }); reconcile.id = 'wbAICandidateRefresh';
+      actions.append(accept, discard, reconcile);
+      async function settle(action) {
+        if (!current() || ai.busy || (action === 'accept' &&
+            (!cleanExportProject() || ai.dirty || project.revision !== candidate.source_project_revision || candidate.disposition !== 'private'))) return;
+        if (!window.confirm(action === 'accept' ? '将此候选接受为新工程？原工程保持不变。' : '放弃此候选？不会物理删除私有文件。')) return;
+        ai.busy = true; accept.disabled = true; discard.disabled = true; reconcile.disabled = true; aiRender();
+        var payload = { expected_candidate_revision: candidate.revision }, settledHere = false;
+        if (action === 'accept') payload.expected_project_revision = candidate.source_project_revision;
+        try {
+          await json('/ai/candidates/' + id + '/' + action, { method: 'POST', json: payload });
+          if (current()) {
+            aiClearComparison(); settledHere = true;
+            aiNotice(action === 'accept' ? '候选已接受为新工程，原工程未修改。' : '候选已放弃，未物理删除文件。');
+          }
+        } catch (error) {
+          if (current()) { status.textContent = message(error) + ' 操作结果待对账，不会自动重发。'; reconcile.disabled = false; }
+        } finally {
+          ai.busy = false; aiRender();
+          if (settledHere && active && pid === ai.projectID) await aiCompare(id);
+        }
+      }
+      var plan = await aiCandidatePlan(candidate, controller.signal);
+      if (!current()) return;
+      var grid = element('div', 'wb-ai-compare-grid'); host.append(grid);
+      var sourcePanel = element('div'), resultPanel = element('div');
+      sourcePanel.append(element('h3', '', '原片 · 选定区间'));
+      resultPanel.append(element('h3', '', '私有候选 · 隔离模拟，非真实 AI'));
+      grid.append(sourcePanel, resultPanel);
+      async function preview(panel, path, bytes, interval) {
+        if (bytes > MAX_PREVIEW) { panel.append(element('p', '', '超过 64 MiB 浏览器预览上限，预览不可用；不代表媒体无效。')); return; }
+        try {
+          var response = await request(path, { signal: controller.signal });
+          var blob = await boundedBlob(response, MAX_PREVIEW);
+          if (!current()) return;
+          var url = URL.createObjectURL(blob); ai.compareURLs.push(url);
+          var video = element('video'); video.controls = true; video.preload = 'metadata'; video.playsInline = true; video.src = url;
+          if (interval) {
+            video.addEventListener('loadedmetadata', function () { video.currentTime = interval.source_in_us / 1000000; });
+            video.addEventListener('timeupdate', function () {
+              if (video.currentTime >= interval.source_out_us / 1000000) video.pause();
+            });
+            video.addEventListener('play', function () {
+              if (video.currentTime < interval.source_in_us / 1000000 || video.currentTime >= interval.source_out_us / 1000000)
+                video.currentTime = interval.source_in_us / 1000000;
+            });
+          }
+          panel.append(video);
+        } catch (error) { if (current() && error.name !== 'AbortError') panel.append(element('p', '', message(error))); }
+      }
+      var asset = await json('/assets/' + plan.selection.source.asset_id, { signal: controller.signal });
+      if (!current()) return;
+      await preview(sourcePanel, '/assets/' + asset.asset_id + '/content', asset.byte_length, plan.selection.source);
+      if (!current()) return;
+      await preview(resultPanel, '/ai/candidates/' + id + '/content', candidate.actual.byte_length, null);
+    } catch (error) {
+      if (current() && error.name !== 'AbortError') host.append(element('p', '', message(error)));
+    }
   }
   function aiMount() {
     var host = element('section', 'wb-ai'); host.setAttribute('aria-label', '提示词编辑');
@@ -414,7 +554,7 @@
         <button type="button" id="wbAIPreflight" class="wb-button" disabled>能力预检</button></div>
       <div class="wb-ai-actions"><label>能力<select id="wbAIProfile"><option value="">AI 理解/编辑不可用</option></select></label><fieldset id="wbAIParameters" class="wb-ai-parameters"></fieldset></div>
       <p id="wbAIDraftState" class="wb-muted"></p><p id="wbAINotice" role="status"></p><div id="wbAIReview"></div>
-      <div class="wb-section-heading"><h2>编辑任务</h2><button type="button" id="wbAIRefreshTasks" class="wb-button">对账任务记录</button></div><div id="wbAITasks"></div>`;
+      <div class="wb-section-heading"><h2>编辑任务</h2><button type="button" id="wbAIRefreshTasks" class="wb-button">对账任务记录</button></div><div id="wbAITasks"></div><div id="wbAIComparison"></div>`;
     root.querySelector('.wb-workspace').before(host);
     AI_PRESETS.forEach(function (item) { byId('wbAIPreset').add(new Option(item[1], item[0])); });
     byId('wbAIPreset').value = 'free_edit';
@@ -1761,6 +1901,7 @@
     active = false; generation++; listing++; selection++;
     aiInvalidate();
     clearTimeout(ai.taskTimer); ai.taskRead++;
+    aiStopReads();
     clearTimeout(timer); closeDialog(); clearPreview();
   }
   window.addEventListener('pagehide', function () { if (mounted) leave(); });
