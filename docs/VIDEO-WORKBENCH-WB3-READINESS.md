@@ -64,7 +64,7 @@ the W3-3 production qualification and W3-5 live gates remain unchanged.
 | Q4 / U3 | Private source/candidate comparison, explicit accept-as-new-project or discard, refresh/unknown-submit recovery | Implemented `ddeaef9`; targeted browser tests passed |
 | Q5 | Freeze U1-U3 code, separate review, full-repository regression and browser acceptance record | Offline PASS: frozen `7cabae1`, 3920 passed, 1 metadata warning, exit 0; author self-review, NOT second-reviewer audit; see offline acceptance |
 | Separate W3-3 gap | Source bytes/reviewed text to authorized context binding; exact profile/wire/output evidence | C1 offline checks added; subranges fail closed until media packaging is qualified; external protocol/output qualification still blocks eligibility |
-| Separate understanding gap | Real video_understand adapter and capability/evidence qualification | UA-1 USER-APPROVED, offline implementation under verification; remote response-envelope qualification blocked; UA-2 real-analysis admission and UA-3 real-edit provenance NOT approved |
+| Separate understanding gap | Real video_understand adapter and capability/evidence qualification | UA-1 implemented offline subset verified at source `f3ad4f6`, frozen regression 3993 passed / exit 0; remote response-envelope qualification still blocked, NOT real understanding acceptance; UA-2/UA-3 NOT approved |
 | W3-5 live gate | Verified cost evidence and fresh explicit request authorization, exact live checklist | BLOCKED; no real/paid request, no billing-system scope |
 
 G1 was approved and Q2-Q5 are complete for offline UI only.
@@ -120,8 +120,9 @@ or public exposure is authorized. W3-4 offline full-regression acceptance is
 complete; W3-5 live verification remains undelivered. C2 now records the
 official model identity and documented Files/Interactions shape, while
 undocumented lifecycle, account/region, output, pricing and retention behavior
-remains blocked. Current action is verification of the approved bounded
-understanding offline packet, not a repeat of the offline UI packet. External W3-3
+remains blocked. UA-1 offline closure is recorded on 2026-09-22; stop after its
+documentation checkpoint. Next bounded work is official response-envelope
+qualification, not a repeat of the offline UI or completed regression. External W3-3
 qualification remains separately blocked and is not bypassed by that approval.
 
 No new dependencies, DTOs or lifecycle variants are assumed by Q2-Q5. New

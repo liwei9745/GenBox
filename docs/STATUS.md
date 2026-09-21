@@ -1,27 +1,47 @@
 # Current Project Status
 
-## UA-1 Offline Implementation / 2026-09-21
+## UA-1 Offline Verification Closure / 2026-09-22
 
 - USER-APPROVED: proposal revision 0.2 UA-1 only, from `46de5c4`.
   UA-2, UA-3, real calls and production enablement are NOT approved.
-- IN PROGRESS: protocol construction/bounded parsing, authorized whole-silent-
-  clip binding, isolated analysis review/accept/manual/recovery verification.
-  No new DTO/storage/dependency/default network client or registry changes.
-- Recovery: inspect current diff before resuming; preserve four debug directories.
-  Prior proposal review below is historical, not the current approval state.
-  Record incremental tests and freeze/full-regression evidence before closure.
-- IMPLEMENTED / FREEZE READY: pure bounded request/suggestion module; exact
+- VERIFIED OFFLINE SUBSET: source/tests frozen at `f3ad4f6`; pure bounded
+  request construction and extracted-suggestion parsing; exact
   authorized full-silent-source binding; optional local runner preparation;
-  isolated suggestion review/accept/manual and recovery tests. No live client.
+  isolated suggestion review/accept/manual and recovery. No live client,
+  new production DTO/storage/dependency or default registry changes.
+  This closes the implemented offline subset, NOT all remote protocol
+  qualification or real understanding acceptance.
+- USER CAPABILITY: explicit test injection can review and accept simulated
+  suggestions for a full silent short clip; manual changes remain manual;
+  refresh/restart reconciles without resubmission and acceptance grants no
+  editing consent. Default users still see AI understanding/editing unavailable.
 - PROTOCOL BLOCKER: exact remote completion/text path remains unqualified;
   remote envelope parser deliberately has NO success path. Fixture suggestions
   use a separate explicit local entry. No fabricated Google success examples.
 - EVIDENCE: combined 204 passed in 203.73s; latest desktop/narrow browser
   assertions 2 passed in 21.62s; four child-process recovery cases included.
-  Frozen repository regression remains pending.
-  Details/resume: `VIDEO-WORKBENCH-UA1-OFFLINE-EVIDENCE.md`.
+  Frozen whole repository: **3993 passed, 1 warning in 1851.94s**, exit **0**,
+  2026-09-21 23:18:36 to 23:49:30 +08:00. XML failures/errors/skipped all 0;
+  warning is existing JUnit `record_property` compatibility. Final log/XML,
+  exit and source/start/end metadata retained under `artifacts/ua1-offline/`.
+- REVIEW: on 2026-09-22 author static source/test/diff review plus evidence
+  reconciliation, NOT independent audit. No offline closure blocker found
+  within the inspected scope; no guarantee of remote protocol, quality or cost.
+  HEAD matched recorded freeze and tracked diff was empty before this docs-only
+  closure. No tests rerun and no source changes.
+- STOP / RESUME: use this documentation checkpoint and source `f3ad4f6`.
+  Preserve four debug directories; do not rerun completed regression.
+  Next bounded task is exact official response completion/text/refusal/truncation
+  qualification before extending its currently rejecting parser. UA-2a-d,
+  UA-3, any real request and production enablement remain separately unapproved.
+  No keys, fees, private uploads, retries/model switching, audio changes,
+  `preserve_source` changes, push or release. Details and hashes:
+  `VIDEO-WORKBENCH-UA1-OFFLINE-EVIDENCE.md`.
 
-## Understanding Adapter Proposal Review / 2026-09-21
+## Understanding Adapter Proposal Review (Historical) / 2026-09-21
+
+This section records the pre-approval proposal review only. UA-1 approval and
+current offline evidence are recorded above; do not request UA-1 approval again.
 
 - **SCOPE:** Documentation-only continuation from `be3d766`, solely in
   `GenBox-wb1-20260918`; source/test baseline remains `4587a05`.

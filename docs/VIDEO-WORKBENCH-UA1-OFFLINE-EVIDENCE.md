@@ -1,7 +1,11 @@
 # UA-1 Offline Understanding Evidence
 
-Date: 2026-09-21. Parent: `46de5c4`. UA-1 revision 0.2 USER-APPROVED.
+Implemented/tested: 2026-09-21. Closure review: 2026-09-22.
+Parent: `46de5c4`. Frozen source/tests: `f3ad4f6`.
+UA-1 revision 0.2 USER-APPROVED.
 Only worktree: `GenBox-wb1-20260918`. UA-2/UA-3/live/production NOT approved.
+Status: **IMPLEMENTED OFFLINE SUBSET VERIFIED; REMOTE RESPONSE PROTOCOL BLOCKED**.
+This is not real understanding acceptance or completion of remote qualification.
 
 ## Capability And Boundaries
 
@@ -45,7 +49,8 @@ No additional successful REST completion/text-path evidence was obtained.
 `parse_suggestion` works on already-extracted local fixture text only. The
 end-to-end positive test is explicitly a **GenBox simulation**, not a parsed
 Google response. This affected response-envelope branch remains unimplemented
-pending exact official evidence; the other approved offline parts can be tested.
+pending exact official evidence; the other implemented offline parts have the
+verification evidence recorded below.
 
 No network client is implemented: connect/write/read deadlines, streamed HTTP
 response limits and account billing guarantees are NOT delivered. The fixture
@@ -73,11 +78,31 @@ Artifacts are retained locally under `artifacts/ua1-offline/`, not published.
 - `combined`: 204 passed in 203.73s, exit 0. Includes UA-1 unit/process/browser
   and shared runner/dispatcher/API/isolation tests. Subsequently strengthened
   only browser text/label assertions and review screenshots; frozen regression
-  must cover those latest assertions.
+  below covers those latest assertions.
 - `browser-final`: latest desktop/narrow assertions and screenshots passed,
   2 passed in 21.62s, exit 0.
-- Frozen repository results: PENDING at source-freeze preparation.
-  Do not infer success from progress dots or older XML.
+- Frozen repository: **3993 passed, 1 warning in 1851.94s**, exit **0**.
+  Started 2026-09-21 23:18:36.4647147 +08:00; ended
+  2026-09-21 23:49:30.8646343 +08:00. Final JUnit XML reports tests=3993,
+  failures=0, errors=0, skipped=0. The warning is the existing
+  `record_property` / JUnit xunit2 metadata incompatibility in
+  `test_full_two_minute_twenty_clip_envelope`, not a functional failure.
+
+On 2026-09-22, independently of the progress output, the author reconciled final
+XML, log tail, exit file and run metadata against HEAD
+`f3ad4f6950eb157b852359a7b4e9f48d6ddae93e`. Tracked staged/unstaged diff was empty;
+only four preserved debug directories were untracked. The original exec session
+also returned exit 0. No regression was restarted and no source/test was edited.
+The retained metadata's initial `state=running` line is a start event; its later
+`ended=...` and `exit_code=0`, corroborated by final XML, establish completion.
+Raw evidence is preserved, not rewritten to remove that historical start event.
+
+| Artifact in `artifacts/ua1-offline/` | SHA-256 checked at closure |
+| --- | --- |
+| `full-regression.xml` | `6b684244aaf3feba9bf94ce2c6093c58fc6ceb4c31c770bf376119b451c595ad` |
+| `full-regression.log` | `078eb0a748eae0b224d294ecaa47668752a92c6e1a609c71d2a2d56302a981d6` |
+| `full-run-meta.txt` | `01755b6a51a6fc946495b4071c461a89d2b0e768a02170ccf87c56c071fce9e9` |
+| `full-regression.exit.txt` | `a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627` |
 
 Browser evidence uses a temporary authenticated loopback lab, synthetic
 media, explicit fixture injection and blocked remote browser requests.
@@ -95,6 +120,31 @@ records and unchanged audio/`preserve_source` semantics. Tests include input
 replacement/stale bindings, links, wrong owner, uncertainty, cancellation,
 direct callback denial, duplicate consent/accept and fresh-process recovery.
 
+Closure static review on 2026-09-22 re-read `understanding.py`, the runner diff
+from `46de5c4` to `f3ad4f6`, new unit tests and actual child-process/browser
+journeys. No blocking issue was identified for this implemented offline subset.
+Specific boundaries checked:
+
+- Public pure request/parser helpers do not confer execution authority. Only
+  the explicitly injected fixture coordinator reaches `prepare`/`submit`;
+  `_check` ties that path to an active service task and its durable context.
+  Existing generic fixture callbacks remain trusted test code, not a sandbox
+  for arbitrary untrusted extensions or an approved real-client injection point.
+- Whole-source checks precede the possible boundary; the runner revalidates
+  before that boundary, and prepared memory is consumed once and cleaned up.
+  Metadata is reused from trusted local ingestion and checked against the same
+  original digest; this does not claim a new independent media decoder/probe.
+- The remote parser has no success branch. Positive suggestions come only from
+  local synthetic bytes, not a purported Google HTTP response. Parser deadlines
+  and network streaming remain undelivered as stated above.
+- Browser tests assert visible simulation provenance and literal non-executable
+  HTML, explicit acceptance, manual restoration and one submission after a lost
+  response. Child tests use three fresh interpreters per crash scenario and
+  verify no replay, no extra consent/candidate and unchanged source project.
+- Source freeze and final regression cover the reviewed implementation;
+  closure changes documentation only. This author review is not a second-agent
+  review, independent security audit, live verification or billing guarantee.
+
 Before UA-2, exact response shape and completion/truncation semantics need
 official qualification. UA-2a-d require separate approval for analysis-only
 evidence admission, honest `controlled_live` execution disclosure, controlled
@@ -105,17 +155,24 @@ UA-3 real-edit provenance and production enablement remain separately blocked.
 
 ## Recovery
 
+Closure is complete for the implemented offline subset. Stop at the local
+documentation checkpoint; source/test baseline remains `f3ad4f6`.
 Inspect HEAD and diff; retain four `tmp-debug-media*` directories and unrelated
-changes. Do not replay previous test tasks or use simulation as live evidence.
-Before freeze, continue only this packet's test failures and evidence review.
-After freeze, run:
+changes. Do not replay previous test tasks, use simulation as live evidence, or
+rerun this completed regression merely to reconstruct history.
+
+The completed command below is retained for traceability, **not a next action**:
 
 ```powershell
 python -u -m pytest -q --tb=short -r f --junitxml=artifacts/ua1-offline/full-regression.xml -W error::pytest.PytestUnhandledThreadExceptionWarning
 ```
 
-Retain incremental log, start/end metadata, final XML and exit code. On
-interruption, absence of final XML/exit 0 means NOT PASS; recheck live process
-before restarting. No source/test edit after freeze without a new final run.
-After final evidence/doc checkpoint stop; do not enter UA-2/UA-3 or enable any
-real request, fee, private upload, retry, model switch, audio work, push/release.
+Retain incremental log, start/end metadata, final XML and exit code. Next minimal
+task, when resumed by the user: qualify exact official REST completion, text
+location, refusal and truncation semantics; then scope only the currently
+rejecting response branch and its offline tests. Do not fill the evidence gap
+with invented successful envelopes or infer a live permission from this pass.
+UA-2a-d and UA-3 still require separate approval; any actual call additionally
+requires new explicit material/privacy/budget/request authorization.
+No real request, fee, Key read, private upload, Provider enablement, retry,
+model switch, audio/`preserve_source` change, push or release is authorized.
