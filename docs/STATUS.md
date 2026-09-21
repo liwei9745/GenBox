@@ -1,5 +1,41 @@
 # Current Project Status
 
+## Understanding Adapter Proposal Review / 2026-09-21
+
+- **SCOPE:** Documentation-only continuation from `be3d766`, solely in
+  `GenBox-wb1-20260918`; source/test baseline remains `4587a05`.
+  Proposal revision **0.2 is PROPOSED, not approved or implemented**.
+- **OFFICIAL EVIDENCE:** Read Google's video-understanding, structured-output
+  and Interactions documentation. Candidate `gemini-3.8-flash`, synchronous
+  inline video/text POST `/v1beta/interactions`, JSON output. These are
+  DOCUMENTATION facts, not account, combined-request or live-quality evidence.
+  Exact response completion/parser qualification remains an offline prerequisite.
+- **CONTRACT FINDING:** Existing analysis plans, consent, task/history, result
+  and accept records are reusable. Coordinator, transport snapshot, execution
+  disclosure and runner still have fixture-only gates; reviewed provenance
+  also has a separate real-edit gate. Real callbacks cannot silently bypass
+  these restrictions or be labelled fixture/manual to obtain admission.
+- **MINIMUM PROPOSAL:** UA-1 covers isolated offline implementation/tests only,
+  pending approval. UA-2 separately proposes analysis-only real admission and
+  honest execution-mode semantics; UA-3 separately covers real-edit provenance.
+  No existing contract text or DTO was changed. Initial input is a complete
+  synthetic silent short clip, not an unprepared selection from a longer source.
+  No clipping, transcoding, audio processing or new persistent storage is proposed
+  for UA-1. Model requests and production enablement need separate approvals.
+- **EVIDENCE / CAPABILITY:** Author document/source cross-check, not independent
+  reviewer audit. Documentation diff/route/reference checks only; no API,
+  browser or full-repository tests run in this packet. No new user capability,
+  AI output, credential access or network model call. Previous source regression
+  below is historical evidence, not validation of this proposed adapter.
+- **BLOCKERS / RESUME:** Stop for UA-1 approval. Verify the documentation
+  checkpoint and status, preserve four `tmp-debug-media*` directories, then
+  implement only the approved offline packet. Do not repeat U1-U3, C1/C2,
+  W3-5 or paper research. Full response protocol, selected-range preparation,
+  real qualification, privacy/account/cost evidence remain open.
+  See `VIDEO-WORKBENCH-W3-3-UNDERSTANDING-ADAPTER-PROPOSAL.md` sections 8-9.
+  No real/paid calls, private uploads, Key reads, Provider activation,
+  retry/model switching, audio expansion, `preserve_source` change, push or release.
+
 ## W3-3 C1/C2 Offline Qualification Alignment / 2026-09-21
 
 - **SCOPE:** Continued from checkpoint `0a055c8` in
@@ -48,10 +84,10 @@
   qualification, and the independent real understanding adapter remain
   unverified. No real request, fee, private upload, Provider enablement,
   audio expansion, push, or release is authorized.
-- **RESUME:** This scoped offline packet is complete; stop here. Verify the
+- **HISTORICAL EXIT:** This scoped offline packet is complete. Verify the
   checkpoint and retained XML/meta rather than repeating passed work. Next:
-  review the understanding proposal and remaining exact protocol/output
-  qualification. A general selected-range packager is still absent and needs
+  understanding proposal review is now recorded above; remaining exact protocol/output
+  qualification is not complete. A general selected-range packager is still absent and needs
   a separately bounded plan before lifting refusal. No real-request approval
   is inferred. Four debug directories remain excluded; no test/lab session
   from this package is left running. Details and remaining blockers:
