@@ -45,15 +45,16 @@ One successful trial cannot verify all six presets or every provider profile.
 ## Current Decision And Queue
 
 USER-CONFIRMED: `eda96ea` is an accepted W3-5 offline repair checkpoint only.
-The existing strict gate still requires W3-3 qualification before W3-4.
-See [entry audit and proposed G1](VIDEO-WORKBENCH-W3-4-ENTRY-AUDIT.md);
+The production gate still requires W3-3 qualification; approved G1 separates
+offline UI implementation. See [entry audit and approved G1](VIDEO-WORKBENCH-W3-4-ENTRY-AUDIT.md);
 it classifies necessary code work, external evidence and deferred enhancements.
-**G1 is not approved and does not change the table's current gates.**
+**G1 USER-APPROVED 2026-09-21:** Offline UI U1-U3 may proceed independently;
+the W3-3 production qualification and W3-5 live gates remain unchanged.
 
 | Order | Work | Current state / next exit |
 | --- | --- | --- |
 | Q0 | Align knowledge base, code/API/browser/live evidence and stage prerequisites | This documentation checkpoint; no product code changed |
-| Q1 | Human decision on G1: separate W3-4 offline UI acceptance from W3-3 online-adapter qualification | Awaiting approval; no implicit gate bypass |
+| Q1 | Human decision on G1: separate W3-4 offline UI acceptance from W3-3 online-adapter qualification | USER-APPROVED 2026-09-21; U1-U3 authorized |
 | Q2 / U1 | Saved source/interval, six presets/free prompt, manual target/changes/preserve using existing instructions API | Only after G1, or after the original W3-3 gate actually passes |
 | Q3 / U2 | Profile discovery, target review, preflight and explicit consent/task views | Default AI understanding/edit unavailable; fixtures confined to isolated browser tests |
 | Q4 / U3 | Private source/candidate comparison, explicit accept-as-new-project or discard, refresh/unknown-submit recovery | Existing candidate/history/content APIs only; no parallel workflow |
