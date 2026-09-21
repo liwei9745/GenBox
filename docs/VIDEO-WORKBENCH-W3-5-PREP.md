@@ -11,7 +11,8 @@ Earlier live approval does not override the latest no-request instruction.
 
 - Isolated server-only `google_w35.py`; no legacy Omni image path, default
   Provider registration, public route or browser credential.
-- Fixed `gemini-omni-flash-preview`; Files-backed video plus reviewed text,
+- Fixed `gemini-omni-1.1-flash` per the current official Omni documentation;
+  Files-backed video plus reviewed text,
   synchronous `background=false/store=false/stream=false`.
 - Baseline source: synthetic `cfr-h264.mp4`, 2 seconds, 640x360, 30 fps,
   silent H.264 MP4. Intended interval [0, 2000000) microseconds. No source

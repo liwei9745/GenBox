@@ -24,7 +24,7 @@ auxiliary; do not expand it to avoid the AI workflow.
 | W3-2 | Durable private intent, separate understanding/edit plans, consent and task/candidate lifecycle | Exact protocol proposal reviewed and approved | Revision/restart/unknown-submit/candidate fault tests |
 | W3-2 API gate | Authenticated AI routes, review/error DTOs and candidate streaming | Local W3-2 accepted; separate route proposal approved | Owner/auth/CSRF and synthetic API journeys |
 | W3-3 | First operation-qualified real adapter implementation | Current official source review, exact profile fixtures, W3-2 stable | Offline request/response/security tests; remains non-live-qualified |
-| W3-4 | AI-first UI target review, parameters, progress and candidate comparison | W3-2 API gate implemented and reviewed W3-3 boundary | Real local browser/API flows; fake model results labelled |
+| W3-4 | AI-first UI target review, parameters, progress and candidate comparison | G1 approved; W3-3 remains PARTIAL for online qualification | Offline UI substage accepted; real local browser/API flows; fake model results labelled |
 | W3-5 | Bounded authorized live edit and quality evaluation | Explicit input/model/privacy/possible-cost consent per attempt | Locally playable candidate, requested-change/collateral/motion/audio observations and user acceptance |
 
 Do not skip an earlier unresolved acceptance criterion to work on a later
@@ -60,7 +60,7 @@ the W3-3 production qualification and W3-5 live gates remain unchanged.
 | Q3 / U2 | Profile discovery, target review, preflight and explicit consent/task views | Implemented `2fe655e`; default unavailable; fixture browser flow only |
 | Q4 / U3 | Private source/candidate comparison, explicit accept-as-new-project or discard, refresh/unknown-submit recovery | Implemented `ddeaef9`; targeted browser tests passed |
 | Q5 | Freeze U1-U3 code, separate review, full-repository regression and browser acceptance record | Offline PASS: frozen `7cabae1`, 3920 passed, 1 metadata warning, exit 0; author self-review, NOT second-reviewer audit; see offline acceptance |
-| Separate W3-3 gap | Source bytes/reviewed text to authorized context binding; exact profile/wire/output evidence | Must close before production adapter eligibility; W3-5 repairs do not close it |
+| Separate W3-3 gap | Source bytes/reviewed text to authorized context binding; exact profile/wire/output evidence | C1 offline binding repair complete; external protocol/output qualification still blocks production adapter eligibility |
 | Separate understanding gap | Real video_understand adapter and capability/evidence qualification | NOT IMPLEMENTED; no implementation in this round |
 | W3-5 live gate | Verified cost evidence and fresh explicit request authorization, exact live checklist | BLOCKED; no real/paid request, no billing-system scope |
 
@@ -92,11 +92,18 @@ cannot be shown as AI understanding; a simulated result is never default data.
 The user approved the
 [W3-3 provider qualification proposal](VIDEO-WORKBENCH-W3-3-PROVIDER-QUALIFICATION.md)
 for one source-video visual-edit adapter. Do not repeat that approval request.
+C1's offline transport boundary now consumes only a server-owned source
+resolver and the runner's reviewed context; it rejects caller-supplied bytes,
+stale intervals, mismatched compiled instructions and missing idempotency
+context before upload. This is not live wire qualification.
 Propose any necessary contract
 changes before implementing them. No online activity, extra audio processing
 or public exposure is authorized. W3-4 offline full-regression acceptance is
-complete; W3-5 live verification remains undelivered. Next work must be a
-separately scoped W3-3 C1/C2 closure, not a repeat of the offline UI packet.
+complete; W3-5 live verification remains undelivered. C2 now records the
+official model identity and documented Files/Interactions shape, while
+undocumented lifecycle, account/region, output, pricing and retention behavior
+remains blocked. Next work is the remaining external W3-3 qualification, not a
+repeat of the offline UI packet.
 
 No new dependencies, DTOs or lifecycle variants are assumed by Q2-Q5. New
 contracts/dependencies require their own proposal. Cost attestations are not

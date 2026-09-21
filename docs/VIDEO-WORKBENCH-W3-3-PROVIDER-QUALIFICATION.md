@@ -150,8 +150,10 @@ Every result must be labeled separately:
 - no claim that Omni supports every Omni-Video research task;
 - no claim that an offline fixture is online model success.
 
-The current W3-3 blocker is exact protocol/output qualification, BEFORE
-fixture promotion or W3-4. Account and live quality validation remain W3-5.
+The current W3-3 blocker is exact protocol/output qualification for an online
+adapter. The W3-4 offline UI substage is separately accepted under G1 and is
+not blocked by this remaining online gate. Account and live quality validation
+remain W3-5.
 If protocol/output qualification requires a contract or DTO change, stop that
 change and submit it separately.
 
@@ -246,5 +248,8 @@ Resume from the recovered official evidence ledger, qualify remaining
 Files/Interactions/output requirements, then add only source-backed protocol
 fixtures and admission/submit uncertainty/polling
 tests and candidate handoff; do not invent Google schemas from fixture DTOs.
-Independent review, remaining W3-3 evidence and final frozen regression are
-required before W3-4. W3-5 live use remains separately human-authorized.
+The C1 offline binding repair is already recorded in the entry audit; the next
+qualification work must test the actual server-owned interval preparation
+boundary and source-backed request/response fields without enabling the profile.
+Independent review and remaining W3-3 evidence are required before any online
+adapter qualification or live use. W3-5 remains separately human-authorized.

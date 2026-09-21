@@ -22,12 +22,12 @@ USER-CONFIRMED：认可 `eda96ea` 为 W3-5 离线修复检查点，不是线上
 | A1 私有 API | API proposal 0.2 与 A1 freeze ledger；现有 API/projections | 离线已验收，不等于浏览器验收 |
 | W3-3 全部协议/输出资格 | W3-3 proposal 的 Next Gate 仍要求协议、输出资格、审查及冻结回归 | PARTIAL，未关闭 |
 | W3-5 受控入口修复 | `eda96ea`；用户认可本地检查点 | 离线修复认可，不提升 W3-3 |
-| W3-4 开始许可 | WB3-READINESS 当前顺序及 API proposal §8 | 当前严格前置未满足 |
+| W3-4 离线子阶段 | G1 已批准；W3-2/A1 API 已实现 | 已完成并独立验收；不代表 W3-3 在线资格通过 |
 | 真实调用 | 费用证据、重新授权及 live checklist | 禁止；无请求 |
 
-队列表写“reviewed W3-3 boundary”，但同文件 Current action、W3-3
-proposal Next Gate 和 A1 proposal 均明确先完成 W3-3。按更严格约束执行，
-不能利用表格简写直接进入 W3-4。
+旧版记录曾把 W3-3 全部资格写成 W3-4 的严格前置；G1 已明确拆分为
+“W3-4 离线界面子阶段”和“W3-3 在线适配器资格”。该旧描述已过时，
+不应再用于阻塞已通过的 U1-U3；它也不允许把离线界面证据反推为线上资格。
 
 ## 3. 分类剩余事项
 
@@ -37,8 +37,8 @@ proposal Next Gate 和 A1 proposal 均明确先完成 W3-3。按更严格约束�
 
 | ID | 缺口及源码依据 | 所属/阻塞范围 | 最小处理 |
 | --- | --- | --- | --- |
-| C1 | `google_w35.callbacks_for_transport` 的 upload/submit 忽略 runner 的 context，采用调用方 `selected_bytes`、`instruction`；Controller 的 preflight 未绑定这些字节/指令 | W3-3 生产适配器/任意素材真实调用；不是已完成的通用适配器 | 复用已有选择、源身份/区间和 compiled_instruction 校验，在网络边界证明实际上传/文本与授权一致；必要契约变更先提案。当前固定合成测试入口不得升级默认执行器 |
-| C2 | `omni.py` 的离线 profile 为 `gemini-omni-1.1-flash`，`google_w35.py` 为 `gemini-omni-flash-preview`，传输模式亦不同 | W3-3 操作资格及未来注册 | 保持两者隔离；依据明确型号/协议的证据单独资格化，不能把 fixture profile 改名后宣称完成，也不能自动切换 |
+| C1 | `google_w35.callbacks_for_transport` 的 upload/submit 曾忽略 runner 的 context，采用调用方 `selected_bytes`、`instruction` | W3-3 生产适配器/任意素材真实调用；不是已完成的通用适配器 | **离线修复完成：**仅接受服务端 source resolver；核对计划区间、编译指令 digest、幂等上下文和素材 SHA-256，失败发生在上传前。真实源区间封装和网络边界仍需外部资格证据 |
+| C2 | 旧候选标识 `gemini-omni-flash-preview` 与官方 Omni 文档的 `gemini-omni-1.1-flash` 不一致 | W3-3 操作资格及未来注册 | **离线对齐完成：**候选常量改为官方文档标识；官方资料确认 Files API 上传/PROCESSING→ACTIVE、Interactions 编辑输入、`video_config.task=edit` 枚举和 inline/URI 输出形态。完整 REST 字段、地域/账户、输出政策、价格和留存仍未知，保持 unavailable，不改注册 |
 | C3 | `static/js/workbench.js` 没有 `/ai/` 主流程调用；当前 candidate 命名用于图库选择，并非 AI 候选比较 | W3-4 用户可操作闭环 | 复用现有 workbench 请求/预览/生命周期机制接入已批准 API，不新增平行任务存储 |
 | C4 | 实际线上 `video_understand` 适配器缺失；只有分析记录/API 和隔离 fixture | 独立理解能力缺口，不属于本轮适配器实现授权 | 默认界面显示“AI 理解不可用”；手填目标保持 `manual`；另立实现/证据任务，不冒充 AI 理解 |
 

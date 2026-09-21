@@ -127,16 +127,15 @@ def test_preflight_is_fixture_bound_silent_and_does_not_authorize():
 def test_preflight_rejects_a_model_different_from_the_fixed_submission():
     with pytest.raises(W35Error):
         prepare_preflight(
-            SOURCE, 0, 2_000_000, model="gemini-omni-1.1-flash",
+            SOURCE, 0, 2_000_000, model="gemini-omni-flash-preview",
             fixture_root=ROOT, probe=fake_probe,
         )
 
 
-def test_w35_model_opt_in_does_not_broaden_the_existing_parser_default():
-    with pytest.raises(AIContractError):
-        parse_inline_response(
-            inline_payload(), expected_interaction_id="interaction1",
-        )
+def test_w35_model_matches_the_official_parser_identity():
+    assert parse_inline_response(
+        inline_payload(), expected_interaction_id="interaction1",
+    ).data == MP4
     assert GoogleOmniW35Transport.receive_inline(
         inline_payload(), "interaction1",
     ).data == MP4
@@ -144,7 +143,7 @@ def test_w35_model_opt_in_does_not_broaden_the_existing_parser_default():
 
 def test_w35_rejects_output_from_a_different_model():
     payload = json.loads(inline_payload())
-    payload["model"] = "gemini-omni-1.1-flash"
+    payload["model"] = "gemini-omni-flash-preview"
     with pytest.raises(AIContractError):
         GoogleOmniW35Transport.receive_inline(
             json.dumps(payload).encode(), "interaction1",
@@ -369,7 +368,7 @@ def test_callbacks_use_private_candidate_runner_boundary_only(make_transport):
     transport = make_transport(
         KEY, client_factory=client_factory(lambda request: httpx.Response(500)),
     )
-    callbacks = callbacks_for_transport(transport, source, "reviewed instruction")
+    callbacks = callbacks_for_transport(transport, lambda _context: source)
     assert callbacks.upload is not None
     assert callbacks.submit is not None
     assert callbacks.download is not None
@@ -413,7 +412,7 @@ def test_callbacks_finish_in_private_candidate_only(rig, make_transport):
     )
     finished = run_with_transport(
         rig.workflow, WORKSPACE_OWNER, task["task_id"], transport,
-        source_bytes, "reviewed instruction",
+        lambda _context: source_bytes,
     )
     assert transport.cleanup_state == "cleaned"
     assert finished["state"] == "completed"
@@ -421,6 +420,46 @@ def test_callbacks_finish_in_private_candidate_only(rig, make_transport):
     assert len(state["candidates"]) == 1
     assert state["candidates"][0]["disposition"] == "private"
     assert sum(item.method == "POST" for item in calls) == 3
+
+
+def test_callbacks_bind_source_interval_instruction_and_plan(make_transport, rig):
+    task, _, plan = queued(rig, mode="separate_upload", operation="edit")
+    source_bytes = FIXTURES.joinpath("cfr-h264.mp4").read_bytes()
+    transport = make_transport(
+        KEY, client_factory=client_factory(lambda request: httpx.Response(500)),
+    )
+    callbacks = callbacks_for_transport(transport, lambda _context: source_bytes)
+    context = {
+        "operation": "edit",
+        "plan": plan,
+        "compiled_instruction": json.dumps({"reviewed": "instruction"}),
+        "idempotency_key": "submit-1",
+    }
+    context["plan"]["binding"]["source"]["source_in_us"] = 1
+    with pytest.raises(W35Error):
+        callbacks.upload(context)
+    assert transport.upload_calls == 0
+
+
+def test_callbacks_reject_caller_material_that_does_not_match_authorized_digest(
+    make_transport, rig,
+):
+    _, _, plan = queued(rig, mode="separate_upload", operation="edit")
+    transport = make_transport(
+        KEY, client_factory=client_factory(lambda request: httpx.Response(500)),
+    )
+    callbacks = callbacks_for_transport(transport, lambda _context: b"caller bytes")
+    context = {
+        "operation": "edit",
+        "plan": plan,
+        "compiled_instruction": "caller instruction",
+        "idempotency_key": "submit-1",
+    }
+    # The resolver is checked before any network call; an unbound caller
+    # payload cannot be used to bypass the authorized source digest.
+    with pytest.raises(W35Error):
+        callbacks.upload(context)
+    assert transport.upload_calls == 0
 
 
 def test_files_must_be_active_before_submit(make_transport):

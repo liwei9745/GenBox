@@ -1,6 +1,7 @@
 # GenBox AI 视频导演工作台：Omni-Video 2 对齐知识库
 
-研究基准日期：2026-09-19；开发状态对齐：2026-09-21（W3-4 U1-U3）。
+研究基准日期：2026-09-19；开发状态对齐：2026-09-21（W3-3 C1/C2、
+W3-4 U1-U3）。
 状态：VERIFIED / RESEARCH（指定 PDF 与固定源码）；产品方向已获用户确认，
 以下实现设计为 PROPOSED，须在阶段契约审查后冻结；不代表在线编辑已实现。
 存放位置为仓库开发知识库，不是外部云知识库。未上传 PDF 或项目私有数据。
@@ -9,6 +10,25 @@
 [W3-4 入口审计](VIDEO-WORKBENCH-W3-4-ENTRY-AUDIT.md)为准。
 本次是本地实现对齐，不是重新研究论文或核实 Google 的当前能力/价格。
 历史 PROPOSED 段落不是新功能授权；不得据此重做已验收的 W3-1/W3-2。
+
+## 4.1 W3-3 C1/C2 当前离线对齐（2026-09-21）
+
+- **C1 已修复（离线边界）：** W3-5 传输回调只接受服务端素材解析器，
+  并在网络上传前重新核对授权计划的素材身份、精确源区间、已审核指令
+  摘要、幂等上下文、字节长度和 SHA-256。调用方不能用另一份字节或旧指令
+  绕过计划绑定。该修复不增加 DTO、不改变候选接收规则、音频策略或
+  `preserve_source` 语义。
+- **C2 已对齐（官方型号证据）：** 离线候选标识统一为
+  `gemini-omni-1.1-flash`。官方资料可核实 Files 上传、文件
+  `PROCESSING` 后必须 `ACTIVE`、Interactions 视频编辑输入、
+  `video_config.task=edit` 以及 inline/URI 输出形态。
+- **仍未知且保持阻塞：** 完整 REST 字段和错误语义、账户/地区可用性、
+  价格和实际账单、留存与远端清理、取消/超时、输出静音与
+  `preserve_source` 兼容性，均没有被上述页面证明。候选 profile 继续
+  `unavailable`，本轮不启用 Provider、不发送真实请求。
+- **独立理解缺口：** 真实 `video_understand` 适配器仅记录在
+  `VIDEO-WORKBENCH-W3-3-UNDERSTANDING-ADAPTER-PROPOSAL.md`，手工目标仍为
+  `manual`，fixture 结果不代表线上理解。
 
 ## 1. 产品定位
 

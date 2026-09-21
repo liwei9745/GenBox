@@ -1,5 +1,45 @@
 # Current Project Status
 
+## W3-3 C1/C2 Offline Qualification Alignment / 2026-09-21
+
+- **SCOPE:** Continued from checkpoint `0a055c8` in
+  `GenBox-wb1-20260918`. This is a bounded W3-3 C1/C2 offline repair and
+  evidence-alignment pass. It does not redo U1-U3, W3-5, or the Omni-Video
+  research, and it does not change the W3-3 `PARTIAL` gate.
+- **C1 / SOURCE BINDING:** `callbacks_for_transport` now resolves source
+  bytes through a server-owned `source_resolver(context)` only. Before any
+  upload it verifies the edit operation, authorization plan, exact selected
+  interval, compiled-instruction digest, idempotency context, byte length,
+  and SHA-256 source digest. Caller-supplied bytes or stale reviewed context
+  are rejected before network transport. Existing DTOs, candidate rules,
+  audio behavior, and `preserve_source` semantics are unchanged.
+- **C2 / OFFICIAL IDENTITY:** The isolated W3-5 candidate uses the official
+  documented model identifier `gemini-omni-1.1-flash`. The official page
+  supports the high-level Files upload, `PROCESSING` to `ACTIVE` lifecycle,
+  Interactions video-edit input, `video_config.task=edit`, and inline/URI
+  result shapes. This is protocol evidence only; it does not prove all REST
+  fields, account/region availability, pricing, retention, cleanup,
+  cancellation, silent output, or production eligibility. The profile
+  remains unavailable and no Provider is registered.
+- **UNDERSTANDING ADAPTER:** `VIDEO-WORKBENCH-W3-3-UNDERSTANDING-ADAPTER-PROPOSAL.md`
+  is a separate `PROPOSED` minimal plan. No real understanding adapter,
+  credential read, model request, or production registration was added.
+- **FOCUSED TESTS:** W3-5 C1/C2 suite: **57 passed in 5.09s**. Combined
+  W3-5/Omni/contracts/API/isolation suite: **521 passed in 30.84s**. These are
+  offline tests with mocked transport and fixtures; they are not live-provider
+  or browser evidence. A frozen-source full-repository regression is still
+  required for this checkpoint.
+- **BLOCKERS:** Exact provider wire/output qualification, account/region and
+  retention/cleanup evidence, pricing/actual billing evidence, silent-output
+  qualification, and the independent real understanding adapter remain
+  unverified. No real request, fee, private upload, Provider enablement,
+  audio expansion, push, or release is authorized.
+- **RESUME:** Review the pending diff, commit this bounded source/doc/test
+  freeze without adding the four `tmp-debug-media*` directories, then run the
+  full regression and retain its log, XML, exit code, and source hash. If the
+  regression fails, fix only C1/C2-related failures and rerun from the frozen
+  checkpoint.
+
 ## W3-4 Offline UI Accepted / 2026-09-21
 
 - **SCOPE:** G1 approved at `5c82016`, documentation parent `0a532b9`,

@@ -31,6 +31,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from . import records
 from .contracts import AIContractError
 from .omni_wire import MAX_INLINE_VIDEO_BYTES, parse_inline_response
 from .runner import FixtureCallbacks, FixtureReceipt
@@ -40,7 +41,10 @@ GOOGLE_HOST = "generativelanguage.googleapis.com"
 GOOGLE_BASE = f"https://{GOOGLE_HOST}/v1beta"
 FILES_UPLOAD_ENDPOINT = f"https://{GOOGLE_HOST}/upload/v1beta/files"
 INTERACTIONS_ENDPOINT = f"{GOOGLE_BASE}/interactions"
-MODEL_ID = "gemini-omni-flash-preview"
+# Official Omni documentation currently names this model
+# ``gemini-omni-1.1-flash``.  Readiness remains unavailable until the full
+# Files/Interactions and output qualification gates are closed.
+MODEL_ID = "gemini-omni-1.1-flash"
 MAX_SELECTED_DURATION_US = 10_000_000
 MAX_SOURCE_BYTES = 512 * 1024 * 1024
 MAX_JSON_BYTES = 8 * 1024 * 1024
@@ -460,6 +464,7 @@ class GoogleOmniW35Transport:
             raise W35NotAuthorized("传输需要费用许可和持久单次检查点。")
         journal.claim()
         controller.consume(permit)
+        self.preflight = controller.preflight
         self._api_key = api_key
         self._client_factory = client_factory
         self._sleep = sleep
@@ -821,8 +826,7 @@ class W35Controller:
 
 def callbacks_for_transport(
     transport: GoogleOmniW35Transport,
-    selected_bytes: bytes,
-    instruction: str,
+    source_resolver: Callable[[Mapping[str, object]], bytes],
 ) -> FixtureCallbacks:
     """Adapt the transport to the existing private-candidate runner.
 
@@ -830,18 +834,69 @@ def callbacks_for_transport(
     ``AIRunner`` remains responsible for upload/submit uncertainty and private
     candidate materialization; no adoption callback is provided.
     """
+    if not callable(source_resolver):
+        raise W35Error("缺少服务端授权素材解析器。")
     file_name = None
     interaction_id = None
 
-    def upload(_context):
+    def bound_input(context):
+        if not isinstance(context, dict):
+            raise W35Error("W3-5 授权上下文无效。")
+        if context.get("operation") != "edit":
+            raise W35Error("W3-5 仅允许已授权的视频编辑计划。")
+        plan = context.get("plan")
+        if not isinstance(plan, dict):
+            raise W35Error("W3-5 授权计划缺失。")
+        binding = plan.get("binding")
+        source = binding.get("source") if isinstance(binding, dict) else None
+        if not isinstance(source, dict):
+            raise W35Error("W3-5 授权素材绑定缺失。")
+        source_in = source.get("source_in_us")
+        source_out = source.get("source_out_us")
+        if (
+            type(source_in) is not int
+            or type(source_out) is not int
+            or source_in != transport.preflight.selected_in_us
+            or source_out != transport.preflight.selected_out_us
+            or source_out <= source_in
+            or source_out - source_in > MAX_SELECTED_DURATION_US
+        ):
+            raise W35Error("W3-5 素材区间与授权预检不一致。")
+        compiled = context.get("compiled_instruction")
+        if not isinstance(compiled, str) or not compiled.strip():
+            raise W35Error("W3-5 审核指令缺失。")
+        compiled_value = records.make_value("compiled", compiled)
+        if (
+            not isinstance(binding.get("compiled_digest"), str)
+            or compiled_value["digest"] != binding["compiled_digest"]
+        ):
+            raise W35Error("W3-5 审核指令与授权计划不一致。")
+        idempotency_key = context.get("idempotency_key")
+        if not isinstance(idempotency_key, str) or not idempotency_key:
+            raise W35Error("W3-5 幂等授权上下文缺失。")
+        selected = source_resolver(context)
+        if (
+            not isinstance(selected, bytes)
+            or not selected
+            or len(selected) != transport.preflight.source_byte_length
+        ):
+            raise W35Error("W3-5 服务端解析的素材与预检不一致。")
+        digest = "sha256:" + hashlib.sha256(selected).hexdigest()
+        if digest != source.get("digest"):
+            raise W35Error("W3-5 实际素材与授权计划不一致。")
+        return selected, compiled
+
+    def upload(context):
         nonlocal file_name
-        file_name = transport.upload(selected_bytes)
+        selected, _ = bound_input(context)
+        file_name = transport.upload(selected)
         return file_name
 
-    def submit(_context, uploaded):
+    def submit(context, uploaded):
         nonlocal interaction_id
         if uploaded != file_name:
             raise W35Error("W3-5 Files 回执与提交上下文不一致。")
+        _, instruction = bound_input(context)
         raw = transport.submit(file_name, instruction)
         interaction_id = transport._interaction
         return FixtureReceipt("complete", result=raw)
@@ -861,11 +916,11 @@ def callbacks_for_transport(
     )
 
 
-def run_with_transport(workflow, owner, task_id, transport, selected_bytes, instruction):
+def run_with_transport(workflow, owner, task_id, transport, source_resolver):
     """Owned runner boundary: cleanup executes on every return and failure."""
     from .runner import AIRunner
 
     with transport:
         return AIRunner(
-            workflow, callbacks_for_transport(transport, selected_bytes, instruction),
+            workflow, callbacks_for_transport(transport, source_resolver),
         ).run(owner, task_id)
