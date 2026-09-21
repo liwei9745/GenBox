@@ -78,6 +78,13 @@ quality, silent output or strict `preserve_source`. Those remain unqualified.
 The fixture's handles, status envelope and byte limits are local test
 vocabulary, not provider wire claims.
 
+The Omni-specific handoff test also verifies the local path from a bounded
+inline result to a private candidate and then requires an explicit
+`accept_candidate` call to create a separate populated project. The source
+project bytes remain unchanged and the candidate is marked accepted only after
+that explicit operation. This is fixture-verified local behavior, not online
+model evidence.
+
 Focused command:
 
 ```text
@@ -91,6 +98,10 @@ The follow-up safety-only additions cover polling exhaustion, oversized and
 wrong-MIME inline results, and provider-marker redaction. The focused
 Omni fixture/wire command then passed **140 tests in 16.11s**. No production
 code, DTO, provider registry or audio behavior changed in this increment.
+
+The subsequent Omni-specific private-to-adoption journey passed **17 fixture
+tests in 23.92s**. Its first assertion failure was a test-field mismatch and
+was corrected without production changes.
 
 Frozen-source repository regression after checkpoint `87b48d8`:
 

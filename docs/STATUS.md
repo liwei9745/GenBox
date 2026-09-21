@@ -69,6 +69,13 @@
   No production code, DTO, registry or audio behavior changed. The prior
   **3837-test** frozen-source result remains the applicable full regression
   for checkpoint `87b48d8`; W3-3 is still PARTIAL.
+- **W3-3 CANDIDATE HANDOFF FOLLOW-UP / 2026-09-21:** Added an Omni-specific
+  fixture journey proving private result -> explicit `accept_candidate` ->
+  separate populated project while source project bytes remain unchanged.
+  Omni fixture tests pass **17 in 23.92s**. The current full regression
+  remains the earlier `3837 passed` run because this increment changes tests
+  and docs only. W3-3 remains PARTIAL; online provider qualification is still
+  blocked.
 
 - **USER-CONFIRMED / 2026-09-20:** "确认" approves W3-2 contract
   `VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md` revision 1.0-rc3 and the L1-L5

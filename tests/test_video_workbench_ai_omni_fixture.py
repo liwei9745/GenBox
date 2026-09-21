@@ -114,6 +114,43 @@ def test_upload_processing_then_inline_edit_stays_private(rig):
     assert candidate["disposition"] == "private"
 
 
+def test_omni_fixture_candidate_requires_explicit_populated_fork_adoption(rig):
+    task, _, _ = queued(rig, mode="separate_upload", operation="edit")
+    source_project_bytes = rig.service.projects._path(
+        rig.project["project_id"],
+    ).read_bytes()
+    session = OmniOfflineCallbacks(
+        file_events=(file_event("ACTIVE"),),
+        interaction_id="fixture_interaction",
+        poll_events=(interaction_event("completed", inline_payload(
+            (FIXTURES / "cfr-h264.mp4").read_bytes()
+        )),),
+    )
+    finished = AIRunner(rig.workflow, session.callbacks()).run(
+        WORKSPACE_OWNER, task["task_id"],
+    )
+    assert finished["state"] == "completed"
+    state = rig.workflow.store.read(WORKSPACE_OWNER, rig.project["project_id"])
+    candidate = state["candidates"][0]
+    assert candidate["disposition"] == "private"
+    destination = rig.service.ai_candidates.accept_candidate(
+        WORKSPACE_OWNER,
+        candidate["candidate_id"],
+        candidate["revision"],
+        rig.project["revision"],
+    )
+    assert destination["project_id"] != rig.project["project_id"]
+    assert any(
+        item["asset_id"] == candidate["asset_id"]
+        for item in destination["asset_refs"]
+    )
+    assert rig.service.projects._path(rig.project["project_id"]).read_bytes() == source_project_bytes
+    accepted = rig.workflow.store.read(
+        WORKSPACE_OWNER, rig.project["project_id"],
+    )["candidates"][0]
+    assert accepted["disposition"] == "accepted"
+
+
 def test_upload_failure_never_submits(rig):
     task, _, _ = queued(rig, mode="separate_upload", operation="edit")
     session = OmniOfflineCallbacks(

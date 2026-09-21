@@ -186,6 +186,9 @@ submission uncertainty and post-submit failure. Opaque `fixture_` handles are
 in-memory test values only; no provider identifiers, URLs or credentials are
 accepted. Successful bytes still enter the existing private candidate
 qualification path and are not automatically adopted.
+The dedicated Omni fixture journey also verifies that only an explicit
+`accept_candidate` creates a separate populated project; the source project
+is not overwritten.
 
 The discarded first draft passed 14 tests (and 325 combined) but incorrectly
 suggested wire qualification, declared silent/preserved outputs and omitted
@@ -225,6 +228,10 @@ policy, account, region, pricing, retention, cancellation or live quality.
 Follow-up safety-only cases for polling exhaustion, oversized/wrong-MIME
 inline output and provider-marker redaction passed in the focused Omni
 fixture/wire run: **140 passed in 16.11s**. This increment changed tests only.
+
+The Omni fixture's private-candidate-to-explicit-adoption journey passed
+**17 tests in 23.92s**. This remains local fixture evidence and does not
+qualify online provider output or adoption.
 
 Frozen-source repository regression after checkpoint `87b48d8`:
 **3837 passed in 2277.29s (37:57)** with no failures/skips under
