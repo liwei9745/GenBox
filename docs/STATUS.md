@@ -25,6 +25,12 @@
   evidence versus live evidence; propose any DTO/contract changes before
   implementation. No real model call, private upload, paid request, audio
   expansion, public API, push or release is authorized.
+- **W3-3 PROPOSAL / 2026-09-21:** Drafted
+  `VIDEO-WORKBENCH-W3-3-PROVIDER-QUALIFICATION.md`. It proposes a documented,
+  experimental Gemini Omni visual-edit profile with a ten-second selected
+  interval, offline-only fixtures and strict silent/preserve-source semantics.
+  It does not enable a registry entry or authorize a live call. Approval is
+  required before adapter code changes.
 
 - **USER-CONFIRMED / 2026-09-20:** "确认" approves W3-2 contract
   `VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md` revision 1.0-rc3 and the L1-L5

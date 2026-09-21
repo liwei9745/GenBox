@@ -49,10 +49,12 @@ authenticated routes and fixture-only execution. Five final evidence gaps
 passed focused tests and independent static review; see the
 [freeze ledger](VIDEO-WORKBENCH-A1-FREEZE-REVIEW.md).
 
-After A1, prepare W3-3 official-document qualification for one source-video
-visual-edit adapter. Propose any necessary contract changes before implementing
-them. No online activity, extra audio processing or public exposure is
-authorized. W3-4 browser UI and W3-5 live verification remain undelivered.
+After A1, review the
+[W3-3 provider qualification proposal](VIDEO-WORKBENCH-W3-3-PROVIDER-QUALIFICATION.md)
+for one source-video visual-edit adapter. Propose any necessary contract
+changes before implementing them. No online activity, extra audio processing
+or public exposure is authorized. W3-4 browser UI and W3-5 live verification
+remain undelivered.
 
 ## Required Alignment At Each Exit
 
