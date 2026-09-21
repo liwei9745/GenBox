@@ -222,6 +222,10 @@ Result: **457 passed in 15.86s**. This closes only the local fixture evidence
 gap; it does not qualify the Google Files/Interactions transport, output
 policy, account, region, pricing, retention, cancellation or live quality.
 
+Follow-up safety-only cases for polling exhaustion, oversized/wrong-MIME
+inline output and provider-marker redaction passed in the focused Omni
+fixture/wire run: **140 passed in 16.11s**. This increment changed tests only.
+
 Frozen-source repository regression after checkpoint `87b48d8`:
 **3837 passed in 2277.29s (37:57)** with no failures/skips under
 `python -m pytest -q -W error::pytest.PytestUnhandledThreadExceptionWarning`.

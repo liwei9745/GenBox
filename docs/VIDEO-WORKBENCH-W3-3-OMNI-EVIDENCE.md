@@ -87,6 +87,11 @@ python -m pytest -q tests/test_video_workbench_ai_omni.py tests/test_video_workb
 Result: **457 passed in 15.86s**. This is scoped offline evidence, not W3-3
 acceptance or online capability.
 
+The follow-up safety-only additions cover polling exhaustion, oversized and
+wrong-MIME inline results, and provider-marker redaction. The focused
+Omni fixture/wire command then passed **140 tests in 16.11s**. No production
+code, DTO, provider registry or audio behavior changed in this increment.
+
 Frozen-source repository regression after checkpoint `87b48d8`:
 
 ```text

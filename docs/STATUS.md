@@ -63,6 +63,12 @@
   completed with **3837 passed in 2277.29s (37:57)**, no failures/skips. This
   validates local cross-phase regression only; it does not promote Omni to a
   live/verified provider or close W3-3.
+- **W3-3 SAFETY TEST FOLLOW-UP / 2026-09-21:** Added test-only coverage for
+  polling exhaustion, oversized/wrong-MIME inline results and provider-marker
+  redaction. The focused Omni fixture/wire command passed **140 in 16.11s**.
+  No production code, DTO, registry or audio behavior changed. The prior
+  **3837-test** frozen-source result remains the applicable full regression
+  for checkpoint `87b48d8`; W3-3 is still PARTIAL.
 
 - **USER-CONFIRMED / 2026-09-20:** "确认" approves W3-2 contract
   `VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md` revision 1.0-rc3 and the L1-L5

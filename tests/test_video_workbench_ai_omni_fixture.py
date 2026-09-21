@@ -152,3 +152,54 @@ def test_poll_failure_after_submit_is_unknown_and_has_no_candidate(rig):
     assert finished["state"] == "submission_unknown"
     assert session.submit_calls == 1 and session.poll_calls == 1
     assert rig.workflow.store.read(WORKSPACE_OWNER, rig.project["project_id"])["candidates"] == []
+
+
+def test_poll_exhaustion_is_unknown_and_never_resubmits(rig):
+    task, _, _ = queued(rig, mode="separate_upload", operation="edit")
+    session = OmniOfflineCallbacks(
+        file_events=(file_event("ACTIVE"),),
+        interaction_id="fixture_interaction",
+        poll_events=(),
+    )
+    finished = AIRunner(rig.workflow, session.callbacks()).run(
+        WORKSPACE_OWNER, task["task_id"],
+    )
+    assert finished["state"] == "submission_unknown"
+    assert session.submit_calls == 1 and session.poll_calls == 1
+    assert AIRunner(rig.workflow, session.callbacks()).run(
+        WORKSPACE_OWNER, task["task_id"],
+    ) == finished
+    assert session.submit_calls == 1
+
+
+@pytest.mark.parametrize("mutation", ["oversized", "wrong_mime"])
+def test_invalid_inline_candidate_is_unknown_and_not_published(rig, mutation):
+    task, _, _ = queued(rig, mode="separate_upload", operation="edit")
+    payload = inline_payload(b"too-large" if mutation == "oversized" else b"valid")
+    if mutation == "wrong_mime":
+        raw = json.loads(payload)
+        raw["steps"][0]["content"][0]["mime_type"] = "video/webm"
+        payload = json.dumps(raw, separators=(",", ":")).encode("utf-8")
+    session = OmniOfflineCallbacks(
+        file_events=(file_event("ACTIVE"),),
+        interaction_id="fixture_interaction",
+        poll_events=(interaction_event("completed", payload),),
+        inline_limit=1 if mutation == "oversized" else None,
+    )
+    finished = AIRunner(rig.workflow, session.callbacks()).run(
+        WORKSPACE_OWNER, task["task_id"],
+    )
+    assert finished["state"] == "submission_unknown"
+    assert session.submit_calls == 1 and session.poll_calls == 1
+    assert rig.workflow.store.read(WORKSPACE_OWNER, rig.project["project_id"])["candidates"] == []
+
+
+def test_failure_marker_is_not_echoed_in_exception_or_logs(caplog):
+    marker = "PRIVATE_OMNI_PROVIDER_MARKER"
+    with caplog.at_level("DEBUG"):
+        with pytest.raises(AIContractError) as caught:
+            normalize_interaction_event(
+                interaction_event("failed", reason=marker),
+                expected_interaction_id="fixture_interaction",
+            )
+    assert marker not in str(caught.value) + caplog.text
