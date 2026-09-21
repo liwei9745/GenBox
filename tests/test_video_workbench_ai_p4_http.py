@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import asyncio
+from threading import Event
 
 from fastapi.testclient import TestClient
 import pytest
@@ -25,6 +27,7 @@ from test_video_workbench_ai_lifecycle import (
 from test_video_workbench_api import HEADERS, PREFIX
 from test_video_workbench_ai_candidates import candidate_rig, FIXTURES
 from test_video_workbench_ai_lifecycle import OWNER
+from test_video_workbench_ai_lifecycle import consent, make_plan, plan_ref, save, snapshot
 
 
 _REAL_CREATE_CONNECTION = socket.create_connection
@@ -354,3 +357,153 @@ def test_http_prompt_review_edit_compare_adopt_and_refresh(http_p4):
 
     assert rig.asset.storage_path.read_bytes() == source_before
     assert project_path.read_bytes() == project_before
+
+
+@pytest.mark.parametrize("failure", ["disconnect", "cancel"])
+def test_lost_http_submission_response_keeps_worker_and_reconciles(http_p4, failure):
+    client, rig = http_p4
+    granted = consent(rig)
+    started, release = Event(), Event()
+    calls = []
+
+    def submit(context, _uploaded):
+        calls.append(context["task_id"])
+        started.set()
+        assert release.wait(15)
+        return FixtureReceipt("complete", result=output())
+
+    rig.service.configure_ai_fixture(FixtureCallbacks(submit=submit))
+    payload = json.dumps({"consent_id": granted["consent_id"]}).encode()
+    scope = {
+        "type": "http", "asgi": {"version": "3.0", "spec_version": "2.4"},
+        "http_version": "1.1", "method": "POST", "scheme": "http",
+        "path": PREFIX + "/ai/submissions",
+        "raw_path": (PREFIX + "/ai/submissions").encode(),
+        "query_string": b"", "root_path": "",
+        "server": ("testserver", 80), "client": ("127.0.0.1", 12345),
+        "headers": [
+            (b"host", b"testserver"), (b"content-type", b"application/json"),
+            (b"content-length", str(len(payload)).encode()),
+            *[(name.lower().encode(), value.encode()) for name, value in HEADERS.items()],
+        ],
+    }
+    lost = []
+
+    async def interrupted_request():
+        delivered = False
+
+        async def receive():
+            nonlocal delivered
+            if not delivered:
+                delivered = True
+                return {"type": "http.request", "body": payload, "more_body": False}
+            await asyncio.Event().wait()
+
+        async def send(message):
+            if message["type"] == "http.response.start":
+                assert message["status"] in {200, 202}
+                lost.append(True)
+                if failure == "cancel":
+                    raise asyncio.CancelledError()
+                raise OSError("synthetic lost submission response")
+
+        error = asyncio.CancelledError if failure == "cancel" else OSError
+        with pytest.raises(error):
+            await main.app(scope, receive, send)
+
+    try:
+        asyncio.run(interrupted_request())
+        assert lost == [True]
+        assert started.wait(5)
+        # Recover from the consent/history, not by replaying the POST.
+        reconciled = client.get(
+            PREFIX + "/ai/consents/" + granted["consent_id"], headers=HEADERS,
+        )
+        assert reconciled.status_code == 200
+        task_id = reconciled.json()["task_id"]
+        assert task_id == calls[0]
+        history = client.post(
+            PREFIX + "/ai/projects/" + rig.project["project_id"] + "/history",
+            headers=HEADERS, json={"kind": "tasks", "cursor": None, "limit": 50},
+        )
+        assert history.status_code == 200
+        assert [item["id"] for item in history.json()["items"]] == [task_id]
+        task = client.get(PREFIX + "/ai/tasks/" + task_id, headers=HEADERS).json()
+        assert task["cancel_requested"] is False
+        assert task["state"] == "submitted"
+        assert task_id in rig.service._ai_dispatcher._threads
+    finally:
+        release.set()
+    assert _wait_task(client, task_id)["state"] == "completed"
+    assert calls == [task_id]
+    state = snapshot(rig)
+    assert len(state["tasks"]) == len(state["submits"]) == 1
+
+
+def test_http_status_history_diagnostics_redact_private_review_and_callback(http_p4, caplog):
+    client, rig = http_p4
+    prompt = "SYNTHETIC_PRIVATE_HTTP_PROMPT_9171"
+    target = "SYNTHETIC_PRIVATE_HTTP_TARGET_9272"
+    handle = "https://synthetic.invalid/private-provider-handle-9373"
+    instruction = save(rig, user_instruction=prompt, target_description=target)
+    plan = make_plan(rig, instruction=instruction)
+    granted = rig.workflow.grant_consent(OWNER, plan_ref(plan), ["submit"])
+    calls = []
+
+    def fail_submit(context, _uploaded):
+        assert prompt in context["compiled_instruction"]
+        calls.append(context["task_id"])
+        raise RuntimeError(handle)
+
+    rig.service.configure_ai_fixture(FixtureCallbacks(submit=fail_submit))
+    submitted = client.post(
+        PREFIX + "/ai/submissions", headers=HEADERS,
+        json={"consent_id": granted["consent_id"]},
+    )
+    assert submitted.status_code in {200, 202}
+    task = _wait_task(client, submitted.json()["task_id"])
+    assert task["state"] == "submission_unknown"
+    assert task["reason_code"] == "internal"
+    responses = [submitted]
+    for path in (
+        "/ai/tasks/" + task["task_id"],
+        "/ai/consents/" + granted["consent_id"],
+        "/diagnostics", "/projects/" + rig.project["project_id"],
+        "/assets",
+    ):
+        response = client.get(PREFIX + path, headers=HEADERS)
+        assert response.status_code == 200
+        responses.append(response)
+    for kind in ("instructions", "plans", "consents", "tasks", "analyses", "candidates"):
+        response = client.post(
+            PREFIX + "/ai/projects/" + rig.project["project_id"] + "/history",
+            headers=HEADERS, json={"kind": kind, "cursor": None, "limit": 50},
+        )
+        assert response.status_code == 200
+        responses.append(response)
+    invalid = client.post(
+        PREFIX + "/ai/submissions", headers=HEADERS,
+        json={"consent_id": granted["consent_id"], "private": handle},
+    )
+    assert invalid.status_code == 422
+    responses.append(invalid)
+    observed = "".join(response.text for response in responses) + caplog.text
+    for marker in (prompt, target, handle, str(rig.service.media.root), HEADERS["X-Admin-Key"]):
+        assert marker not in observed
+    review = client.get(
+        PREFIX + "/ai/projects/" + rig.project["project_id"] + "/instructions/"
+        + instruction["instruction_id"], headers=HEADERS,
+    )
+    assert review.status_code == 200
+    assert review.json()["user_instruction"] == prompt
+    assert review.headers["cache-control"] == "private, no-store"
+    assert client.get(
+        PREFIX + "/ai/projects/" + rig.project["project_id"] + "/instructions/"
+        + instruction["instruction_id"],
+    ).status_code == 401
+    state_path = rig.workflow.store._path(rig.project["project_id"])
+    assert handle.encode() not in state_path.read_bytes()
+    for path in rig.service.media.root.rglob("*.json"):
+        if path != state_path:
+            assert all(marker.encode() not in path.read_bytes() for marker in (prompt, target, handle))
+    assert calls == [task["task_id"]]

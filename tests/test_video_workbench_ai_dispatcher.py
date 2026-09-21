@@ -1,6 +1,6 @@
 """P2 service-owned fixture executor tests."""
 
-from threading import Event
+from threading import Barrier, Event
 from concurrent.futures import ThreadPoolExecutor
 import time
 
@@ -328,3 +328,174 @@ def test_two_slot_bound_rejects_without_consuming_third_consent(rig):
         release.set()
         rig.service._ai_dispatcher.close(timeout=5)
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize("after_replace", [False, True])
+def test_submit_commit_fault_never_grants_uncertain_dispatch(rig, monkeypatch, after_replace):
+    from video_workbench.assets import AssetService
+    from test_video_workbench_ai_lifecycle import snapshot
+
+    granted = consent(rig)
+    before = snapshot(rig)
+    calls = []
+
+    def submit(*_args):
+        calls.append("submit")
+        return FixtureReceipt("complete", result=_analysis_result())
+
+    rig.service.configure_ai_fixture(FixtureCallbacks(submit=submit))
+    dispatcher = rig.service._ai_dispatcher
+    store = rig.workflow.store
+    state_path = store._path(rig.project["project_id"])
+    if after_replace:
+        original = store._sync_directory
+
+        def fail_sync(path):
+            raise OSError("synthetic post-replace failure")
+
+        monkeypatch.setattr(store, "_sync_directory", fail_sync)
+    else:
+        import video_workbench.ai.store as store_module
+        original = store_module.os.replace
+
+        def fail_replace(source, destination):
+            if destination == state_path:
+                raise OSError("synthetic pre-replace failure")
+            return original(source, destination)
+
+        monkeypatch.setattr(store_module.os, "replace", fail_replace)
+    with pytest.raises(MediaIngestError) as error:
+        rig.service.submit_ai(OWNER, granted["consent_id"])
+    assert error.value.code == ("conflict" if after_replace else "disk_space")
+    assert calls == []
+    assert dispatcher._threads == {} and dispatcher._admitting == 0
+    # Both permits remain available; the rejected request cannot leak a slot.
+    assert dispatcher._slots.acquire(blocking=False)
+    assert dispatcher._slots.acquire(blocking=False)
+    assert not dispatcher._slots.acquire(blocking=False)
+    dispatcher._slots.release()
+    dispatcher._slots.release()
+    state = snapshot(rig)
+    assert state["consents"] == before["consents"]
+    if after_replace:
+        monkeypatch.setattr(store, "_sync_directory", original)
+        assert len(state["tasks"]) == len(state["submits"]) == 1
+        task = rig.service.submit_ai(OWNER, granted["consent_id"])
+        assert task["task_id"] == state["tasks"][0]["task_id"]
+        assert task["state"] == "queued"
+        assert calls == []
+        rig.service.close()
+        restored = AssetService(rig.service.media.root, rig.service.gallery, rig.service.videos)
+        try:
+            restored.configure_ai_fixture(FixtureCallbacks(submit=submit))
+            recovered = AIViews(restored).task(OWNER, task["task_id"])
+            assert recovered["state"] == "interrupted"
+            replay = restored.submit_ai(OWNER, granted["consent_id"])
+            assert replay["task_id"] == task["task_id"]
+            assert replay["state"] == "interrupted"
+            assert calls == []
+        finally:
+            restored.close()
+    else:
+        monkeypatch.setattr(store_module.os, "replace", original)
+        assert state == before
+        task = rig.service.submit_ai(OWNER, granted["consent_id"])
+        assert _wait_terminal(rig, task["task_id"])["state"] == "completed"
+        assert calls == ["submit"]
+
+
+def test_two_fresh_submissions_share_one_task_and_callback(rig, monkeypatch):
+    from test_video_workbench_ai_lifecycle import snapshot
+
+    granted = consent(rig)
+    admissions = Barrier(2)
+    release_worker = Event()
+    calls = []
+
+    def submit(*_args):
+        calls.append("submit")
+        return FixtureReceipt("complete", result=_analysis_result())
+
+    class DelayedRunner(AIRunner):
+        def run(self, *args):
+            assert release_worker.wait(10)
+            return super().run(*args)
+
+    rig.service.configure_ai_fixture(FixtureCallbacks(submit=submit))
+    dispatcher = rig.service._ai_dispatcher
+    original = dispatcher._task_info
+
+    def fresh(*args):
+        # Serialize only the snapshot read. Both callers then race from the
+        # same fresh observation, before either receives a dispatch permit.
+        with dispatcher._lock:
+            info = original(*args)
+        assert info == (None, True)
+        admissions.wait(timeout=5)
+        return info
+
+    monkeypatch.setattr(dispatcher, "_task_info", fresh)
+    monkeypatch.setattr(dispatcher_module, "AIRunner", DelayedRunner)
+
+    def start():
+        try:
+            return rig.service.submit_ai(OWNER, granted["consent_id"])
+        except MediaIngestError as error:
+            assert error.code == "conflict"
+            return None
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            requests = [pool.submit(start) for _ in range(2)]
+            results = [item.result(timeout=5) for item in requests]
+        state = snapshot(rig)
+        assert len(state["tasks"]) == len(state["submits"]) == 1
+        task_id = state["tasks"][0]["task_id"]
+        assert {item["task_id"] for item in results if item} == {task_id}
+        assert len(dispatcher._threads) == 1 and dispatcher._admitting == 0
+    finally:
+        release_worker.set()
+        monkeypatch.setattr(dispatcher, "_task_info", original)
+    assert _wait_terminal(rig, task_id)["state"] == "completed"
+    replay = rig.service.submit_ai(OWNER, granted["consent_id"])
+    assert replay["task_id"] == task_id
+    assert calls == ["submit"]
+
+
+def test_start_failure_and_write_contention_keep_pending_owner(rig, monkeypatch):
+    from test_video_workbench_ai_lifecycle import snapshot
+
+    granted = consent(rig)
+    calls = []
+    rig.service.configure_ai_fixture(FixtureCallbacks(submit=lambda *_: calls.append("submit")))
+    dispatcher = rig.service._ai_dispatcher
+    held = []
+
+    def fail_start(_thread):
+        assert rig.service._mutation.acquire(blocking=False)
+        held.append(True)
+        raise RuntimeError("synthetic thread start and write contention")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(dispatcher_module.threading.Thread, "start", fail_start)
+        try:
+            with pytest.raises(MediaIngestError) as error:
+                rig.service.submit_ai(OWNER, granted["consent_id"])
+            assert error.value.code == "conflict"
+        finally:
+            if held:
+                rig.service._mutation.release()
+    task_id = snapshot(rig)["tasks"][0]["task_id"]
+    try:
+        assert dispatcher._threads == {task_id: None}
+        assert dispatcher.close(timeout=0) is True
+        with pytest.raises(MediaIngestError) as error:
+            rig.service.close()
+        assert error.value.code == "cleanup_pending"
+        assert rig.service.runtime._handle is not None
+        assert calls == []
+    finally:
+        # Test-only settlement removes the injected fault for fixture cleanup.
+        dispatcher._settle_unstarted(OWNER, task_id, wait=True)
+        dispatcher._threads.pop(task_id)
+        dispatcher._slots.release()
