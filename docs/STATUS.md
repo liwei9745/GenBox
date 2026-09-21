@@ -1,5 +1,36 @@
 # Current Project Status
 
+## W3-5 CONTROLLED TEST PREPARATION / 2026-09-21
+
+- **USER-APPROVED PREPARATION:** Implemented the isolated
+  `video_workbench/ai/google_w35.py` boundary in `GenBox-wb1-20260918`.
+  This module is not registered, has no browser route, and does not import or
+  call `providers/google_video.py`; it is a separate Files-backed video-edit
+  transport boundary.
+- **PRECHECK PASS:** `python -m pytest -q
+  tests/test_video_workbench_ai_google_w35.py
+  -W error::pytest.PytestUnhandledThreadExceptionWarning` -> **14 passed in
+  4.16s**. Python compilation and `git diff --check` also passed.
+- **COMBINED REGRESSION:** The W3-5 preparation plus existing Omni offline
+  suites passed **155 tests in 18.60s**. These are synthetic HTTP/fixture
+  checks only and do not qualify a live provider.
+- **CAPABILITY:** The preflight locks model
+  `gemini-omni-1.1-flash`, official Files upload and Interactions endpoints,
+  one no-audio MP4 fixture, a selected interval no longer than 10 seconds,
+  one upload/one submit permit, bounded polling, and private-candidate-only
+  handoff through the existing runner. No adoption, original-project mutation,
+  audio mixing, or preserve-source change is present.
+- **SECURITY:** The API key is accepted only as a server-side constructor
+  value and is sent only in request headers. It is not returned in DTOs,
+  URLs, logs, screenshots or docs. Temporary upload URLs and provider handles
+  stay in process memory.
+- **STOPPED BEFORE REAL CALL:** No Google request, file upload, private media,
+  paid request, public route, provider registration, or release action occurred.
+  The `$5.00` cap is fixed; a separate human approval and a server-side cost
+  estimate are still required before consuming the single-use execution permit.
+- **EVIDENCE:** See `VIDEO-WORKBENCH-W3-5-PREP.md`. Existing W3-3 remains
+  partial; this preparation does not promote the Omni profile to verified.
+
 ## Active Phase: WB-3 / W3-3 Offline Qualification (Partial)
 
 - **CURRENT / VERIFIED LOCAL 2026-09-21:** Test-only source checkpoint
