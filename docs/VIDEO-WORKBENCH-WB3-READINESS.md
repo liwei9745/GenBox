@@ -2,8 +2,8 @@
 
 Date: 2026-09-21. Audit baseline: `eda96ea`.
 Status: W3-1 LOCAL PASS; W3-2 L1-L5 visual-local PASS;
-A1 offline API accepted. W3-3 PARTIAL; W3-4 U1-U3 implemented/offline browser-tested,
-freeze regression still pending.
+A1 offline API accepted. W3-3 PARTIAL; W3-4 G1 offline UI substage accepted:
+U1-U3 browser/API evidence and frozen `7cabae1` full regression PASS.
 W3-5 offline repair checkpoint accepted, NOT live acceptance.
 WB-2 accepted locally at production `fd58b6e`; evidence/test checkpoint `3f3f8d0`.
 
@@ -59,13 +59,13 @@ the W3-3 production qualification and W3-5 live gates remain unchanged.
 | Q2 / U1 | Saved source/interval, six presets/free prompt, manual target/changes/preserve using existing instructions API | Implemented `3c84b4a`; browser/API evidence in offline acceptance |
 | Q3 / U2 | Profile discovery, target review, preflight and explicit consent/task views | Implemented `2fe655e`; default unavailable; fixture browser flow only |
 | Q4 / U3 | Private source/candidate comparison, explicit accept-as-new-project or discard, refresh/unknown-submit recovery | Implemented `ddeaef9`; targeted browser tests passed |
-| Q5 | Freeze U1-U3 code, separate review, full-repository regression and browser acceptance record | In progress; author self-review, NOT second-reviewer audit; see offline acceptance |
+| Q5 | Freeze U1-U3 code, separate review, full-repository regression and browser acceptance record | Offline PASS: frozen `7cabae1`, 3920 passed, 1 metadata warning, exit 0; author self-review, NOT second-reviewer audit; see offline acceptance |
 | Separate W3-3 gap | Source bytes/reviewed text to authorized context binding; exact profile/wire/output evidence | Must close before production adapter eligibility; W3-5 repairs do not close it |
 | Separate understanding gap | Real video_understand adapter and capability/evidence qualification | NOT IMPLEMENTED; no implementation in this round |
 | W3-5 live gate | Verified cost evidence and fresh explicit request authorization, exact live checklist | BLOCKED; no real/paid request, no billing-system scope |
 
-If G1 is not approved, stay with the current W3-3 offline queue and leave
-Q2-Q5 unstarted. Approval of G1 never changes W3-3 to accepted.
+G1 was approved and Q2-Q5 are complete for offline UI only.
+Approval/acceptance of G1 never changes W3-3 to accepted.
 
 W3-2 visual-local acceptance and the authenticated
 [A1 API](VIDEO-WORKBENCH-W3-2-API-PROPOSAL.md) remain reusable foundations.
@@ -94,8 +94,9 @@ The user approved the
 for one source-video visual-edit adapter. Do not repeat that approval request.
 Propose any necessary contract
 changes before implementing them. No online activity, extra audio processing
-or public exposure is authorized. W3-4 full-regression acceptance is pending;
-W3-5 live verification remains undelivered.
+or public exposure is authorized. W3-4 offline full-regression acceptance is
+complete; W3-5 live verification remains undelivered. Next work must be a
+separately scoped W3-3 C1/C2 closure, not a repeat of the offline UI packet.
 
 No new dependencies, DTOs or lifecycle variants are assumed by Q2-Q5. New
 contracts/dependencies require their own proposal. Cost attestations are not

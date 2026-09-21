@@ -1,127 +1,49 @@
 # Current Project Status
 
-## W3-4 Final Source Freeze / 2026-09-21
+## W3-4 Offline UI Accepted / 2026-09-21
 
-- Refreeze after global navigation repair: `leave()` is now safe before workbench
-  mount. Dock + AI browser/API/candidate/P4: **48 passed in 214.41s**.
-  The full run at `ad710a8` was interrupted for this known regression and does
-  not count as whole-repository acceptance. Next rerun full suite on this commit.
-- U1-U3 implemented; review follow-up fixes prompt-entry selected-video button
-  state and adds the actual prompt-entry range preparation test.
-- Latest browser/API/candidate/P4 combination: **46 passed in 230.79s**.
-  `VIDEO-WORKBENCH-W3-4-OFFLINE-ACCEPTANCE.md` owns commands/boundaries.
-- First whole-repository run at `ddeaef9` was interrupted before completion for
-  this correction; it showed failures but was not counted as completed.
-  Next exact operation: full regression on the commit containing this section.
-- Local synthetic DEV lab verified health `ok` and empty AI profiles at
-  `http://127.0.0.1:8914/#/workbench`; no real config or key read. This default
-  lab only offers manual intent, not fixture model execution.
-- W3-4 final acceptance pending full regression. W3-3 PARTIAL, missing real
-  understanding/edit qualification, C1/C2/E1-E4 and billing gates unchanged.
-
-## W3-4 U3 Freeze Candidate / 2026-09-21
-
-- U2 checkpoint `2fe655e`. U3 now compares original/candidate via authorized
-  fetch and memory-only URLs, preserves 64 MiB limits, accepts into a populated
-  new project or explicitly discards without deleting retained bytes.
-- Final targeted command: `python -m pytest -q
-  tests/test_video_workbench_ai_browser.py tests/test_video_workbench_ai_api.py
-  tests/test_video_workbench_ai_candidate_api.py tests/test_video_workbench_ai_p4_http.py
-  -W error::pytest.PytestUnhandledThreadExceptionWarning`:
-  **45 passed in 213.85s**. Browser evidence includes default unavailable,
-  manual restore, seven presets, stale plans/late consent, separately consented
-  simulated understanding/editing, private authenticated playback, adoption,
-  discard, 64 MiB cap, lost submit/accept response reconciliation and URL cleanup.
-  Real models/fees: NOT RUN.
-- Source freeze candidate is this U3 commit. Next run whole-repository regression
-  on this exact source and perform a separate author self-review; do not call it
-  second-reviewer/independent-agent audit. No further features in this packet.
-- Production registry remains empty. W3-3 PARTIAL, W3-5 live blocked by cost
-  evidence/re-authorization, real understanding absent; C1/C2/E1-E4 unchanged.
-  No new DTO, dependencies, audio work or external calls. Four debug directories
-  remain untouched. Any regression failure must be recorded before acceptance.
-
-## W3-4 U2 Offline UI / 2026-09-21
-
-- U1 checkpoint `3c84b4a`; U2 adds profile-derived parameters, immutable plan
-  disclosure, explicit checkbox/consent/submission, task reads/cancellation and
-  refresh reconciliation. Instruction/project/range/parameter edits invalidate
-  the displayed plan. Only explicitly injected offline fixtures execute.
-- Integration uncovered an existing A1 implementation mismatch: plan views
-  passed digest-free browser selections directly into the internal validator.
-  Fixed by resolving digests from authorized assets server-side per the already
-  approved API contract. Browser-supplied digests are rejected; core revalidation
-  is unchanged. The previous HTTP fixture incorrectly supplied internal digests.
-- Evidence: AI browser + API + P4 HTTP suites **29 passed in 112.01s**.
-  This includes actual browser/default-unavailable, explicit fixture submission,
-  plan invalidation, lost POST response/read-only reconciliation, refreshed task
-  history, and regression of U1. No production DTO or provider changes.
-- Remaining: U3 comparison/adoption UI and expanded freeze acceptance. No real
-  understanding/editing/model quality, billing evidence or online qualification.
-  Next implement U3, then final-source browser/regression and separate self-review.
-
-## W3-4 U1 Offline UI / 2026-09-21
-
-- G1 approval checkpoint: `5c82016`. U1 adds a prompt-first entry above auxiliary
-  preparation, existing video-clip/source-range selection, seven preset IDs,
-  target/change/preserve fields and authenticated manual instruction save/restore.
-- Existing API only: profiles, project instructions and paginated history.
-  Default profiles are empty, AI understanding/editing explicitly unavailable.
-  Unsaved projects cannot save intent or preflight; unsaved intent replacement
-  requires confirmation. Save errors retain drafts and do not retry.
-- Evidence: `python -m pytest -q tests/test_video_workbench_ai_browser.py
-  tests/test_video_workbench_ai_api.py -W
-  error::pytest.PytestUnhandledThreadExceptionWarning`: **21 passed in 60.21s**.
-  Real loopback API and Chromium, synthetic media; desktop 1440x900 and narrow
-  390x844 screenshots and overflow assertions. Seven preset save shapes, manual
-  provenance, refresh restore, dirty-project protection and failed-save covered.
-- No real model, credential read, provider activation or private upload.
-  U2/U3 not yet implemented. Next: capability/plan/consent/task UI, then private
-  comparison/adoption. Full regression only after source freeze. W3-3 PARTIAL,
-  C1/C2/E1-E4 and missing real understanding remain unchanged.
-
-## Prompt-First Workflow Alignment / 2026-09-21
-
-- **USER-CONFIRMED:** `eda96ea` is the accepted W3-5 offline repair checkpoint,
-  NOT online acceptance or permission to call Google. Only worktree
-  `GenBox-wb1-20260918` is in scope.
-- **USER CAPABILITY:** Existing browser supports local asset/library,
-  source-range and auxiliary export workflows. Prompt/preset/target review,
-  plan/consent/task and private candidate accept/discard are backend/API
-  capabilities with offline evidence, NOT yet an AI-first browser closed loop.
-  Default profiles/dispatcher remain unavailable; real understanding adapter
-  is missing. No new user-facing capability was added this round.
-- **GATE AUDIT:** W3-3 remains PARTIAL. Existing queue/proposal/API contract
-  require protocol/output qualification before W3-4. W3-5 code repairs do
-  not close W3-3. `VIDEO-WORKBENCH-W3-4-ENTRY-AUDIT.md` classifies necessary
-  code/integration gaps, external evidence and deferred enhancements.
-- **G1 USER-APPROVED 2026-09-21:** Permit a separately accepted W3-4 offline
-  UI substage on existing A1 APIs while W3-3 stays PARTIAL. Production AI stays
-  unavailable; full fixture journey runs only in isolated tests. This changes
-  phase ordering only, not DTO/audio/Provider permissions. U1-U3 implementation
-  now authorized from `0a532b9`, production baseline `eda96ea`.
-- **CODE GAPS:** W3-5 caller bytes/instruction still need production binding
-  to the authorized context; its model identity and transport differ from the
-  W3-3 fixture profile. Do not promote either by renaming a model. Real
-  understanding remains an independent gap, not secretly added to this task.
-- **EVIDENCE:** Read-only source audit plus focused API/isolation/HTTP-flow/
-  candidate API regression: **34 passed in 40.86s**, command in the entry audit.
-  No browser or real-model acceptance this round. No production/test source
-  change or new phase freeze; no whole-repository rerun. Knowledge base and
-  WB3-READINESS now distinguish code/offline/browser/live evidence.
-- **BLOCKERS:** W3-3 wire/output qualification
-  and source binding for production adapter; effective cost evidence and fresh
-  authorization for any real call. `verified` is an external declaration,
-  not a bill guarantee. No billing-system work.
-- **RESUME:** Read `VIDEO-WORKBENCH-W3-4-ENTRY-AUDIT.md`, updated Omni mapping
-  and WB3 execution queue. G1 is approved: implement U1 manual-intent entry,
-  U2 review/preflight, then U3 candidate comparison on existing APIs; UI must
-  label unavailable understanding and manual target provenance honestly.
-  Run relevant tests per packet and full regression only at accept-ready source
-  freeze. W3-3 production qualification remains a separate gate.
-  Preserve no live/private upload, no paid call/Provider enablement, no automatic
-  retry/switch, no audio/preserve_source changes, no push/release. Four unrelated
-  `tmp-debug-media*` directories remain untouched.
+- **SCOPE:** G1 approved at `5c82016`, documentation parent `0a532b9`,
+  production baseline `eda96ea`. Only `GenBox-wb1-20260918` is in scope.
+  U1 `3c84b4a`, U2 `2fe655e`, U3 `ddeaef9`, source refreeze `7cabae1`.
+- **ACTUAL CAPABILITY:** Browser users can select existing video/source range,
+  choose seven presets, save and restore manual target/change/preserve lists.
+  Default AI understanding/editing is unavailable. Isolated tests additionally
+  exercise explicit analysis/edit preflight/consent, tasks, private comparison
+  and accept-as-new-project/discard. Source project is preserved.
+- **API REUSE:** Existing A1 routes only. Corrected digest-free selection
+  resolution per the approved contract; browser digests rejected, core checks
+  unchanged. No new DTO, parallel storage, Provider or dependency.
+- **FOCUSED EVIDENCE:** Latest Dock + AI browser/API/candidate/P4 combination:
+  **48 passed in 214.41s**. Real loopback/Chromium with synthetic media, desktop
+  and narrow layouts, default unavailable, seven presets/manual restore,
+  dirty/stale protection, separate consent, lost submit/accept reconciliation,
+  authenticated previews, 64 MiB cap, source preservation and URL release.
+- **FREEZE GATE PASS:** Frozen source `7cabae1` completed whole-repository
+  regression on 2026-09-21, 19:26:49-19:56:44 +08:00:
+  **3920 passed, 1 warning in 1791.05s**, exit 0. XML confirms 3920 tests,
+  zero failures/errors/skips. Warning: existing `record_property`/JUnit xunit2
+  metadata compatibility, not a functional failure. Log, final XML and exit code
+  are retained under `artifacts/w3-4-offline/`; command/hashes in acceptance.
+  Earlier interrupted runs are NOT passes. No source changes in this closure.
+  G1 offline UI substage accepted; NOT W3-3/W3-5/WB-3 online acceptance.
+- **REVIEW:** Separate author self-review, not a second reviewer/agent audit.
+  See `VIDEO-WORKBENCH-W3-4-OFFLINE-ACCEPTANCE.md` for findings, exact commands,
+  screenshots and boundaries. Local evidence: `artifacts/w3-4-offline/`.
+- **LOCAL ENTRY:** Earlier synthetic DEV lab health/profiles checks are historical,
+  not a currently running service. No lab process was present at recovery.
+  Start command is in the offline acceptance document; it imports no user
+  config/key and registers no mock executor. Models/fees: NOT RUN.
+- **BLOCKERS:** W3-3 PARTIAL, C1/C2/E1-E4 unchanged; real understanding adapter
+  and real edit qualification undelivered. Fees require external evidence and
+  fresh authorization; `verified` is not a billing guarantee.
+- **RESUME:** Offline closure complete; stop here. Next separately scoped work
+  should address W3-3 C1/C2 adapter binding/qualification prerequisites before
+  any real invocation; real understanding remains an independent gap.
+  Do not rerun completed U1-U3/G1/W3-5/Omni work just to reconstruct history.
+  Check HEAD/status and the acceptance ledger first; no background pytest/lab
+  is being left running by this closure. Preserve
+  no live/private upload, paid call, Provider enablement, auto retry/switch,
+  audio/preserve_source change, push/release. Four debug directories untouched.
 
 ## W3-5 Offline Repair Checkpoint / 2026-09-21
 

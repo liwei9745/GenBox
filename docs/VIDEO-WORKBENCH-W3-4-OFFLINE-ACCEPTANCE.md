@@ -1,9 +1,9 @@
 # W3-4 Offline UI Evidence
 
 Date: 2026-09-21. G1 approval `5c82016`, source baseline `eda96ea`.
-U1 `3c84b4a`, U2 `2fe655e`, U3 `ddeaef9`; follow-up freeze fixes the prompt
-source button state, identified by separate author self-review.
-Status: targeted acceptance passed; whole-repository regression pending.
+U1 `3c84b4a`, U2 `2fe655e`, U3 `ddeaef9`; prompt source button correction
+`ad710a8`, pre-mount cleanup correction/frozen source `7cabae1`.
+Status: G1 W3-4 offline UI substage PASS; frozen-source full regression PASS.
 This is NOT W3-3, W3-5 or WB-3 live acceptance.
 
 ## Delivered Surface
@@ -77,8 +77,8 @@ Separate author self-review, not an independent person/agent audit:
 - Existing production registry, Google/W3-5 paths and strict audio semantics are
   unchanged. The lab starts without importing the user's main runtime/config.
 
-Whole-repository result and any residual findings must be recorded before
-declaring the offline stage accepted. Full regression does not grant live scope.
+The completed frozen-source result below closes the offline regression gate.
+Full regression does not grant live scope.
 The first full run at `ddeaef9` was stopped before completion when review found
 the source-button refresh defect; it already showed failures whose details were
 not yet emitted. It is NOT counted as a completed regression. The fixed source
@@ -89,6 +89,57 @@ mount, and the new cleanup accessed an undefined root. The follow-up guards
 unmounted leave and adds coverage. The independently rerun Dock test now passes;
 only the subsequent full run can establish the final repository result.
 
+## Frozen-Source Recovery Run
+
+Recovery on 2026-09-21 confirmed HEAD
+`7cabae122e35c97c9dfddb77ceb19573b98bcdf0`, only `docs/STATUS.md`
+modified, no staged changes and the four pre-existing `tmp-debug-media*`
+directories retained. No pytest or workbench lab process remained.
+The previous run on this same source was interrupted: no final XML or durable
+full-run log existed. Its partial console progress is not a completed result.
+
+A new run started at 2026-09-21 19:26:49 +08:00 on unchanged source:
+
+```text
+python -u -m pytest -q --tb=short -r f --junitxml=artifacts/w3-4-offline/full-regression.xml -W error::pytest.PytestUnhandledThreadExceptionWarning
+```
+
+PowerShell captures stdout/stderr with `Tee-Object` to
+`artifacts/w3-4-offline/full-regression.log`, recording start/source identity
+and the final timestamp/exit code. `full-regression.exitcode` is written only
+after pytest terminates. These local ignored artifacts are not published.
+Result: **3920 passed, 1 warning in 1791.05s (0:29:51)**.
+Finished 2026-09-21 19:56:44 +08:00, process exit code **0**.
+Parsed final XML: **3920 tests, 0 failures, 0 errors, 0 skipped**.
+The one warning is the existing render-envelope test's `record_property`
+incompatibility with JUnit `xunit2` metadata; it is not a failed test or missing
+functional assertion. No source correction was needed in this closure.
+
+Local artifact SHA-256:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `full-regression.xml` | `711e8d4871c059274328b14030b9b88bfecdcab9320907387bdd1e60e38def64` |
+| `full-regression.log` | `ed6159d0a2d81a663ed942517170a88d0789d0ddd6d5a0cd49857ea013419b6e` |
+
+Closure review checked source freeze, matching terminal/log/XML/exit-code
+results, existing desktop/narrow synthetic screenshots and the documentation
+boundaries. This is author verification, NOT an independent reviewer audit.
+Only documentation changed after this full run. Existing browser/API assertions
+were rerun as part of the whole suite, not replaced by screenshot inspection.
+There is no unresolved W3-4 offline test failure. All real-model blockers below
+remain unchanged. No real model call, Key read, upload or Provider activation
+was performed.
+
+Interruption recovery rule for any future rerun: inspect the process and log first.
+If that invocation is still
+running, follow it rather than starting a duplicate. If it terminated, compare
+the log's final summary, exit-code file and XML totals. If any final evidence is
+missing, retain the interrupted artifacts under a distinct attempt name and
+rerun the command on the recorded frozen source with the same durable capture.
+Do not alter the four debug directories or repeat G1/W3-5/Omni work.
+This recorded invocation is complete; do not restart it merely to resume work.
+
 ## Local Acceptance Entry
 
 The existing synthetic lab can be started with:
@@ -97,7 +148,7 @@ The existing synthetic lab can be started with:
 python -B scripts/workbench_lab.py --port 8914 --dev-no-login
 ```
 
-2026-09-21 local checks: loopback health `ok`; AI profiles
+Earlier 2026-09-21 local checks: loopback health `ok`; AI profiles
 `{"profiles":[],"execution_mode":"unavailable"}`. Entry:
 `http://127.0.0.1:8914/#/workbench`.
 It contains synthetic library media only, uses temporary storage, does not
@@ -105,6 +156,9 @@ register a model and does not require a browser key. Import the synthetic video
 from its local library, select a source interval, save the project, then save a
 manual intent. Model execution remains unavailable. Full fixture execution is
 confined to tests, not injected into this default acceptance lab.
+At this recovery no lab process remained; the URL is not claimed to be live.
+Starting it again requires a fresh health/profile check before reporting it as
+an available service.
 
 ## Remaining Boundaries
 
@@ -116,6 +170,11 @@ confined to tests, not injected into this default acceptance lab.
   guarantee a USD 5 bill. No billing-system work was added.
 - No real request, paid operation, private upload, Provider enablement, audio
   expansion, `preserve_source` change, push or release is authorized.
+
+Next task: keep this offline substage closed; separately scope W3-3 C1/C2
+production binding and exact adapter qualification before any live permission.
+Real understanding remains independently undelivered. No new implementation
+or live authorization is implied by this next-task description.
 
 Resume only from the recorded source and final regression status. Do not repeat
 G1 approval, rebuild W3-5/Omni, or call an offline fixture a working online model.
