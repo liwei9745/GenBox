@@ -1,5 +1,20 @@
 # Current Project Status
 
+## W3-4 Final Source Freeze / 2026-09-21
+
+- U1-U3 implemented; review follow-up fixes prompt-entry selected-video button
+  state and adds the actual prompt-entry range preparation test.
+- Latest browser/API/candidate/P4 combination: **46 passed in 230.79s**.
+  `VIDEO-WORKBENCH-W3-4-OFFLINE-ACCEPTANCE.md` owns commands/boundaries.
+- First whole-repository run at `ddeaef9` was interrupted before completion for
+  this correction; it showed failures but was not counted as completed.
+  Next exact operation: full regression on the commit containing this section.
+- Local synthetic DEV lab verified health `ok` and empty AI profiles at
+  `http://127.0.0.1:8914/#/workbench`; no real config or key read. This default
+  lab only offers manual intent, not fixture model execution.
+- W3-4 final acceptance pending full regression. W3-3 PARTIAL, missing real
+  understanding/edit qualification, C1/C2/E1-E4 and billing gates unchanged.
+
 ## W3-4 U3 Freeze Candidate / 2026-09-21
 
 - U2 checkpoint `2fe655e`. U3 now compares original/candidate via authorized

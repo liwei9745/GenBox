@@ -962,6 +962,7 @@
     } finally { exportSubmitting = false; renderExportState(); }
   }
   function renderAddState() {
+    aiRender();
     var exists = selected && refs.some(function (ref) { return ref.asset_id === selected.asset_id; });
     byId('wbAddAsset').disabled = saving || editing || !selected || selected.state !== 'ready' || !!exists || unavailable.has(selected.asset_id);
     byId('wbAddAsset').textContent = exists ? '已在工程中' : '加入工程';

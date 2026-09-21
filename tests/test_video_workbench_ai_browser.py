@@ -365,6 +365,30 @@ def test_u1_failed_save_retains_draft_without_retry(wb):
     assert not errors
 
 
+def test_u1_prompt_entry_prepares_selected_video(wb):
+    from test_video_workbench_timeline_browser import select_asset
+
+    page, _, url, errors = wb
+    media = imported(wb, "cfr-h264.mp4")
+    select_asset(page, media["video"])
+    expect(page.locator("#wbAIPrepare")).to_be_enabled()
+    page.locator("#wbAIPrepare").click()
+    expect(page.locator("#wbClipIn")).to_be_visible()
+    page.locator("#wbClipIn").fill("0.1")
+    page.locator("#wbClipOut").fill("0.5")
+    page.locator("#wbClipApply").click()
+    expect(page.locator(".wb-dialog")).to_have_count(0)
+    identity = save(page, "Prompt entry project")
+    document = api(page, url, "/projects/" + identity)
+    clip = document["tracks"][0]["clips"][0]
+    assert (clip["source_in_us"], clip["source_out_us"]) == (100000, 500000)
+    page.locator("#wbAIClip").select_option(clip["clip_id"])
+    fill_intent(page)
+    page.locator("#wbAISave").click()
+    expect(page.locator("#wbAIOrigin")).to_have_text("手工填写 · 已保存")
+    assert not errors
+
+
 @pytest.mark.parametrize("preset,prop", [
     ("local_add", "presence"), ("local_remove", "presence"),
     ("local_replace", "identity"), ("attribute_change", "clothing"),

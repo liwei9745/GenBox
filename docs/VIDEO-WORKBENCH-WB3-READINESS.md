@@ -2,7 +2,8 @@
 
 Date: 2026-09-21. Audit baseline: `eda96ea`.
 Status: W3-1 LOCAL PASS; W3-2 L1-L5 visual-local PASS;
-A1 offline API accepted. W3-3 PARTIAL; W3-4 NOT STARTED.
+A1 offline API accepted. W3-3 PARTIAL; W3-4 U1-U3 implemented/offline browser-tested,
+freeze regression still pending.
 W3-5 offline repair checkpoint accepted, NOT live acceptance.
 WB-2 accepted locally at production `fd58b6e`; evidence/test checkpoint `3f3f8d0`.
 
@@ -55,10 +56,10 @@ the W3-3 production qualification and W3-5 live gates remain unchanged.
 | --- | --- | --- |
 | Q0 | Align knowledge base, code/API/browser/live evidence and stage prerequisites | This documentation checkpoint; no product code changed |
 | Q1 | Human decision on G1: separate W3-4 offline UI acceptance from W3-3 online-adapter qualification | USER-APPROVED 2026-09-21; U1-U3 authorized |
-| Q2 / U1 | Saved source/interval, six presets/free prompt, manual target/changes/preserve using existing instructions API | Only after G1, or after the original W3-3 gate actually passes |
-| Q3 / U2 | Profile discovery, target review, preflight and explicit consent/task views | Default AI understanding/edit unavailable; fixtures confined to isolated browser tests |
-| Q4 / U3 | Private source/candidate comparison, explicit accept-as-new-project or discard, refresh/unknown-submit recovery | Existing candidate/history/content APIs only; no parallel workflow |
-| Q5 | Freeze U1-U3 code, independent review, full-repository regression and browser acceptance record | Accept only offline UI scope, not model functionality |
+| Q2 / U1 | Saved source/interval, six presets/free prompt, manual target/changes/preserve using existing instructions API | Implemented `3c84b4a`; browser/API evidence in offline acceptance |
+| Q3 / U2 | Profile discovery, target review, preflight and explicit consent/task views | Implemented `2fe655e`; default unavailable; fixture browser flow only |
+| Q4 / U3 | Private source/candidate comparison, explicit accept-as-new-project or discard, refresh/unknown-submit recovery | Implemented `ddeaef9`; targeted browser tests passed |
+| Q5 | Freeze U1-U3 code, separate review, full-repository regression and browser acceptance record | In progress; author self-review, NOT second-reviewer audit; see offline acceptance |
 | Separate W3-3 gap | Source bytes/reviewed text to authorized context binding; exact profile/wire/output evidence | Must close before production adapter eligibility; W3-5 repairs do not close it |
 | Separate understanding gap | Real video_understand adapter and capability/evidence qualification | NOT IMPLEMENTED; no implementation in this round |
 | W3-5 live gate | Verified cost evidence and fresh explicit request authorization, exact live checklist | BLOCKED; no real/paid request, no billing-system scope |
@@ -77,13 +78,14 @@ Historical complete regression evidence stays in the
 | User capability | Code / offline validation | Browser acceptance | Real model |
 | --- | --- | --- | --- |
 | Import/library, select source range, save/export | WB-1/WB-2 accepted | Prior local browser acceptance | Not AI evidence |
-| Six presets/free intent, manual target and change/preserve validation | Implemented and locally accepted | Not wired into AI-first browser flow | NOT RUN |
-| Analysis/edit review and private lifecycle | API + isolated fixture journey accepted | W3-4 NOT RUN | Real understanding adapter missing |
-| Private candidate preview/accept/discard | Implemented, HTTP tested; original retained | W3-4 NOT RUN | No generated candidate qualified |
+| Six presets/free intent, manual target and change/preserve validation | Implemented and locally tested | Real loopback browser save/restore | NOT RUN |
+| Analysis/edit review and private lifecycle | API + isolated fixture journey | Isolated fixture browser flow passed; default unavailable | Real understanding adapter missing |
+| Private candidate preview/accept/discard | Implemented, HTTP tested; original retained | Browser comparison/adoption/discard passed using synthetic output | No generated candidate qualified |
 | Controlled Omni upload/result/cleanup | `eda96ea` offline-tested only | No default transport UI | BLOCKED |
 
 Current default browser users still cannot execute the AI-edit closed loop.
-HTTP fixtures prove backend behavior, not a browser or online feature.
+The offline browser flow is now tested separately; neither API nor browser
+fixtures prove online model ability. See `VIDEO-WORKBENCH-W3-4-OFFLINE-ACCEPTANCE.md`.
 Default registries and dispatch remain empty/unavailable. Manual provenance
 cannot be shown as AI understanding; a simulated result is never default data.
 
@@ -92,8 +94,8 @@ The user approved the
 for one source-video visual-edit adapter. Do not repeat that approval request.
 Propose any necessary contract
 changes before implementing them. No online activity, extra audio processing
-or public exposure is authorized. W3-4 browser UI and W3-5 live verification
-remain undelivered.
+or public exposure is authorized. W3-4 full-regression acceptance is pending;
+W3-5 live verification remains undelivered.
 
 No new dependencies, DTOs or lifecycle variants are assumed by Q2-Q5. New
 contracts/dependencies require their own proposal. Cost attestations are not
