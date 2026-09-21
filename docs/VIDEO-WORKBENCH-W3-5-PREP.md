@@ -1,108 +1,71 @@
-# WB-3 W3-5 Google Omni 受控测试准备
+# WB-3 W3-5 Google Omni Controlled Preparation
 
-日期：2026-09-21  
-状态：**真实调用已获批准，但执行预检阻塞；未发送请求**
-工作树：`GenBox-wb1-20260918`  
-范围：仅服务端、单次、视觉优先；没有真实 Google 请求。
+Date: 2026-09-21. Baseline: `a958cea`.
+Worktree: `GenBox-wb1-20260918` only.
 
-## 已实现的边界
+最终状态：**离线修复完成情况待验收，真实调用仍被费用证据与重新授权阻塞**。
 
-`video_workbench/ai/google_w35.py` 是独立的服务端控制模块：
+Earlier live approval does not override the latest no-request instruction.
 
-- 不导入、不调用 `providers/google_video.py`；
-- 不注册默认 Provider，不增加浏览器路由，不改变现有 DTO；
-- 只接受仓库内 `tests/fixtures/video_workbench/` 的确认测试视频；
-- 只接受 `video/mp4`、单视频轨、无音频、选定区间不超过 10 秒；
-- Files 上传、Interactions 提交、状态查询、inline/URI 结果接收均使用一次性内存边界；
-- 当前 Interactions 草案构造顶层 Files-backed `video` 和文本输入，不发送
-  `generation_config` 或 `response_format`；这仍需完成 REST 协议核验；
-- 提交许可只能消费一次，提交不确定时不会自动重试；
-- 结果通过现有 `AIRunner` 接入私有候选管线，未提供自动采纳回调；
-- API Key 仅作为服务端构造参数进入请求头，不进入 URL、浏览器 DTO、日志、截图或文档；
-- 输出只接受受限 MP4 结果，最终静音和完整解码仍由现有候选资格管线核验；
-- `preserve_source`、音频契约和现有生产 Provider 契约均未修改。
+## Current Code
 
-## 实际端点和模型
+- Isolated server-only `google_w35.py`; no legacy Omni image path, default
+  Provider registration, public route or browser credential.
+- Fixed `gemini-omni-flash-preview`; Files-backed video plus reviewed text,
+  synchronous `background=false/store=false/stream=false`.
+- Baseline source: synthetic `cfr-h264.mp4`, 2 seconds, 640x360, 30 fps,
+  silent H.264 MP4. Intended interval [0, 2000000) microseconds. No source
+  preparation/upload occurred this round.
+- One logical Files upload (start + finalize), bounded matching-file ACTIVE
+  checks, one Interactions POST. Keep the completed response; never GET an
+  unstored interaction or retry an uncertain submission.
+- Streamed bounded reception: 8 MiB JSON and 4 MiB unqualified output.
+  Private candidate qualification retains full decode, ownership,
+  duration/canvas and strict silence checks.
+- `run_with_transport` owns cleanup. Delete only the confirmed uploaded input,
+  once; failed/uncertain cleanup stays `cleanup_pending`.
+- Exclusive durable marker blocks replay at the authorized path. Raw handles
+  are memory-only. Crash recovery does not guess identities or repeat requests.
+- ALL client factories require a valid permit and durable marker before
+  invocation. Test injection no longer bypasses these checks.
+- Header-only Key; standard current-thread HTTP logs suppressed. Synthetic
+  tests check Key, handle, upload URL and raw-error redaction.
+- No original-project mutation, automatic adoption/publication, audio mixing,
+  resampling, production DTO or `preserve_source` changes.
 
-预检锁定：
+## Cost Admission Is Not Billing Enforcement
 
-- 本次固定模型：`gemini-omni-flash-preview`；不自动切换至其他模型。
-  `d136a6e` 原草案的 `gemini-omni-1.1-flash` 不是本次配置模型；
-- Files 初始化：`https://generativelanguage.googleapis.com/upload/v1beta/files`
-- Interactions：`https://generativelanguage.googleapis.com/v1beta/interactions`
-- 状态查询：`https://generativelanguage.googleapis.com/v1beta/interactions/{id}`
-- 结果文件状态/下载：仅允许同一 Google 官方主机的 `/v1beta/files/{id}` 路径
+Separate price-card, worst-case and account-hard-stop verification declarations
+are mandatory. Missing/unverified/invalid values deny a permit. No rounding
+hides fractional overages; worst case and account hard stop must fit USD 5.
+Re-arm and repeated consumption are denied.
 
-API Key 使用 `x-goog-api-key` 请求头。上传返回的临时地址只在服务端内存中使用，
-不会作为结果或错误返回。
+`verified` means an external verification DECLARATION, not a Google billing
+lookup or a technical guarantee. The code does not verify evidence authenticity.
+No real declaration has been made; test values are synthetic.
 
-## 输入与输出边界
+Application counts cannot bound one request's bill. Pricing estimates are not
+actual charges; alerts/rate quotas do not necessarily stop spending. No effective
+account hard stop or complete worst-case bound is verified here.
+**This code cannot technically guarantee a USD 5 bill.** Actual charges need
+Google billing/usage reconciliation. Do not develop a billing subsystem or
+change account settings as part of this repair.
 
-当前预检素材为 `tests/fixtures/video_workbench/cfr-h264.mp4`：
+## Evidence And Stop Point
 
-- MP4/H.264；
-- 无音频；
-- 本地媒体探针确认后才允许进入预检；
-- 选定区间必须位于源视频内，长度 `<= 10,000,000` 微秒；
-- 源文件最大 512 MiB，输出候选的本地接收预算沿用 Omni inline 4 MiB 合约；
-- 输出必须能通过现有候选管线的完整解码、MIME、时长、画布和静音检查。
+Latest-source W3-5 tests: **55 passed in 4.41s**. Final combined Omni regression,
+compilation/whitespace checks, review results and live checklist are recorded in
+`VIDEO-WORKBENCH-W3-5-LIVE-PREFLIGHT.md`.
 
-本模块不做音频混合、重采样、移除原音轨来满足契约，也不改变
-`preserve_source` 语义。当前输入本身无音频，输出仍必须由候选资格阶段验证为静音。
+All HTTP execution is synthetic and actual HTTP transport is blocked by a test
+guard. No real Google request, paid invocation, credential read, private upload,
+Provider activation, push or release occurred.
 
-## 费用和停止条件
+The three necessary code gaps (synchronous reception, ACTIVE gating and
+owned-file cleanup) are offline-repaired/tested, pending acceptance. This does
+not prove live wire compatibility, generated silence, output fidelity, remote
+retention or Provider eligibility. Keep Provider unavailable.
 
-- 用户要求本次总费用严格不超过 `5.00 USD`；
-- 本轮未执行模型调用，调用产生费用为 `0 USD`；未查询账户账单；
-- 已获单独真实请求批准，但现有估价检查不能证明总费用上界，不能视为
-  已实现硬限额，因此许可未消费、上传和提交均未执行；
-- 单次许可只允许一次 Files 上传和一次 Interactions 提交；
-- 任何提交超时、连接中断、未知状态、轮询耗尽或结果校验失败均停止；
-- 不自动重试、不切换 Provider、不自动采纳、不修改原项目；
-- 未知提交结果保留为不确定状态，等待人工处理，不重复提交。
-
-## 测试证据
-
-```text
-python -m pytest -q tests/test_video_workbench_ai_google_w35.py \
-  -W error::pytest.PytestUnhandledThreadExceptionWarning
-14 passed in 4.16s
-
-python -m py_compile \
-  video_workbench/ai/google_w35.py \
-  tests/test_video_workbench_ai_google_w35.py
-
-git diff --check
-```
-
-Combined W3-3 Omni and W3-5 preparation regression:
-
-```text
-python -m pytest -q \
-  tests/test_video_workbench_ai_google_w35.py \
-  tests/test_video_workbench_ai_omni.py \
-  tests/test_video_workbench_ai_omni_wire.py \
-  tests/test_video_workbench_ai_omni_fixture.py \
-  -W error::pytest.PytestUnhandledThreadExceptionWarning
-155 passed in 18.60s
-```
-
-测试全部使用 `httpx.MockTransport` 和合成回执，没有真实网络、Provider
-凭据、私人素材或付费请求。测试覆盖：
-
-- 10 秒区间、无音频和 fixture 路径限制；
-- Files 初始化/上传、Interactions 单次提交、状态查询；
-- inline MP4 与官方主机 URI 结果接收；
-- Key 不进入 URL；
-- 提交许可重复使用、超预算和未批准状态；
-- 旧图片 Omni 路径没有被导入或调用。
-
-## 当前停止点
-
-此前“可执行预检”的表述过强。本轮复核发现费用、同步结果生命周期、
-源文件就绪状态、URI 协议和清理等真实执行阻塞，详见
-`VIDEO-WORKBENCH-W3-5-LIVE-PREFLIGHT.md`。真实调用批准不绕过这些前置条件。
-
-2026-09-21 收口后的专项组合测试为 **158 passed in 19.37s**；素材探测与
-完整解码通过。这些都是本地证据，不是线上测试完成、静音输出成功或 Provider
-可启用的证据。不得在后续会话自动调用。
+Complete the final preflight checklist and obtain fresh explicit approval
+before any real call. Missing cost evidence keeps admission blocked. Do not
+reuse prior authorization on session restart.

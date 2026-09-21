@@ -1,7 +1,9 @@
 """W3-5 preparation tests: synthetic HTTP only, no real Google request."""
 
 import base64
+from dataclasses import replace
 import json
+import logging
 from pathlib import Path
 
 import httpx
@@ -15,13 +17,16 @@ from video_workbench.ai.google_w35 import (
     MODEL_ID,
     GoogleOmniW35Transport,
     W35Controller,
+    W35CostEvidence,
     W35Error,
     W35NotAuthorized,
+    W35Unknown,
+    W35AttemptJournal,
     build_interaction_payload,
     callbacks_for_transport,
     prepare_preflight,
+    run_with_transport,
 )
-from video_workbench.ai.runner import AIRunner
 from video_workbench.ai.omni_wire import parse_inline_response
 from video_workbench.assets import WORKSPACE_OWNER
 from test_video_workbench_ai_lifecycle import rig, FIXTURES
@@ -32,6 +37,13 @@ ROOT = Path(__file__).resolve().parent / "fixtures" / "video_workbench"
 SOURCE = ROOT / "cfr-h264.mp4"
 KEY = "synthetic-w35-key"
 MP4 = b"\x00\x00\x00\x18ftypisom\x00\x00\x00\x00isommp42"
+
+
+@pytest.fixture(autouse=True)
+def prohibit_real_http(monkeypatch):
+    def blocked(*_args, **_kwargs):
+        pytest.fail("W3-5 tests must never use real HTTP")
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", blocked)
 
 
 def fake_probe(_path):
@@ -69,6 +81,32 @@ def client_factory(handler):
         assert kwargs["trust_env"] is False
         return httpx.Client(transport=httpx.MockTransport(handler), **kwargs)
     return factory
+
+
+@pytest.fixture
+def make_transport(tmp_path):
+    journals = []
+
+    def make(key, **kwargs):
+        # Synthetic attestations exercise the real gate, never real billing.
+        controller = W35Controller(prepare_preflight(
+            SOURCE, 0, 2_000_000, probe=fake_probe,
+        ))
+        permit = controller.arm(
+            real_request_approved=True, estimated_cost_usd=5,
+            cost_evidence=W35CostEvidence(True, 5, 5, True, True),
+        )
+        journal = kwargs.pop("journal", None)
+        if journal is None:
+            journal = W35AttemptJournal(tmp_path / f"mock-attempt-{len(journals)}.jsonl")
+        journals.append(journal)
+        return GoogleOmniW35Transport(
+            key, controller=controller, permit=permit, journal=journal, **kwargs,
+        )
+
+    yield make
+    for journal in journals:
+        journal.close()
 
 
 def test_preflight_is_fixture_bound_silent_and_does_not_authorize():
@@ -153,7 +191,8 @@ def test_payload_is_files_backed_video_edit_and_not_image_path():
     assert "image" not in json.dumps(payload)
 
 
-def test_transport_upload_submit_poll_and_inline_receive_once():
+def test_transport_upload_submit_and_inline_receive_once(caplog, make_transport):
+    caplog.set_level(logging.DEBUG)
     calls = []
 
     def handler(request):
@@ -172,6 +211,12 @@ def test_transport_upload_submit_poll_and_inline_receive_once():
             assert "x-goog-api-key" not in request.headers
             assert request.content == SOURCE.read_bytes()
             return httpx.Response(200, json={"file": {"name": "files/source1"}})
+        if request.url.path.endswith("/files/source1"):
+            if request.method == "DELETE":
+                return httpx.Response(204)
+            return httpx.Response(
+                200, json={"name": "files/source1", "state": "ACTIVE"},
+            )
         if request.url == httpx.URL(INTERACTIONS_ENDPOINT):
             assert request.headers["x-goog-api-key"] == KEY
             body = json.loads(request.content)
@@ -179,17 +224,16 @@ def test_transport_upload_submit_poll_and_inline_receive_once():
                 "https://generativelanguage.googleapis.com/v1beta/files/source1",
                 "make the subject wave",
             )
-            return httpx.Response(200, json={"id": "interaction1"})
-        if request.url.path.endswith("/interactions/interaction1"):
             return httpx.Response(200, content=inline_payload())
         raise AssertionError(request.url)
 
-    transport = GoogleOmniW35Transport(
+    transport = make_transport(
         KEY, client_factory=client_factory(handler), sleep=lambda _: None,
     )
     file_name = transport.upload(SOURCE.read_bytes())
-    interaction_id = transport.submit(file_name, "make the subject wave")
-    result = transport.receive(transport.poll(interaction_id), interaction_id)
+    response = transport.submit(file_name, "make the subject wave")
+    interaction_id = transport._interaction
+    result = transport.receive(response, interaction_id)
     assert file_name == "files/source1"
     assert interaction_id == "interaction1"
     assert result.data == MP4
@@ -199,9 +243,12 @@ def test_transport_upload_submit_poll_and_inline_receive_once():
 
     with pytest.raises(W35Error):
         transport.submit(file_name, "second submission")
+    assert transport.cleanup() == "cleaned"
+    assert all(value not in caplog.text for value in
+               (KEY, "source1", "upload1", "interaction1", "x-goog-api-key"))
 
 
-def test_transport_uri_receive_is_bounded_and_key_stays_in_headers():
+def test_transport_uri_receive_is_bounded_and_key_stays_in_headers(make_transport):
     calls = []
     uri_payload = json.dumps({
         "id": "interaction1", "status": "completed", "model": MODEL_ID,
@@ -209,6 +256,7 @@ def test_transport_uri_receive_is_bounded_and_key_stays_in_headers():
             "type": "model_output",
             "content": [{
                 "type": "video",
+                "mime_type": "video/mp4",
                 "uri": "https://generativelanguage.googleapis.com/v1beta/files/result1",
             }],
         }],
@@ -220,13 +268,17 @@ def test_transport_uri_receive_is_bounded_and_key_stays_in_headers():
             return httpx.Response(200, content=uri_payload)
         if request.url.path.endswith("/files/result1"):
             assert request.headers["x-goog-api-key"] == KEY
-            return httpx.Response(200, json={"state": "ACTIVE"})
+            return httpx.Response(
+                200, json={"name": "files/result1", "state": "ACTIVE"},
+            )
         if request.url.path.endswith("/files/result1:download"):
             assert request.headers["x-goog-api-key"] == KEY
-            return httpx.Response(200, content=MP4)
+            return httpx.Response(
+                200, headers={"content-type": "video/mp4"}, content=MP4,
+            )
         raise AssertionError(request.url)
 
-    transport = GoogleOmniW35Transport(
+    transport = make_transport(
         KEY, client_factory=client_factory(handler), sleep=lambda _: None,
     )
     result = transport.receive(uri_payload, "interaction1")
@@ -239,12 +291,24 @@ def test_controller_requires_separate_approval_and_consumes_single_permit():
         SOURCE, 0, 2_000_000, fixture_root=ROOT, probe=fake_probe,
     )
     controller = W35Controller(preflight)
+    evidence = W35CostEvidence(
+        price_card_verified=True,
+        worst_case_cost_usd=5,
+        account_hard_stop_usd=5,
+        account_hard_stop_verified=True,
+        worst_case_verified=True,
+    )
     with pytest.raises(W35NotAuthorized):
         controller.arm(real_request_approved=False, estimated_cost_usd=1)
-    permit = controller.arm(real_request_approved=True, estimated_cost_usd=5)
+    permit = controller.arm(
+        real_request_approved=True, estimated_cost_usd=5, cost_evidence=evidence,
+    )
     controller.consume(permit)
     with pytest.raises(W35NotAuthorized):
         controller.consume(permit)
+    with pytest.raises(W35Error):
+        controller.arm(real_request_approved=True, estimated_cost_usd=5,
+                       cost_evidence=evidence)
 
 
 def test_controller_rejects_estimate_over_cap():
@@ -257,19 +321,61 @@ def test_controller_rejects_estimate_over_cap():
         )
 
 
-def test_callbacks_use_private_candidate_runner_boundary_only():
+def test_controller_rejects_without_external_cost_evidence():
+    preflight = prepare_preflight(
+        SOURCE, 0, 2_000_000, fixture_root=ROOT, probe=fake_probe,
+    )
+    with pytest.raises(W35NotAuthorized):
+        W35Controller(preflight).arm(
+            real_request_approved=True, estimated_cost_usd=5,
+        )
+
+
+@pytest.mark.parametrize("evidence", [
+    W35CostEvidence(False, 1, 5, True, True),
+    W35CostEvidence(True, 5, 5, False, True),
+    W35CostEvidence(True, 5, 5, True, False),
+    W35CostEvidence(True, 5.001, 5, True, True),
+    W35CostEvidence(True, 4, 5.001, True, True),
+    W35CostEvidence(True, 4, 3, True, True),
+])
+def test_controller_rejects_unverified_or_over_cap_cost_evidence(evidence):
+    preflight = prepare_preflight(
+        SOURCE, 0, 2_000_000, fixture_root=ROOT, probe=fake_probe,
+    )
+    with pytest.raises(W35NotAuthorized):
+        W35Controller(preflight).arm(
+            real_request_approved=True,
+            estimated_cost_usd=5,
+            cost_evidence=evidence,
+        )
+
+
+def test_controller_rejects_estimate_below_verified_worst_case():
+    preflight = prepare_preflight(
+        SOURCE, 0, 2_000_000, fixture_root=ROOT, probe=fake_probe,
+    )
+    evidence = W35CostEvidence(True, 5, 5, True, True)
+    with pytest.raises(W35NotAuthorized):
+        W35Controller(preflight).arm(
+            real_request_approved=True,
+            estimated_cost_usd=4,
+            cost_evidence=evidence,
+        )
+
+
+def test_callbacks_use_private_candidate_runner_boundary_only(make_transport):
     source = SOURCE.read_bytes()
-    transport = GoogleOmniW35Transport(
+    transport = make_transport(
         KEY, client_factory=client_factory(lambda request: httpx.Response(500)),
     )
     callbacks = callbacks_for_transport(transport, source, "reviewed instruction")
     assert callbacks.upload is not None
     assert callbacks.submit is not None
-    assert callbacks.poll is not None
     assert callbacks.download is not None
 
 
-def test_callbacks_finish_in_private_candidate_only(rig):
+def test_callbacks_finish_in_private_candidate_only(rig, make_transport):
     calls = []
 
     def handler(request):
@@ -284,9 +390,13 @@ def test_callbacks_finish_in_private_candidate_only(rig):
             )
         if request.url.path.endswith("/upload/v1beta/files/upload1"):
             return httpx.Response(200, json={"file": {"name": "files/source1"}})
+        if request.url.path.endswith("/files/source1"):
+            if request.method == "DELETE":
+                return httpx.Response(204)
+            return httpx.Response(
+                200, json={"name": "files/source1", "state": "ACTIVE"},
+            )
         if request.url == httpx.URL(INTERACTIONS_ENDPOINT):
-            return httpx.Response(200, json={"id": "interaction1"})
-        if request.url.path.endswith("/interactions/interaction1"):
             payload = json.loads(inline_payload("interaction1"))
             payload["steps"][0]["content"][0]["data"] = base64.b64encode(
                 FIXTURES.joinpath("cfr-h264.mp4").read_bytes(),
@@ -298,18 +408,329 @@ def test_callbacks_finish_in_private_candidate_only(rig):
 
     task, _, _ = queued(rig, mode="separate_upload", operation="edit")
     source_bytes = FIXTURES.joinpath("cfr-h264.mp4").read_bytes()
-    transport = GoogleOmniW35Transport(
+    transport = make_transport(
         KEY, client_factory=client_factory(handler), sleep=lambda _: None,
     )
-    finished = AIRunner(
-        rig.workflow,
-        callbacks_for_transport(transport, source_bytes, "reviewed instruction"),
-    ).run(WORKSPACE_OWNER, task["task_id"])
+    finished = run_with_transport(
+        rig.workflow, WORKSPACE_OWNER, task["task_id"], transport,
+        source_bytes, "reviewed instruction",
+    )
+    assert transport.cleanup_state == "cleaned"
     assert finished["state"] == "completed"
     state = rig.workflow.store.read(WORKSPACE_OWNER, rig.project["project_id"])
     assert len(state["candidates"]) == 1
     assert state["candidates"][0]["disposition"] == "private"
     assert sum(item.method == "POST" for item in calls) == 3
+
+
+def test_files_must_be_active_before_submit(make_transport):
+    def handler(request):
+        if request.url == httpx.URL(FILES_UPLOAD_ENDPOINT):
+            return httpx.Response(200, headers={
+                "x-goog-upload-url":
+                "https://generativelanguage.googleapis.com/upload/v1beta/files/upload1",
+            })
+        if request.url.path.endswith("/upload/v1beta/files/upload1"):
+            return httpx.Response(200, json={"file": {"name": "files/source1"}})
+        if request.url.path.endswith("/files/source1"):
+            return httpx.Response(
+                200, json={"name": "files/source1", "state": "PROCESSING"},
+            )
+        raise AssertionError(request.url)
+
+    transport = make_transport(
+        KEY, client_factory=client_factory(handler), sleep=lambda _: None,
+    )
+    with pytest.raises(W35Unknown):
+        transport.upload(SOURCE.read_bytes())
+    with pytest.raises(W35Error):
+        transport.submit("files/source1", "edit")
+
+
+def test_interrupted_upload_is_not_retried_or_deleted_without_identity(make_transport):
+    def handler(request):
+        if request.url == httpx.URL(FILES_UPLOAD_ENDPOINT):
+            raise httpx.ReadError("disconnected")
+        raise AssertionError(request.url)
+
+    transport = make_transport(
+        KEY, client_factory=client_factory(handler),
+    )
+    with pytest.raises(W35Unknown):
+        transport.upload(SOURCE.read_bytes())
+    assert transport.upload_calls == 1
+    assert transport.cleanup_state == "cleanup_pending"
+
+
+def test_cleanup_failure_is_pending_and_delete_is_not_retried(make_transport):
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        if request.url == httpx.URL(FILES_UPLOAD_ENDPOINT):
+            return httpx.Response(200, headers={
+                "x-goog-upload-url":
+                "https://generativelanguage.googleapis.com/upload/v1beta/files/upload1",
+            })
+        if request.url.path.endswith("/upload/v1beta/files/upload1"):
+            return httpx.Response(200, json={"file": {"name": "files/source1"}})
+        if request.url.path.endswith("/files/source1") and request.method == "GET":
+            return httpx.Response(
+                200, json={"name": "files/source1", "state": "ACTIVE"},
+            )
+        if request.method == "DELETE":
+            return httpx.Response(500)
+        raise AssertionError(request.url)
+
+    transport = make_transport(
+        KEY, client_factory=client_factory(handler), sleep=lambda _: None,
+    )
+    assert transport.upload(SOURCE.read_bytes()) == "files/source1"
+    assert transport.cleanup() == "cleanup_pending"
+    assert transport.cleanup() == "cleanup_pending"
+    assert sum(item.method == "DELETE" for item in calls) == 1
+
+
+def test_journal_is_exclusive_and_redacted(tmp_path):
+    path = tmp_path / "attempt.jsonl"
+    journal = W35AttemptJournal(path)
+    journal.write(stage="failed", cleanup="cleanup_pending",
+                  failure="submission_unknown")
+    journal.close()
+    assert "source1" not in path.read_text()
+    with pytest.raises(W35NotAuthorized):
+        W35AttemptJournal(path)
+
+
+def test_real_transport_refuses_missing_gate_without_network():
+    with pytest.raises(W35NotAuthorized):
+        GoogleOmniW35Transport(KEY)
+
+
+@pytest.mark.parametrize("missing", ["journal", "controller", "permit", "consumed"])
+def test_custom_client_factory_cannot_bypass_admission(tmp_path, missing):
+    calls = []
+
+    def custom_factory(**kwargs):
+        calls.append(kwargs)
+        pytest.fail("unauthorized custom factory must not be invoked")
+
+    controller = W35Controller(prepare_preflight(SOURCE, 0, 2_000_000, probe=fake_probe))
+    permit = controller.arm(
+        real_request_approved=True, estimated_cost_usd=5,
+        cost_evidence=W35CostEvidence(True, 5, 5, True, True),
+    )
+    journal = W35AttemptJournal(tmp_path / "attempt.jsonl")
+    if missing == "consumed":
+        controller.consume(permit)
+    try:
+        with pytest.raises(W35NotAuthorized):
+            GoogleOmniW35Transport(
+                KEY, client_factory=custom_factory,
+                journal=None if missing == "journal" else journal,
+                controller=None if missing == "controller" else controller,
+                permit=None if missing == "permit" else permit,
+            )
+        assert calls == []
+    finally:
+        journal.close()
+
+
+def test_real_transport_consumes_permit_and_journal_once_without_network(tmp_path):
+    preflight = prepare_preflight(SOURCE, 0, 2_000_000, probe=fake_probe)
+    controller = W35Controller(preflight)
+    permit = controller.arm(
+        real_request_approved=True, estimated_cost_usd=5,
+        cost_evidence=W35CostEvidence(True, 5, 5, True, True),
+    )
+    journal = W35AttemptJournal(tmp_path / "attempt.jsonl")
+    # Construction only: no upload/submit, cleanup is a local no-op.
+    with GoogleOmniW35Transport(KEY, journal=journal,
+                               controller=controller, permit=permit):
+        assert permit.used
+        with pytest.raises(W35NotAuthorized):
+            GoogleOmniW35Transport(KEY, journal=journal,
+                                   controller=controller, permit=permit)
+
+
+@pytest.mark.parametrize("value", [None, True, 0, -1, "NaN", "Infinity"])
+def test_cost_gate_rejects_invalid_worst_case(value):
+    controller = W35Controller(prepare_preflight(SOURCE, 0, 2_000_000, probe=fake_probe))
+    with pytest.raises(W35Error):
+        controller.arm(real_request_approved=True, estimated_cost_usd=5,
+                       cost_evidence=W35CostEvidence(True, value, 5, True, True))
+
+
+def test_cost_gate_cannot_expand_approved_cap():
+    preflight = prepare_preflight(SOURCE, 0, 2_000_000, probe=fake_probe)
+    with pytest.raises(W35NotAuthorized):
+        W35Controller(replace(preflight, cost_cap_usd="6")).arm(
+            real_request_approved=True, estimated_cost_usd=6,
+            cost_evidence=W35CostEvidence(True, 6, 6, True, True),
+        )
+
+
+@pytest.mark.parametrize("failure", ["disconnect", "timeout", "pending", "http500"])
+def test_submission_uncertainty_cleans_once_and_never_polls_or_resubmits(
+    tmp_path, failure, make_transport,
+):
+    calls = []
+
+    def handler(request):
+        calls.append((request.method, request.url.path))
+        if request.url == httpx.URL(FILES_UPLOAD_ENDPOINT):
+            return httpx.Response(200, headers={"x-goog-upload-url":
+                "https://generativelanguage.googleapis.com/upload/v1beta/files/upload1"})
+        if request.url.path.endswith("/upload1"):
+            return httpx.Response(200, json={"file": {"name": "files/source1"}})
+        if request.method == "DELETE":
+            assert request.url.path == "/v1beta/files/source1"
+            return httpx.Response(204)
+        if request.url.path == "/v1beta/files/source1":
+            return httpx.Response(200, json={"name": "files/source1", "state": "ACTIVE"})
+        assert request.url == httpx.URL(INTERACTIONS_ENDPOINT)
+        if failure == "disconnect":
+            raise httpx.ReadError("private-provider-response")
+        if failure == "timeout":
+            raise httpx.ReadTimeout("private-provider-response")
+        return httpx.Response(500 if failure == "http500" else 200,
+                              json={"id": "interaction1", "status": "in_progress"})
+
+    path = tmp_path / "attempt.jsonl"
+    transport = make_transport(
+        KEY, journal=W35AttemptJournal(path), client_factory=client_factory(handler),
+    )
+    with transport:
+        name = transport.upload(SOURCE.read_bytes())
+        with pytest.raises(W35Unknown):
+            transport.submit(name, "synthetic instruction")
+        with pytest.raises(W35Error):
+            transport.submit(name, "synthetic instruction")
+        with pytest.raises(W35Error):
+            transport.poll("interaction1")
+    assert transport.submit_calls == transport.upload_calls == 1
+    assert transport.failure_code == "submission_unknown"
+    assert transport.cleanup_state == "cleaned"
+    assert len(calls) == 5
+    text = path.read_text()
+    assert "submission_unknown" in text
+    assert all(value not in text for value in (KEY, "source1", "interaction1",
+                                              "private-provider-response"))
+
+
+@pytest.mark.parametrize("state", ["FAILED", None, "UNKNOWN"])
+def test_nonactive_files_are_cleaned_without_submission(state, make_transport):
+    calls = []
+
+    def handler(request):
+        calls.append(request.method)
+        if request.url == httpx.URL(FILES_UPLOAD_ENDPOINT):
+            return httpx.Response(200, headers={"x-goog-upload-url":
+                "https://generativelanguage.googleapis.com/upload/v1beta/files/upload1"})
+        if request.url.path.endswith("/upload1"):
+            return httpx.Response(200, json={"file": {"name": "files/source1"}})
+        if request.method == "DELETE":
+            return httpx.Response(204)
+        return httpx.Response(200, json={"name": "files/source1", "state": state})
+
+    transport = make_transport(KEY, client_factory=client_factory(handler))
+    with transport:
+        with pytest.raises(W35Error):
+            transport.upload(SOURCE.read_bytes())
+        with pytest.raises(W35Error):
+            transport.submit("files/source1", "synthetic")
+    assert transport.submit_calls == 0
+    assert calls == ["POST", "POST", "GET", "DELETE"]
+
+
+def test_duplicate_result_fields_rejected_without_download(make_transport):
+    payload = inline_payload().replace(b'"status":"completed"',
+        b'"status":"failed","status":"completed"')
+    transport = make_transport(KEY, client_factory=client_factory(
+        lambda _: pytest.fail("must not make a request")))
+    with pytest.raises(W35Error):
+        transport.receive(payload, "interaction1")
+
+
+def test_files_poll_deadline_stops_before_submit_and_still_cleans(make_transport):
+    ticks = iter([0, 0, 601])
+    calls = []
+
+    def handler(request):
+        calls.append(request.method)
+        if request.url == httpx.URL(FILES_UPLOAD_ENDPOINT):
+            return httpx.Response(200, headers={"x-goog-upload-url":
+                "https://generativelanguage.googleapis.com/upload/v1beta/files/upload1"})
+        if request.url.path.endswith("/upload1"):
+            return httpx.Response(200, json={"file": {"name": "files/source1"}})
+        if request.method == "DELETE":
+            return httpx.Response(204)
+        return httpx.Response(200, json={"name": "files/source1", "state": "ACTIVE"})
+
+    transport = make_transport(
+        KEY, client_factory=client_factory(handler), clock=lambda: next(ticks),
+    )
+    with transport:
+        with pytest.raises(W35Unknown):
+            transport.upload(SOURCE.read_bytes())
+    assert transport.submit_calls == 0
+    assert transport.cleanup_state == "cleaned"
+    assert calls == ["POST", "POST", "GET", "DELETE"]
+
+
+@pytest.mark.parametrize("failure", ["disconnect", "wrong_mime", "oversized"])
+def test_result_download_failure_is_bounded_and_not_retried(monkeypatch, failure, make_transport):
+    import video_workbench.ai.google_w35 as module
+    monkeypatch.setattr(module, "MAX_INLINE_VIDEO_BYTES", 32)
+    body = json.loads(inline_payload())
+    body["steps"][0]["content"][0] = {
+        "type": "video", "mime_type": "video/mp4",
+        "uri": "https://generativelanguage.googleapis.com/v1beta/files/result1:download?alt=media",
+    }
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.path)
+        if request.url.path.endswith("/files/result1"):
+            return httpx.Response(200, json={"name": "files/result1", "state": "ACTIVE"})
+        if failure == "disconnect":
+            raise httpx.ReadError("private-download-response")
+        return httpx.Response(200, content=MP4 * 5,
+            headers={"content-type": "text/plain" if failure == "wrong_mime" else "video/mp4"})
+
+    transport = make_transport(KEY, client_factory=client_factory(handler))
+    # Direct receiver rejects bytes; no candidate pipeline is entered.
+    with pytest.raises(W35Error):
+        transport.receive(json.dumps(body).encode(), "interaction1")
+    assert calls == ["/v1beta/files/result1", "/v1beta/files/result1:download"]
+
+
+def test_cleanup_disconnect_remains_pending_and_journal_retains_failure(tmp_path, make_transport):
+    calls = []
+
+    def handler(request):
+        calls.append(request.method)
+        if request.url == httpx.URL(FILES_UPLOAD_ENDPOINT):
+            return httpx.Response(200, headers={"x-goog-upload-url":
+                "https://generativelanguage.googleapis.com/upload/v1beta/files/upload1"})
+        if request.url.path.endswith("/upload1"):
+            return httpx.Response(200, json={"file": {"name": "files/source1"}})
+        if request.method == "DELETE":
+            raise httpx.ReadTimeout("private-cleanup-response")
+        return httpx.Response(200, json={"name": "files/source1", "state": "ACTIVE"})
+
+    path = tmp_path / "attempt.jsonl"
+    transport = make_transport(
+        KEY, journal=W35AttemptJournal(path), client_factory=client_factory(handler),
+    )
+    with transport:
+        transport.upload(SOURCE.read_bytes())
+    assert transport.cleanup() == "cleanup_pending"
+    assert calls.count("DELETE") == 1
+    events = [json.loads(line) for line in path.read_text().splitlines()]
+    assert events[-1] == {"stage": "cleanup", "cleanup": "cleanup_pending",
+                          "failure": "cleanup_failed"}
+    assert "private-cleanup-response" not in path.read_text()
 
 
 def test_module_does_not_import_legacy_image_omni_path():

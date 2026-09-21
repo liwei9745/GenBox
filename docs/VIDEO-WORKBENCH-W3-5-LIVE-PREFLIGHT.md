@@ -1,115 +1,169 @@
-# W3-5 Live Attempt Preflight
+# W3-5 Controlled Live Preflight
 
-Date: 2026-09-21. State: **BLOCKED BEFORE UPLOAD**.
-Worktree: `GenBox-wb1-20260918`. Resume base: `d136a6e`.
+Date: 2026-09-21. Baseline: `a958cea`.
+Worktree: `GenBox-wb1-20260918`, branch `codex/wb1-baseline-20260918`.
 
-## Authorization And Actual Outcome
+最终状态：**离线修复完成情况待验收，真实调用仍被费用证据与重新授权阻塞**。
 
-USER-CONFIRMED: one synthetic silent H.264 source interval <=10 seconds,
-one Files upload and one Interactions submission, USD 5 total ceiling,
-private candidates only, no automatic retry/adoption/provider switch.
-Stop immediately if the cost cannot be confirmed. This authorization was
-not consumed: no authenticated Google HTTP request was sent by this continuation.
+No real request is authorized in this continuation. Earlier live approval
+cannot override the user's subsequent no-request instructions.
 
-| Stage | Result |
-| --- | --- |
-| Source preflight | PASS: MP4/H.264, 198310 bytes, 2.000000 s, 640x360, 30 fps, one video stream, no audio |
-| Source complete decode | PASS: FFmpeg exit 0 |
-| Intended source interval | [0, 2000000) microseconds, entire approved synthetic fixture |
-| Cost admission | BLOCKED: no verified total-charge bound |
-| Files upload / Interactions submit | NOT RUN / NOT RUN |
-| Remote status polling / result receive | NOT RUN / NOT RUN |
-| Output format/duration/canvas/decode/silence | NOT AVAILABLE; no generated output |
-| Private candidate | None created |
-| Original project | Not accessed or changed |
-| Remote cleanup | Not needed for this continuation: no remote resource created |
-| Local live-test cleanup | No live-test temporary video or response file created |
-| Charges caused by this continuation | USD 0: no model/file API calls, not an account-wide billing claim |
-| Account quota / billed usage | UNVERIFIED; not queried |
+## Actual Outcome
 
-Pre-existing untracked `tmp-debug-media*` directories were not changed or
-included in the checkpoint. No provider secret/configuration was read or
-printed in this continuation. Documentation reads used public pages only.
+- No Google API request, paid invocation, account lookup, private upload,
+  Provider activation, original-project mutation, push or release.
+- No real credential/configuration read, raw response or remote handle
+  persisted. No live remote resource or generated candidate was created.
+- No API charges caused by this continuation; account-wide charges are UNKNOWN.
+- Offline tests produce temporary private fixture candidates, not online results.
+- Four pre-existing `tmp-debug-media*` directories remain untouched/untracked.
 
-## Rechecked Public Evidence
+Source evidence retained from the baseline, not re-measured in this repair:
+`tests/fixtures/video_workbench/cfr-h264.mp4`, MP4/H.264, 198310 bytes,
+2.000000 seconds, 640x360, 30 fps, one video stream, no audio; full decode
+exited 0. Intended interval: [0, 2000000) microseconds, the entire fixture.
+No source clipping, mixing or resampling is added.
 
-VERIFIED DOCUMENTATION ONLY via the in-app browser on 2026-09-21:
+## Three Necessary Gaps
 
-- `https://ai.google.dev/gemini-api/docs/pricing?hl=zh-cn`,
-  `gemini-omni-flash-preview`: input USD 1.50/million tokens, text output
-  including thinking USD 9/million, video output USD 17.50/million; the
-  displayed 720p approximation is USD 0.10/second. These unit prices alone
-  do not bound all tokens or prove the account's actual final charge.
-- `https://ai.google.dev/gemini-api/docs/omni?hl=zh-cn`,
-  `edit_your_own_videos`: the Files example waits for input processing before
-  submission; Python's top-level video/text input is an SDK example, not by
-  itself proof of the raw REST body.
-- `best-practices`: synchronous `background=false/store=false/stream=false`.
-  `retrieving_videos_with_an_uri`: the displayed REST video part includes
-  `mime_type` and a `:download?alt=media` URI, unlike the current W3-5 mock.
-- `prompting-audio`: soundtrack generation is attempted by default.
-  A request for silence is not a guarantee; strict local audio rejection
-  remains required and no postprocessing is authorized.
+| Gap | Offline repair | Online acceptance |
+| --- | --- | --- |
+| Synchronous result reception | Completed POST body retained; no interaction GET for `store=false`; streamed bounded JSON/MP4, model/ID/MIME/URI validation, duplicate JSON fields rejected | NOT RUN |
+| Input readiness | Matching uploaded file must be ACTIVE; processing is count/deadline bounded; failed, unknown and mismatched states stop before submit | NOT RUN |
+| Owned upload cleanup | Context-owned cleanup on return/failure; one DELETE of the confirmed upload, durable pending intent and sanitized failure codes | NOT RUN |
 
-Web retrieval returned no usable content; direct curl and the agent-reach
-Jina route failed to connect. Browser documentation read succeeded. No
-account access, uploaded media or paid request was needed for these reads.
+The three code gaps are repaired and offline-tested; user acceptance and live
+compatibility remain unclaimed. Files upload is ONE logical upload: one start
+POST and one upload/finalize POST. Interactions adds at most ONE POST.
+Bounded readiness GETs are status observations, not upload/submission retries.
+An uncertain synchronous result stops: no polling of an unstored interaction.
 
-## Remaining Live Blockers
+`W35AttemptJournal` exclusively creates and fsyncs an allowlisted local marker.
+Every transport constructor, including a custom `client_factory`, requires
+that journal and an exact controller-issued unused permit. The journal is
+claimed and the permit consumed BEFORE any custom factory can execute.
+No in-memory journal fallback or custom-factory admission exception remains.
+Re-arm, repeated consumption, reuse of the claimed marker and reopening an
+existing marker path are rejected. This protects the fixed authorized attempt,
+not arbitrary new attempts created by a trusted operator.
 
-1. **Cost boundary:** `W35Controller.arm` accepts an arbitrary caller estimate,
-   not a verified upper bound. There is no usage/billing reconciliation, and
-   rounding before comparison can admit a fractional amount above the cap.
-   Never enter a guessed estimate just to unlock execution. Require a verified
-   conservative bound over all charged categories or a confirmed hard spending
-   control. A budget alert or short input duration alone is insufficient.
-2. **Response lifecycle:** `submit()` discards the synchronous body except its
-   ID, and callbacks subsequently GET an interaction requested with `store=false`.
-   Preserve the single POST result; do not change storage consent silently.
-   Validate Files ACTIVE before the one submission. Pin raw REST input/output
-   shapes using official REST evidence rather than the SDK/mock alone.
-3. **Bounded reception:** URI parsing currently rejects the documented
-   `mime_type` plus download-URI form. HTTP `.post/.get` eagerly loads bodies
-   before the local iterator-size check; a streaming bound needs offline
-   verification. Do not loosen candidate MIME/decode/duration/canvas/audio rules.
-4. **Cleanup and interruption:** no remote DELETE/cleanup journal is currently
-   implemented in this transport. Permits/counters are only in memory and the
-   controller can be re-armed after consumption. Resolve durable single-attempt
-   admission and safe owned-file cleanup/recovery before live execution; do
-   not record raw handles in public status/docs or delete unrelated remote files.
+Cleanup uses only the confirmed uploaded input name. Only 200/204/404 from
+that bounded DELETE counts as clean. Failure or missing upload identity leaves
+`cleanup_pending`, without automatic retry. Remote identities are memory-only:
+crash recovery requires manual reconciliation, not listing or guessed deletes.
+The cleanup authority does not include arbitrary generated-result URIs.
+Remote generated-file retention remains a live evidence item.
 
-These are execution blockers, not a request for new audio/DTO capabilities.
-No live failure has occurred because execution stopped before side effects.
+## Cost Evidence Gate And Limits
 
-## Scoped Changes And Tests
+`W35Controller.arm()` defaults to rejection unless typed evidence declares
+ALL THREE independently verified: applicable price card, conservative
+worst-case estimate, and account-side hard stop. Invalid/nonfinite amounts,
+fractional overages, underestimation and a hard stop above USD 5 are rejected
+without rounding. Approval must be literal true.
 
-The inherited payload draft remains offline-only. Fixed one stale payload
-assertion, pinned preflight/submission/receipt to `gemini-omni-flash-preview`,
-and preserved `parse_inline_response`'s prior default model boundary while
-allowing an explicit W3-5-only parser argument. No default provider, browser
-route, old generation path or preserve_source behavior changed.
+**The `verified` fields are external verification declarations, not Google
+billing queries, authenticated evidence or a billing guarantee.** Setting them
+true does not verify the underlying facts. No real evidence is supplied or
+attested in this continuation; only tests use synthetic declarations.
 
-Initial related run: **1 failed, 43 passed in 5.59s** (stale assertion).
-Final command:
+1. **Application count:** one logical upload and one model submit per fixed
+   attempt. This cannot bound the price of one request.
+2. **Pre-call cost:** verify current model-specific rates and defensible maximum
+   quantities for every charged category (input, thinking/text, video output),
+   with overhead. Short input duration or average per-second rates do not
+   establish a worst-case bound.
+3. **Account control:** verify an effective hard spending/quota control for the
+   selected account/project, remaining allowance, other consumers, in-flight
+   charges, enforcement timing and overshoot. Alerts and rate quotas alone do
+   not prove a dollar ceiling. Such a control is NOT proven available or
+   configured for this account.
+4. **Post-call cost:** actual charges require billing/usage reconciliation.
+   Response usage is evidence, not necessarily the final bill. Unknown cost
+   blocks further execution; owned cleanup remains separately bounded.
+
+**This code cannot technically guarantee a USD 5 Google bill.** Without a
+defensible worst-case bound and verified effective account control, do not arm.
+No billing-system development or account setting changes are part of this task.
+
+## Independent Review
+
+Separate local static/test review pass, not a second-agent audit or live
+qualification:
+
+- Every factory has the same permit/journal gate; unauthorized custom factories
+  are never invoked. Test-only injection cannot skip admission.
+- Key is header-only, never a URL, journal field or receipt repr. Remote names,
+  upload URLs and raw responses are memory-only. The standard httpx/httpcore
+  loggers loaded by the client are filtered for the attempt thread; other
+  threads are not globally muted. Synthetic DEBUG capture checks redaction.
+  Custom instrumentation must not log raw requests; it is not a sandbox.
+- No old `providers/google_video.py` path, registry wiring, public route,
+  production DTO, `preserve_source` change or audio implementation.
+- `AIRunner` and the unchanged candidate validator own private admission:
+  authorization, full decode, duration/canvas and strict silence. Transport
+  MIME/MP4 headers alone never qualify a candidate. No adoption callback.
+- Cleanup status is independent from candidate task state: `completed` does
+  not imply remote cleanup succeeded. Unknown identity stays pending.
+- Journal write failure stops execution. A surviving pending marker blocks
+  replay; remote handles intentionally are not reconstructed after a crash.
+
+## Verification
+
+New HTTP execution tests use `httpx.MockTransport`. An autouse guard rejects
+real `HTTPTransport.handle_request`; constructor-only gate tests send nothing.
 
 ```text
+python -m pytest -q tests/test_video_workbench_ai_google_w35.py -W error::pytest.PytestUnhandledThreadExceptionWarning
+55 passed in 4.41s
+
 python -m pytest -q tests/test_video_workbench_ai_google_w35.py tests/test_video_workbench_ai_omni.py tests/test_video_workbench_ai_omni_wire.py tests/test_video_workbench_ai_omni_fixture.py -W error::pytest.PytestUnhandledThreadExceptionWarning
-158 passed in 19.37s
+196 passed in 26.47s
+
+python -m py_compile video_workbench/ai/google_w35.py video_workbench/ai/omni_wire.py tests/test_video_workbench_ai_google_w35.py
+PASS
+
+git diff --check
+PASS
 ```
 
-Python compilation of both changed modules and the W3-5 test passed.
-Diff whitespace validation passed after removing a Markdown trailing-space
-issue. The checkpoint includes only the three source/test files and three
-sanitized documentation files, not configuration, credentials or runtime data.
+Coverage includes synchronous private candidate reception, ACTIVE denial/count
+and deadline exhaustion, submission disconnect/timeout/nonterminal response,
+single cleanup/failure, download limits/MIME/interruption, duplicate JSON,
+redaction, replay refusal and custom-factory admission denial.
 
-Source checks:
+Intermediate combination results: 162, then 168 passed before final review
+fixes. They are superseded by the final-source run, not added to its count.
+The historical full-repository 3837-test result belongs to `87b48d8`, not this
+repair. No fresh whole-repository acceptance is claimed.
 
-```text
-ffprobe -v error -show_entries format=format_name,duration,size:stream=codec_type,codec_name,width,height,r_frame_rate -of json tests/fixtures/video_workbench/cfr-h264.mp4
-ffmpeg -v error -xerror -nostdin -i tests/fixtures/video_workbench/cfr-h264.mp4 -map 0:v:0 -f null -
-```
+## Final Live Checklist And Resume
 
-This is scoped local regression, not a new full-repository acceptance.
-Do not enable the Provider. Resume with bounded offline fixes/evidence for
-the blockers, preserving the exact one-shot scope and USD 5 stop condition;
-never replay automatically on a process/session restart.
+1. Fresh explicit user approval of the exact one-upload/one-submit attempt
+   after reviewing the real cost evidence. Current permission is offline only.
+2. Reverify current raw REST input/output and Files readiness/delete/download
+   semantics for `gemini-omni-flash-preview`. Baseline official-page observations
+   are historical, not fresh pricing or successful wire compatibility.
+3. Confirm server-owned credential scope without printing it; only the approved
+   synthetic silent H.264 fixture and <=10-second interval. Bind exact bytes
+   and reviewed synthetic instruction to the private candidate plan.
+4. Independently verify all three cost categories above before attesting.
+   Do not treat a budget alert as a hard stop or reuse guessed estimates.
+5. Fix one private local marker path for this authorization. Never remove it
+   or choose a new path to replay an uncertain attempt. Retain the pending
+   state if manual remote reconciliation is still required.
+6. Use `run_with_transport` for owned cleanup and the unchanged candidate
+   validator; no audio postprocessing, automatic retry/adoption or model switch.
+7. Report actual stage outcomes, unknown vs confirmed charge, output
+   qualification, local cleanup and remote cleanup separately.
+
+Planned, NOT CALLED: Files start
+`https://generativelanguage.googleapis.com/upload/v1beta/files`;
+Interactions POST
+`https://generativelanguage.googleapis.com/v1beta/interactions`.
+Fixed model, Files-backed video and text; `background=false`,
+`store=false`, `stream=false`. Status/download/owned deletion use allowlisted
+HTTPS Google Files paths. Credentials never go into URLs.
+
+Resume from the local checkpoint containing this report, with parent
+`a958cea`; preserve unrelated files. Do not automatically execute on restart.

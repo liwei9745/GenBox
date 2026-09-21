@@ -13,22 +13,25 @@ pipeline only; adoption remains a separate user action.
 
 from __future__ import annotations
 
-import base64
+from contextlib import contextmanager
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 import hashlib
 import json
+import logging
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import threading
 import time
 from typing import Callable, Mapping
 from urllib.parse import urlsplit
 
 import httpx
 
+from .contracts import AIContractError
 from .omni_wire import MAX_INLINE_VIDEO_BYTES, parse_inline_response
 from .runner import FixtureCallbacks, FixtureReceipt
 
@@ -122,6 +125,37 @@ class W35ExecutionPermit:
 
 
 @dataclass(frozen=True)
+class W35CostEvidence:
+    """External cost evidence required before a real-call permit can exist.
+
+    These fields are an admission record, not a billing guarantee. The
+    provider account's hard stop must be verified outside this module; this
+    transport cannot query or enforce Google billing.
+    """
+
+    price_card_verified: bool
+    worst_case_cost_usd: Decimal
+    account_hard_stop_usd: Decimal
+    account_hard_stop_verified: bool
+    worst_case_verified: bool = False
+
+    def validate(self, cap: Decimal) -> None:
+        if (
+            type(self.price_card_verified) is not bool
+            or type(self.account_hard_stop_verified) is not bool
+            or type(self.worst_case_verified) is not bool
+            or not self.price_card_verified
+            or not self.account_hard_stop_verified
+            or not self.worst_case_verified
+        ):
+            raise W35NotAuthorized("费用证据未核验；禁止发放真实调用许可。")
+        worst = _decimal(self.worst_case_cost_usd, field="worst_case_cost_usd")
+        hard_stop = _decimal(self.account_hard_stop_usd, field="account_hard_stop_usd")
+        if worst > cap or worst > hard_stop or hard_stop > cap:
+            raise W35NotAuthorized("最坏费用或账户硬停止超过本次费用上限。")
+
+
+@dataclass(frozen=True, repr=False)
 class W35TransportReceipt:
     interaction_id: str
     mime_type: str
@@ -141,7 +175,7 @@ def _decimal(value: object, *, field: str) -> Decimal:
         _reject(f"{field} 无效。")
     if not parsed.is_finite() or parsed <= 0:
         _reject(f"{field} 无效。")
-    return parsed.quantize(Decimal("0.01"))
+    return parsed
 
 
 def _fixture_root() -> Path:
@@ -266,7 +300,11 @@ def build_interaction_payload(file_uri: str, instruction: str) -> dict[str, obje
     if not isinstance(file_uri, str) or not _FILE_NAME.fullmatch(file_uri.rsplit("/v1beta/", 1)[-1]):
         _reject("Files 视频引用无效。")
     parsed = urlsplit(file_uri)
-    if parsed.scheme != "https" or parsed.hostname != GOOGLE_HOST or parsed.username or parsed.password:
+    if (
+        parsed.scheme != "https" or parsed.netloc != GOOGLE_HOST
+        or parsed.query or parsed.fragment
+        or not re.fullmatch(r"/v1beta/files/[A-Za-z0-9_-]{1,256}", parsed.path)
+    ):
         _reject("Files 视频引用未通过安全校验。")
     if not isinstance(instruction, str) or not instruction.strip() or len(instruction) > 32_768:
         _reject("审核后的编辑指令无效。")
@@ -282,6 +320,19 @@ def build_interaction_payload(file_uri: str, instruction: str) -> dict[str, obje
     }
 
 
+def _unique_object(pairs):
+    value = {}
+    for key, item in pairs:
+        if key in value:
+            _reject("Google 响应字段重复。")
+        value[key] = item
+    return value
+
+
+def _invalid_constant(_value):
+    _reject("Google 响应包含非法常量。")
+
+
 def _safe_json(response: httpx.Response, *, max_bytes=MAX_JSON_BYTES) -> dict[str, object]:
     data = bytearray()
     try:
@@ -289,12 +340,81 @@ def _safe_json(response: httpx.Response, *, max_bytes=MAX_JSON_BYTES) -> dict[st
             data.extend(chunk)
             if len(data) > max_bytes:
                 _reject("Google 响应超过本地大小限制。")
-        raw = json.loads(data)
+        raw = json.loads(data, object_pairs_hook=_unique_object,
+                         parse_constant=_invalid_constant)
     except (httpx.HTTPError, ValueError, UnicodeError, RecursionError):
         _reject("Google 响应无效。")
     if not isinstance(raw, dict):
         _reject("Google 响应格式无效。")
     return raw
+
+
+class W35AttemptJournal:
+    """Exclusive local attempt marker with sanitized, durable status events.
+
+    An existing marker is never resumed for execution. Remote identities are
+    deliberately memory-only; an interrupted pending cleanup needs manual
+    reconciliation, not file listing or guessed deletes.
+    """
+
+    def __init__(self, path: Path):
+        self._path = Path(path)
+        try:
+            self._fd = os.open(self._path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except OSError:
+            raise W35NotAuthorized("单次测试检查点已存在或不可写；禁止重放。") from None
+        self._lock = threading.Lock()
+        self._claimed = False
+        try:
+            self.write(stage="prepared", cleanup="not_needed", failure="none")
+        except Exception:
+            self.close()
+            raise
+
+    def claim(self):
+        with self._lock:
+            if self._claimed or self._fd is None:
+                raise W35NotAuthorized("单次测试检查点已使用；禁止重放。")
+            self._claimed = True
+
+    def write(self, *, stage: str, cleanup: str, failure: str) -> None:
+        if stage not in {
+            "prepared", "uploading", "ready", "submitting", "received",
+            "failed", "cleanup",
+        } or cleanup not in {"not_needed", "cleanup_pending", "cleaned"} or failure not in {
+            "none", "upload_failed", "submission_unknown", "receive_failed",
+            "cleanup_failed", "cleanup_identity_unknown",
+        }:
+            raise W35Error("测试状态字段无效。")
+        record = json.dumps({
+            "stage": stage, "cleanup": cleanup, "failure": failure,
+        }, separators=(",", ":")).encode("ascii") + b"\n"
+        with self._lock:
+            try:
+                if self._fd is None:
+                    raise OSError()
+                if os.write(self._fd, record) != len(record):
+                    raise OSError()
+                os.fsync(self._fd)
+            except OSError:
+                raise W35Error("测试检查点写入失败；禁止继续执行。") from None
+
+    def close(self):
+        with self._lock:
+            if self._fd is not None:
+                os.close(self._fd)
+                self._fd = None
+
+
+class _PrivateHTTPLogFilter(logging.Filter):
+    """Suppress this attempt's HTTP URLs/headers, not other worker threads."""
+
+    def __init__(self):
+        super().__init__()
+        self.thread_id = threading.get_ident()
+
+    def filter(self, record):
+        return record.thread != self.thread_id
 
 
 def _check_response(response: httpx.Response, stage: str) -> None:
@@ -325,31 +445,148 @@ class GoogleOmniW35Transport:
         self,
         api_key: str,
         *,
+        journal: W35AttemptJournal | None = None,
         client_factory=httpx.Client,
         sleep: Callable[[float], None] = time.sleep,
+        clock: Callable[[], float] = time.monotonic,
+        controller: W35Controller | None = None,
+        permit: W35ExecutionPermit | None = None,
     ):
         if not isinstance(api_key, str) or not api_key.strip():
             raise W35NotAuthorized("服务端 Google Provider 尚未配置。")
+        # Apply the same admission to every factory, including test injection.
+        # No custom factory is invoked before the durable marker and permit.
+        if type(journal) is not W35AttemptJournal or type(controller) is not W35Controller:
+            raise W35NotAuthorized("传输需要费用许可和持久单次检查点。")
+        journal.claim()
+        controller.consume(permit)
         self._api_key = api_key
         self._client_factory = client_factory
         self._sleep = sleep
+        self._clock = clock
+        self._journal = journal
+        self._lock = threading.RLock()
         self._submitted = False
+        self._owned_file = None
+        self._ready_file = None
+        self._interaction = None
+        self._cleanup_attempted = False
+        self._closed = False
+        self.cleanup_state = "not_needed"
+        self.failure_code = "none"
+        self.cleanup_failure_code = "none"
         self.upload_calls = 0
         self.submit_calls = 0
+
+    def _record(self, stage, failure="none"):
+        self._journal.write(
+            stage=stage, cleanup=self.cleanup_state, failure=failure,
+        )
+
+    @contextmanager
+    def _client(self, **kwargs):
+        client = self._client_factory(**kwargs)
+        # Client construction loads httpcore's loggers before any request.
+        names = {"httpx", "httpcore"} | {
+            name for name in tuple(logging.root.manager.loggerDict)
+            if name.startswith(("httpx.", "httpcore."))
+        }
+        loggers = [logging.getLogger(name) for name in names]
+        guard = _PrivateHTTPLogFilter()
+        for logger in loggers:
+            logger.addFilter(guard)
+        try:
+            with client:
+                yield client
+        finally:
+            for logger in loggers:
+                logger.removeFilter(guard)
+
+    def __enter__(self):
+        if self._closed:
+            raise W35Error("单次测试已结束。")
+        return self
+
+    def __exit__(self, *_args):
+        try:
+            self.cleanup()
+        finally:
+            self._closed = True
+            self._journal.close()
+
+    def cleanup(self) -> str:
+        """Delete only this upload's confirmed name, at most once, without retry."""
+        with self._lock:
+            if self._cleanup_attempted or self._closed:
+                return self.cleanup_state
+            self._cleanup_attempted = True
+            self._ready_file = None
+            if self.cleanup_state == "not_needed":
+                return self.cleanup_state
+            if self._owned_file is None:
+                self.cleanup_failure_code = "cleanup_identity_unknown"
+                self._record("cleanup", self.cleanup_failure_code)
+                return self.cleanup_state
+            # Persist pending intent before the DELETE. A crash never means clean.
+            self._record("cleanup")
+            try:
+                with self._client(
+                    timeout=httpx.Timeout(30, connect=10),
+                    follow_redirects=False, trust_env=False,
+                ) as client:
+                    with client.stream(
+                        "DELETE", f"{GOOGLE_BASE}/{self._owned_file}",
+                        headers=self._headers(),
+                    ) as response:
+                        if response.status_code not in {200, 204, 404}:
+                            raise W35Error("远端文件清理失败。")
+                self.cleanup_state = "cleaned"
+                self._record("cleanup")
+            except (W35Error, httpx.HTTPError, OSError):
+                self.cleanup_state = "cleanup_pending"
+                self.cleanup_failure_code = "cleanup_failed"
+                self._record("cleanup", self.cleanup_failure_code)
+            return self.cleanup_state
+
+    def _wait_active(self, client, name):
+        started = self._clock()
+        for _ in range(MAX_POLL_COUNT):
+            if self._clock() - started >= MAX_POLL_SECONDS:
+                break
+            with client.stream(
+                "GET", f"{GOOGLE_BASE}/{name}", headers=self._headers(),
+            ) as response:
+                _check_response(response, "文件就绪查询")
+                body = _safe_json(response)
+            if self._clock() - started >= MAX_POLL_SECONDS:
+                break
+            file_data = body.get("file", body)
+            if not isinstance(file_data, dict) or file_data.get("name") != name:
+                _reject("Google 文件就绪回执身份不匹配。")
+            state = file_data.get("state")
+            if state == "ACTIVE":
+                return
+            if state != "PROCESSING":
+                _reject("Google 文件未明确就绪；禁止提交。")
+            self._sleep(5)
+        raise W35Unknown("Google 文件就绪查询超时；未自动重试。")
 
     def _headers(self) -> dict[str, str]:
         return {"x-goog-api-key": self._api_key}
 
     def upload(self, selected_bytes: bytes, mime_type: str = "video/mp4") -> str:
-        if self.upload_calls:
-            raise W35Error("W3-5 Files 上传许可已使用。")
+        with self._lock:
+            if self.upload_calls or self._closed or self._cleanup_attempted:
+                raise W35Error("W3-5 Files 上传许可已使用。")
+            self.upload_calls += 1
         if not isinstance(selected_bytes, bytes) or not selected_bytes or len(selected_bytes) > MAX_SOURCE_BYTES:
             _reject("选定视频字节不符合限制。")
         if mime_type not in _MIME:
             _reject("W3-5 仅接受 video/mp4。")
-        self.upload_calls += 1
+        self.cleanup_state = "cleanup_pending"
+        self._record("uploading")
         try:
-            with self._client_factory(
+            with self._client(
                 timeout=httpx.Timeout(120, connect=30),
                 follow_redirects=False, trust_env=False,
             ) as client:
@@ -360,91 +597,80 @@ class GoogleOmniW35Transport:
                     "x-goog-upload-header-content-length": str(len(selected_bytes)),
                     "x-goog-upload-header-content-type": mime_type,
                 }
-                start = client.post(
-                    FILES_UPLOAD_ENDPOINT,
+                with client.stream(
+                    "POST", FILES_UPLOAD_ENDPOINT,
                     headers=start_headers,
                     json={"file": {"display_name": "genbox-w35-selected.mp4"}},
-                )
-                _check_response(start, "Files 初始化")
-                upload_url = start.headers.get("x-goog-upload-url", "")
+                ) as start:
+                    _check_response(start, "Files 初始化")
+                    upload_url = start.headers.get("x-goog-upload-url", "")
                 parsed = urlsplit(upload_url)
-                if parsed.scheme != "https" or parsed.hostname != GOOGLE_HOST or parsed.username or parsed.password or parsed.fragment:
+                if (
+                    parsed.scheme != "https" or parsed.netloc != GOOGLE_HOST
+                    or parsed.fragment or not parsed.path.startswith("/upload/v1beta/files")
+                ):
                     _reject("Google Files 上传地址未通过安全校验。")
-                finish = client.post(
-                    upload_url,
+                with client.stream(
+                    "POST", upload_url,
                     headers={
                         "x-goog-upload-offset": "0",
                         "x-goog-upload-command": "upload, finalize",
                         "content-type": mime_type,
                     },
                     content=selected_bytes,
-                )
-                _check_response(finish, "Files 上传")
-                body = _safe_json(finish)
+                ) as finish:
+                    _check_response(finish, "Files 上传")
+                    body = _safe_json(finish)
                 file_data = body.get("file")
                 if not isinstance(file_data, dict):
                     _reject("Google Files 上传回执无效。")
-                return _file_name(file_data.get("name"))
+                self._owned_file = _file_name(file_data.get("name"))
+                self._wait_active(client, self._owned_file)
+                self._ready_file = self._owned_file
+                self._record("ready")
+                return self._ready_file
         except W35Error:
+            self.failure_code = "upload_failed"
+            self._record("failed", self.failure_code)
             raise
         except (httpx.HTTPError, OSError):
+            self.failure_code = "upload_failed"
+            self._record("failed", self.failure_code)
             raise W35Unknown("Google Files 上传状态未知；未自动重试。") from None
 
-    def submit(self, file_name: str, instruction: str) -> str:
-        if self._submitted:
-            raise W35Error("W3-5 Interactions 提交许可已使用。")
-        self._submitted = True
+    def submit(self, file_name: str, instruction: str) -> bytes:
+        with self._lock:
+            if self._submitted or self._closed or self._cleanup_attempted:
+                raise W35Error("W3-5 Interactions 提交许可已使用。")
+            if file_name != self._ready_file or self._ready_file is None:
+                raise W35Error("上传文件未明确 ACTIVE；禁止提交。")
+            self._submitted = True
         file_name = _file_name(file_name)
         file_uri = f"{GOOGLE_BASE}/{file_name}"
         payload = build_interaction_payload(file_uri, instruction)
+        self._record("submitting")
         try:
-            with self._client_factory(
+            with self._client(
                 timeout=httpx.Timeout(120, connect=30),
                 follow_redirects=False, trust_env=False,
             ) as client:
-                response = client.post(
-                    INTERACTIONS_ENDPOINT, headers=self._headers(), json=payload,
-                )
-                _check_response(response, "submit")
-                body = _safe_json(response)
-                return _interaction_id(body.get("id"))
-        except W35Unknown:
-            raise
+                self.submit_calls += 1
+                with client.stream(
+                    "POST", INTERACTIONS_ENDPOINT, headers=self._headers(), json=payload,
+                ) as response:
+                    _check_response(response, "submit")
+                    body = _safe_json(response)
+                self._interaction = _interaction_id(body.get("id"))
+                if body.get("status") != "completed":
+                    raise W35Unknown("同步提交未明确完成；不查询未存储任务、不重试。")
+                return json.dumps(body, separators=(",", ":")).encode("utf-8")
         except (W35Error, httpx.HTTPError, OSError):
+            self.failure_code = "submission_unknown"
+            self._record("failed", self.failure_code)
             raise W35Unknown("Google Interactions 提交状态未知；未自动重试。") from None
-        finally:
-            self.submit_calls += 1
 
     def poll(self, interaction_id: str) -> bytes:
-        interaction_id = _interaction_id(interaction_id)
-        started = time.monotonic()
-        try:
-            with self._client_factory(
-                timeout=httpx.Timeout(120, connect=30),
-                follow_redirects=False, trust_env=False,
-            ) as client:
-                for _ in range(MAX_POLL_COUNT):
-                    if time.monotonic() - started >= MAX_POLL_SECONDS:
-                        break
-                    response = client.get(
-                        f"{INTERACTIONS_ENDPOINT}/{interaction_id}",
-                        headers=self._headers(),
-                    )
-                    _check_response(response, "状态查询")
-                    body = _safe_json(response)
-                    status = body.get("status")
-                    if status == "completed":
-                        return json.dumps(body, separators=(",", ":")).encode("utf-8")
-                    if status == "failed":
-                        _reject("Google Interactions 任务失败；未自动重试。")
-                    if status not in {"in_progress", "queued"}:
-                        _reject("Google Interactions 状态未知。")
-                    self._sleep(5)
-        except W35Error:
-            raise
-        except (httpx.HTTPError, OSError):
-            raise W35Unknown("Google Interactions 状态查询未知；未自动重试。") from None
-        raise W35Unknown("Google Interactions 状态查询超时；未自动重试。")
+        raise W35Error("store=false 的同步测试禁止查询任务；只能接收本次提交结果。")
 
     @staticmethod
     def receive_inline(interaction_payload: bytes, interaction_id: str) -> W35TransportReceipt:
@@ -461,7 +687,9 @@ class GoogleOmniW35Transport:
         if not isinstance(payload, bytes) or len(payload) > MAX_JSON_BYTES:
             _reject("Google 视频结果超过本地响应限制。")
         try:
-            raw = json.loads(payload.decode("utf-8"))
+            raw = json.loads(payload.decode("utf-8"),
+                             object_pairs_hook=_unique_object,
+                             parse_constant=_invalid_constant)
         except (ValueError, UnicodeError, RecursionError):
             _reject("Google 视频结果不是有效 JSON。")
         if (
@@ -471,6 +699,7 @@ class GoogleOmniW35Transport:
             or raw.get("model") != MODEL_ID
             or raw.get("object") != "interaction"
             or not isinstance(raw.get("steps"), list)
+            or not 1 <= len(raw["steps"]) <= 64
         ):
             _reject("Google 视频结果格式无效。")
         found = None
@@ -479,6 +708,8 @@ class GoogleOmniW35Transport:
                 "user_input", "thought", "model_output",
             } or not isinstance(step.get("content"), list):
                 _reject("Google 视频结果步骤无效。")
+            if not 1 <= len(step["content"]) <= 32:
+                _reject("Google 视频结果内容数量无效。")
             if step["type"] != "model_output":
                 continue
             for part in step["content"]:
@@ -486,7 +717,10 @@ class GoogleOmniW35Transport:
                     _reject("Google 视频结果内容无效。")
                 if part.get("type") != "video":
                     continue
-                if set(part) != {"type", "uri"} or found is not None:
+                if (
+                    set(part) != {"type", "mime_type", "uri"}
+                    or part["mime_type"] != "video/mp4" or found is not None
+                ):
                     _reject("Google 视频结果引用无效。")
                 found = part["uri"]
         if not isinstance(found, str):
@@ -497,11 +731,11 @@ class GoogleOmniW35Transport:
     def _file_name_from_uri(uri: str) -> str:
         parsed = urlsplit(uri)
         if (
-            parsed.scheme != "https" or parsed.hostname != GOOGLE_HOST
-            or parsed.username or parsed.password or parsed.fragment
+            parsed.scheme != "https" or parsed.netloc != GOOGLE_HOST
+            or parsed.fragment or parsed.query not in {"", "alt=media"}
         ):
             _reject("Google 视频结果地址未通过安全校验。")
-        match = re.fullmatch(r"/v1beta/(files/[A-Za-z0-9_-]{1,256})", parsed.path)
+        match = re.fullmatch(r"/v1beta/(files/[A-Za-z0-9_-]{1,256})(?::download)?", parsed.path)
         if not match:
             _reject("Google 视频结果文件标识无效。")
         return match[1]
@@ -510,40 +744,28 @@ class GoogleOmniW35Transport:
         """Accept only a bounded inline result or a trusted Google Files URI."""
         try:
             return self.receive_inline(interaction_payload, interaction_id)
-        except (ValueError, W35Error):
+        except (AIContractError, ValueError, W35Error):
             uri = self._uri_from_response(interaction_payload, interaction_id)
         file_name = self._file_name_from_uri(uri)
         file_id = file_name.split("/", 1)[1]
         try:
-            with self._client_factory(
+            with self._client(
                 timeout=httpx.Timeout(120, connect=30),
                 follow_redirects=False, trust_env=False,
             ) as client:
-                for _ in range(MAX_POLL_COUNT):
-                    state_response = client.get(
-                        f"{GOOGLE_BASE}/{file_name}", headers=self._headers(),
-                    )
-                    _check_response(state_response, "结果文件查询")
-                    state = _safe_json(state_response)
-                    if state.get("state") == "ACTIVE":
-                        break
-                    if state.get("state") == "FAILED":
-                        _reject("Google 视频结果文件处理失败。")
-                    if state.get("state") != "PROCESSING":
-                        _reject("Google 视频结果文件状态未知。")
-                    self._sleep(5)
-                else:
-                    raise W35Unknown("Google 视频结果文件处理超时；未自动重试。")
-                response = client.get(
-                    f"{GOOGLE_BASE}/files/{file_id}:download?alt=media",
+                self._wait_active(client, file_name)
+                with client.stream(
+                    "GET", f"{GOOGLE_BASE}/files/{file_id}:download?alt=media",
                     headers=self._headers(),
-                )
-                _check_response(response, "结果下载")
-                data = bytearray()
-                for chunk in response.iter_bytes(chunk_size=64 * 1024):
-                    data.extend(chunk)
-                    if len(data) > MAX_INLINE_VIDEO_BYTES:
-                        _reject("Google 视频结果超过本地候选大小限制。")
+                ) as response:
+                    _check_response(response, "结果下载")
+                    if response.headers.get("content-type", "").split(";")[0].strip() != "video/mp4":
+                        _reject("Google 视频结果 MIME 无效。")
+                    data = bytearray()
+                    for chunk in response.iter_bytes(chunk_size=64 * 1024):
+                        data.extend(chunk)
+                        if len(data) > MAX_INLINE_VIDEO_BYTES:
+                            _reject("Google 视频结果超过本地候选大小限制。")
                 raw = bytes(data)
                 if len(raw) < 12 or raw[4:8] != b"ftyp":
                     _reject("Google 视频结果不是有效 MP4。")
@@ -560,24 +782,41 @@ class W35Controller:
     def __init__(self, preflight: W35Preflight):
         self.preflight = preflight
         self._permit: W35ExecutionPermit | None = None
+        self._lock = threading.Lock()
 
-    def arm(self, *, real_request_approved: bool, estimated_cost_usd: object) -> W35ExecutionPermit:
-        if not real_request_approved:
+    def arm(
+        self,
+        *,
+        real_request_approved: bool,
+        estimated_cost_usd: object,
+        cost_evidence: W35CostEvidence | None = None,
+    ) -> W35ExecutionPermit:
+        if real_request_approved is not True:
             raise W35NotAuthorized("尚未单独批准发送真实请求。")
         estimate = _decimal(estimated_cost_usd, field="estimated_cost_usd")
-        cap = Decimal(self.preflight.cost_cap_usd)
+        cap = _decimal(self.preflight.cost_cap_usd, field="cost_cap_usd")
+        if cap > COST_CAP_USD:
+            raise W35NotAuthorized("费用上限不得超过 5 USD。")
         if estimate > cap:
             raise W35NotAuthorized("预计费用超过本次 W3-5 费用上限。")
-        if self._permit is not None and not self._permit.used:
-            raise W35Error("W3-5 已存在未使用的单次许可。")
-        nonce = hashlib.sha256(f"{time.time_ns()}".encode()).hexdigest()[:24]
-        self._permit = W35ExecutionPermit(nonce, format(estimate, "f"))
-        return self._permit
+        if type(cost_evidence) is not W35CostEvidence:
+            raise W35NotAuthorized("缺少价格卡、最坏费用和账户硬停止证据；禁止发放许可。")
+        cost_evidence.validate(cap)
+        worst = _decimal(cost_evidence.worst_case_cost_usd, field="worst_case_cost_usd")
+        if estimate < worst:
+            raise W35NotAuthorized("调用方估价低于已核验的最坏费用；禁止发放许可。")
+        with self._lock:
+            if self._permit is not None:
+                raise W35Error("W3-5 单次许可已创建；禁止再次授权。")
+            nonce = hashlib.sha256(f"{time.time_ns()}".encode()).hexdigest()[:24]
+            self._permit = W35ExecutionPermit(nonce, format(estimate, "f"))
+            return self._permit
 
     def consume(self, permit: W35ExecutionPermit) -> None:
-        if self._permit is None or permit is not self._permit or permit.used:
-            raise W35NotAuthorized("W3-5 单次许可无效或已使用。")
-        object.__setattr__(permit, "used", True)
+        with self._lock:
+            if self._permit is None or permit is not self._permit or permit.used:
+                raise W35NotAuthorized("W3-5 单次许可无效或已使用。")
+            object.__setattr__(permit, "used", True)
 
 
 def callbacks_for_transport(
@@ -603,18 +842,30 @@ def callbacks_for_transport(
         nonlocal interaction_id
         if uploaded != file_name:
             raise W35Error("W3-5 Files 回执与提交上下文不一致。")
-        interaction_id = transport.submit(file_name, instruction)
-        return FixtureReceipt("pending", handle=interaction_id)
-
-    def poll(_context, handle):
-        if handle != interaction_id:
-            raise W35Error("W3-5 Interactions 句柄不一致。")
-        raw = transport.poll(interaction_id)
+        raw = transport.submit(file_name, instruction)
+        interaction_id = transport._interaction
         return FixtureReceipt("complete", result=raw)
 
     def download(_context, raw):
-        return transport.receive(raw, interaction_id).data
+        try:
+            result = transport.receive(raw, interaction_id).data
+            transport._record("received")
+            return result
+        except Exception:
+            transport.failure_code = "receive_failed"
+            transport._record("failed", transport.failure_code)
+            raise W35Error("Google 视频接收失败；未自动重试。") from None
 
     return FixtureCallbacks(
-        submit=submit, upload=upload, poll=poll, download=download,
+        submit=submit, upload=upload, download=download,
     )
+
+
+def run_with_transport(workflow, owner, task_id, transport, selected_bytes, instruction):
+    """Owned runner boundary: cleanup executes on every return and failure."""
+    from .runner import AIRunner
+
+    with transport:
+        return AIRunner(
+            workflow, callbacks_for_transport(transport, selected_bytes, instruction),
+        ).run(owner, task_id)

@@ -1,38 +1,48 @@
 # Current Project Status
 
-## W3-5 LIVE PREFLIGHT BLOCKED / 2026-09-21
+## W3-5 Offline Repair Checkpoint / 2026-09-21
 
-- **USER-APPROVED, NOT EXECUTED:** Continued from `d136a6e` and its three
-  uncommitted source/test changes, only in `GenBox-wb1-20260918`. The user
-  authorized one upload/one edit submission with a strict USD 5 ceiling and
-  mandatory stop on unknown cost. No authenticated Google call was made in
-  this continuation; the execution allowance was not consumed.
-- **STOP REASON:** The current controller accepts a caller-supplied estimate;
-  it does not establish a conservative total charge bound or enforce a
-  provider-side spending ceiling. Public unit pricing is not an account bill
-  or a hard ceiling. Other live blockers include discarded synchronous
-  output followed by polling with `store=false`, missing input ACTIVE-state
-  checks, incomplete URI-wire compatibility and no owned remote-file cleanup.
-  Do not run the current transport against real credentials.
-- **SCOPED FIX/TEST:** Pinned preflight/submission/inline receipt to the
-  configured `gemini-omni-flash-preview`; retained the pre-existing W3-3
-  parser's default model boundary. Fixed the stale synthetic payload assertion.
-  Initial focused run: **1 failed, 43 passed**. Final Google W3-5 +
-  Omni/profile/wire/fixture regression: **158 passed in 19.37s**.
-  This is offline evidence, not live qualification or full-repository regression.
-- **SOURCE VERIFIED LOCAL:** FFprobe reports the approved synthetic H.264
-  MP4 fixture as 198310 bytes, 2.000000 seconds, 640x360, 30 fps, one video
-  stream and no audio. Complete FFmpeg decode exited 0. Proposed interval is
-  [0, 2000000) microseconds; no transcoding, mixing or upload occurred.
-- **OUTCOME:** Upload, submit, remote polling and result reception: NOT RUN.
-  This continuation caused USD 0 in model-call charges because it made no
-  such calls; account-wide billing/quota was not inspected. No candidate,
-  remote file, test output video or project mutation was created.
-- **RESUME:** Read `VIDEO-WORKBENCH-W3-5-LIVE-PREFLIGHT.md`, resolve its
-  bounded offline blockers and verify a total-cost admission mechanism before
-  considering the unused one-shot authorization. No automatic execution on
-  restart. Keep strict audio/DTO contracts, empty default registry and old
-  generation transport unchanged. No push or release.
+**离线修复完成情况待验收，真实调用仍被费用证据与重新授权阻塞**。
+
+- **SCOPE:** Continued from `a958cea` plus inherited uncommitted changes, only
+  in `GenBox-wb1-20260918`. The latest user instruction is offline-only.
+  Earlier live approval is NOT reusable; no real Google request occurred.
+- **REPAIRED / LOCAL:** Retain synchronous `store=false` result without a
+  follow-up interaction GET; require matching Files ACTIVE before submission;
+  stream bounded results into the unchanged private candidate validator;
+  delete only the confirmed uploaded input once, with durable
+  `cleanup_pending` on failure/unknown identity. No auto retry or model switch.
+- **ADMISSION REVIEW:** Custom `client_factory` previously bypassed the
+  permit/journal gate; the final repair applies the same checks to ALL
+  factories before invocation. No memory-only journal fallback remains.
+  Missing/consumed permit and missing durable marker cases pass.
+- **COST LIMIT:** Missing/unverified price, worst-case or account hard-stop
+  declarations refuse a permit. `verified` fields are external declarations,
+  NOT independent Google verification or a billing guarantee. No effective
+  account USD 5 hard stop or complete worst-case bound is proven here.
+  Application counters cannot guarantee the bill; actual cost requires
+  billing/usage reconciliation. No billing subsystem is added.
+- **FINAL-SOURCE TESTS:** W3-5: **55 passed in 4.41s**. W3-5 plus
+  Omni/profile/wire/fixture: **196 passed in 26.47s**. Commands and coverage
+  are in `VIDEO-WORKBENCH-W3-5-LIVE-PREFLIGHT.md`. Compilation passed;
+  whitespace validation passed. All HTTP execution is mocked, with a real
+  HTTP transport denial guard. No fresh whole-repository run or live acceptance.
+- **REVIEW:** Separate local static/test pass checked Key/header isolation,
+  HTTP-log redaction, memory-only remote handles, cleanup pending/replay,
+  single upload/submit and private candidate admission. No production DTO,
+  `preserve_source`, registry or old image path change. This is not a
+  second-agent audit or live wire qualification.
+- **OUTCOME:** No live candidate/upload/output/charge caused by this work;
+  no real credential read, private upload, original-project mutation, push
+  or release. Account-wide billing remains UNKNOWN. Tests created only
+  temporary local fixture candidates. Four existing `tmp-debug-media*`
+  directories remain untouched and excluded.
+- **RESUME:** Use the local checkpoint containing this section (parent
+  `a958cea`) and its preflight checklist. Recheck raw REST compatibility,
+  exact synthetic source/plan binding, effective account cost evidence and
+  fresh explicit approval before any real call. Keep the fixed attempt-marker
+  path on recovery; never replay by deleting it or choosing a new path.
+  Preserve the empty registry, strict candidate/audio rules and unrelated files.
 
 ## W3-5 PREPARATION HISTORY (SUPERSEDED READINESS CLAIM)
 
