@@ -1,6 +1,25 @@
 # Current Project Status
 
-## Active Phase: WB-3 / W3-2 Visual-Local Accepted, A0 Proposal Next
+## Active Phase: WB-3 / A1 Final Evidence Closure
+
+- **CURRENT / VERIFIED LOCAL 2026-09-21:** Production/test checkpoint
+  `facecec` passes frozen-source full regression:
+  `python -m pytest -q -W error::pytest.PytestUnhandledThreadExceptionWarning`
+  -> **3694 passed in 1628.50s**, no failures/skips. Independent review found
+  two dispatcher concurrency blockers; fixed and statically rechecked.
+  Worker ownership now survives mutation contention and shutdown admission;
+  persistent settlement storage faults retain ownership pending recovery.
+  Real new-interpreter HTTP readbacks cover private/accepted candidates.
+  Accept/discard retained handles and candidate stream disconnect cleanup
+  are verified. This supersedes the partial evidence at `010f399`, not
+  the online/UI gates.
+- **NEXT / A1 NOT YET ACCEPTED:** Close remaining dispatcher commit-fault,
+  submission-request disconnect, concurrent first-submit and combined
+  start/lock-failure evidence; finalize HTTP privacy assertions and review.
+  See `VIDEO-WORKBENCH-A1-FREEZE-REVIEW.md` for exact results, limits,
+  superseded failures and the shortest delivery path. Do not start W3-3
+  implementation to bypass these acceptance items. Audio, live requests,
+  private uploads, push/release and new dependencies remain unauthorized.
 
 - **USER-CONFIRMED / 2026-09-20:** "确认" approves W3-2 contract
   `VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md` revision 1.0-rc3 and the L1-L5
@@ -200,8 +219,9 @@
   HTTP P4 plus candidate API regression: **8 passed in 23.42s**; the
   real-interpreter restart journey: **6 passed in 34.60s**. Source bytes and
   original project snapshot remain unchanged. This is offline synthetic
-  evidence only; browser UI, live provider qualification, online capability
-  and full-repository regression remain undelivered.
+  evidence only; browser UI, live provider qualification and online capability
+  remain undelivered. The subsequent frozen regression and remaining evidence
+  are recorded at the top of this document.
 - **RESUME:** Use `GenBox-wb1-20260918`, `codex/wb1-baseline-20260918`, not the
   ambient release checkout. Read this section, final WB-2 acceptance and
   cross-phase review. Preserve four untracked `tmp-debug-media*` directories.

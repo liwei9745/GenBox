@@ -319,8 +319,11 @@ projection. P1/P2/P3 implementation and focused evidence are recorded in
 private-bypass, handle/path-swap and discard/open linearization coverage.
 Existing accepted source `447a39b` remains unchanged; its 3662-pass run is
 historical evidence, not an A1 API test result. P4 now has a local synthetic
-HTTP closed-loop test and a same-root service rebuild readback; full A1 still
-requires frozen-source whole-repository regression and independent review.
+HTTP closed-loop test and a same-root service rebuild readback. The subsequent
+`facecec` checkpoint adds real-interpreter HTTP readbacks and reviewed worker
+ownership fixes, passing 3694 tests. A1 still requires the specific remaining
+dispatcher/HTTP evidence in `VIDEO-WORKBENCH-A1-FREEZE-REVIEW.md`; that ledger
+supersedes blanket claims that all targeted evidence is already complete.
 
 Resume only in `GenBox-wb1-20260918`. Read STATUS, this proposal and the
 visual-local L5 evidence. Preserve four untracked `tmp-debug-media*` folders.
