@@ -1,7 +1,7 @@
 # WB-3 Readiness And Execution Queue
 
 Date: 2026-09-21. Status: W3-1 LOCAL PASS; W3-2 L1-L5 visual-local PASS;
-A1 offline API final frozen-source regression pending.
+A1 offline API accepted, frozen-source regression 3701 passed.
 WB-2 accepted locally at production `fd58b6e`; evidence/test checkpoint `3f3f8d0`.
 
 ## Phase Objective
@@ -40,8 +40,9 @@ One successful trial cannot verify all six presets or every provider profile.
 - Human: new contracts/storage versions, actual upload/cost, new dependencies/
   licenses, production operations and every Git push/release.
 
-Current action: collect the final full regression at frozen source `963e6ad`
-and record A1 offline acceptance only on success. W3-2 L1-L5 visual-local
+Current action: prepare W3-3 qualification after A1 offline acceptance.
+Frozen source `963e6ad` passed 3701 tests in 2073.53s, with no failures/skips.
+W3-2 L1-L5 visual-local
 acceptance is already recorded under approved C1/C2/C3, and the separately
 approved [local API contract](VIDEO-WORKBENCH-W3-2-API-PROPOSAL.md) has
 authenticated routes and fixture-only execution. Five final evidence gaps

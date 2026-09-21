@@ -323,7 +323,8 @@ HTTP closed-loop test and a same-root service rebuild readback. The subsequent
 `facecec` checkpoint adds real-interpreter HTTP readbacks and reviewed worker
 ownership fixes, passing 3694 tests. Test-only checkpoint `963e6ad` closes the
 five remaining dispatcher/HTTP gaps in focused runs and independent static
-review. Final frozen-source full regression is pending. Exact results and
+review. Final frozen-source full regression passed 3701 tests in 2073.53s,
+with no failures/skips, completing A1 offline acceptance. Exact results and
 limitations in `VIDEO-WORKBENCH-A1-FREEZE-REVIEW.md` control acceptance.
 
 Resume only in `GenBox-wb1-20260918`. Read STATUS, this proposal and the

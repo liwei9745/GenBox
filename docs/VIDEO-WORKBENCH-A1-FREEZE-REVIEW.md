@@ -103,8 +103,8 @@ demonstrated regression.
 
 One objective at a time:
 
-1. Close the mandatory A1 evidence list, independently review, freeze, record
-   exact final regression and save a local acceptance checkpoint.
+1. DONE: close the mandatory A1 evidence list, independently review, freeze,
+   record exact final regression and save a local acceptance checkpoint.
 2. Prepare W3-3 provider qualification: map the frozen provider-neutral
    contract to one online visual-edit API using official documentation.
    Separate declared, fixture-verified and live-verified capabilities.
