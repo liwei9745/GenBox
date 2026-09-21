@@ -5,7 +5,7 @@ import pytest
 from video_workbench.ai.views import AIViews
 
 from test_video_workbench_ai_lifecycle import (
-    OWNER, make_plan, plan_ref, rig, save,
+    OWNER, PROFILE_ID, UNDERSTAND_ID, ins_ref, make_plan, plan_ref, rig, save,
 )
 from test_video_workbench_api import HEADERS, PREFIX, runtime
 
@@ -119,6 +119,28 @@ def test_expected_output_audio_mode_is_behavior_not_codec():
         "audio": {"codec": "aac", "sample_rate_hz": 48_000, "channels": 2},
     }
     assert expected_output_view(policy)["audio_mode"] == "preserve_source"
+
+
+@pytest.mark.parametrize("operation", ["analysis", "edit"])
+def test_wire_selection_resolves_digest_and_rejects_browser_digest(rig, operation):
+    from copy import deepcopy
+    from video_workbench.media import MediaIngestError
+
+    instruction = save(rig)
+    views = AIViews(rig.service)
+    selection = deepcopy(rig.selection)
+    selection["source"].pop("digest")
+    call = views.create_analysis_plan if operation == "analysis" else views.create_edit_plan
+    args = [OWNER, ins_ref(instruction),
+            UNDERSTAND_ID if operation == "analysis" else PROFILE_ID, {}, selection]
+    if operation == "edit":
+        args.append("silent")
+    plan = call(*args)
+    assert plan["selection"] == selection
+    selection["source"]["digest"] = rig.selection["source"]["digest"]
+    with pytest.raises(MediaIngestError) as caught:
+        call(*args)
+    assert caught.value.code == "invalid_request"
 
 
 def test_ai_instruction_and_history_views_do_not_leak_private_values(rig):

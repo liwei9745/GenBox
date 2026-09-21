@@ -187,7 +187,7 @@ class AIViews:
     @_port
     def create_analysis_plan(self, owner, instruction_ref, profile_id, parameter_values, selection):
         plan = self.workflow.plan_analysis(
-            owner, instruction_ref, profile_id, parameter_values, selection,
+            owner, instruction_ref, profile_id, parameter_values, self._wire_selection(owner, selection),
         )
         return self._plan_view(owner, "analysis", plan["analysis_id"])
 
@@ -197,9 +197,28 @@ class AIViews:
         if audio_policy != "silent":
             raise _fail("unsupported_capability", "preflight", field="audio_policy")
         plan = self.workflow.plan_edit(
-            owner, instruction_ref, profile_id, parameter_values, selection, audio_policy,
+            owner, instruction_ref, profile_id, parameter_values, self._wire_selection(owner, selection), audio_policy,
         )
         return self._plan_view(owner, "edit", plan["edit_plan_id"])
+
+    def _wire_selection(self, owner, selection):
+        """Resolve server-owned digests; the unchanged core revalidates bytes."""
+        r.keys(selection, "project_id expected_project_revision clip_id source references")
+        r.identity(selection["project_id"], "prj")
+        r.number(selection["expected_project_revision"])
+        r.asset_id(selection["clip_id"])
+        r.keys(selection["source"], "asset_id source_in_us source_out_us")
+        r.array(selection["references"], 8)
+        for reference in selection["references"]:
+            r.keys(reference, "asset_id role")
+            r.enum(reference["role"], "reference_image reference_video")
+        result = deepcopy(selection)
+        with self._read(owner):
+            for source in [result["source"], *result["references"]]:
+                r.asset_id(source["asset_id"])
+                asset = self.service.asset(owner, source["asset_id"])
+                source["digest"] = "sha256:" + asset.content_sha256
+        return result
 
     @_port
     def plan(self, owner, operation, plan_id):

@@ -39,7 +39,12 @@
   var exportPlanning = false, exportSubmitting = false;
   var latestProject = readIDs('project', /^prj_[0-9a-f]{32}$/)[0] || '';
   var ai = { projectID: '', clipID: '', instruction: null, dirty: false, busy: false,
-    epoch: 0, history: [], profiles: [], mode: 'unavailable', loading: false };
+    epoch: 0, history: [], profiles: [], mode: 'unavailable', loading: false,
+    tasks: [], taskTimer: null, taskRead: 0, plan: null, context: '' };
+  var AI_TERMINAL = new Set(['completed', 'failed', 'cancelled', 'upload_unknown', 'submission_unknown', 'interrupted']);
+  var AI_STATES = { queued: '排队中', uploading: '准备输入', submitting: '提交中',
+    running: '处理中', polling: '查询中', completed: '已完成', failed: '失败', cancelled: '已取消',
+    upload_unknown: '输入状态未知', submission_unknown: '提交状态未知', interrupted: '已中断' };
   var AI_PRESETS = [['local_add', '局部添加'], ['local_remove', '局部移除'],
     ['local_replace', '局部替换'], ['attribute_change', '属性修改'],
     ['global_change', '全局修改'], ['complex_edit', '复杂编辑'], ['free_edit', '自由指令']];
@@ -116,7 +121,10 @@
     byId('wbAIRestore').disabled = !project || ai.busy || ai.loading;
     byId('wbAIRange').disabled = !clip || saving || editing || ai.busy;
     byId('wbAIPrepare').disabled = !selected || selected.kind !== 'video' || saving || editing || ai.busy;
-    byId('wbAIPreflight').disabled = true;
+    var profile = aiProfile(), ready = clean && !!clip && !!ai.instruction && !ai.dirty && !ai.busy && !ai.loading;
+    byId('wbAIPreflight').disabled = !ready || !profile || ai.mode !== 'offline_fixture';
+    byId('wbAIProfile').disabled = ai.busy;
+    byId('wbAIParameters').disabled = ai.busy;
     byId('wbAIForm').disabled = ai.busy || ai.loading;
     byId('wbAIClip').disabled = ai.busy || ai.loading;
     byId('wbAIDraftState').textContent = !clean ? '工程尚未保存，不能保存意图或预检' :
@@ -125,11 +133,17 @@
   function aiSync() {
     if (!byId('wbAIClip')) return;
     var id = project ? project.project_id : '';
-    if (ai.projectID !== id) {
+    var switched = ai.projectID !== id;
+    if (switched) {
       ai.projectID = id; ai.clipID = ''; ai.history = []; aiFill(null);
-      if (active && id) aiRestore(false);
+      clearTimeout(ai.taskTimer); ai.taskRead++; ai.tasks = []; aiRenderTasks();
     }
+    // Transient save/render flags must not cancel a refresh restore. Durable
+    // project revision, timeline and draft state are the actual plan binding.
+    var context = JSON.stringify([id, project && project.revision, tracks, dirty]);
+    if (ai.context !== context) { ai.context = context; aiInvalidate(); }
     aiRender();
+    if (switched && active && id) aiRestore(false);
   }
   async function aiHistory(kind, signal) {
     var items = [], cursor = null, path = '/ai/projects/' + ai.projectID + '/history';
@@ -196,8 +210,189 @@
     try {
       var value = await json('/ai/profiles');
       if (!active) return;
-      ai.profiles = value.profiles; ai.mode = value.execution_mode; aiRender();
+      ai.profiles = value.profiles; ai.mode = value.execution_mode;
+      var select = byId('wbAIProfile'), previous = select.value;
+      select.replaceChildren(new Option('AI 理解/编辑不可用', ''));
+      ai.profiles.forEach(function (profile) {
+        select.add(new Option((profile.operation === 'video_understand' ? '理解' : '编辑') + ' · ' + profile.model_id + ' · 隔离模拟', profile.profile_id));
+      });
+      select.value = ai.profiles.some(function (item) { return item.profile_id === previous; }) ? previous : '';
+      aiParameters(false); aiRender();
     } catch (_) { ai.profiles = []; ai.mode = 'unavailable'; aiRender(); }
+  }
+  function aiProfile() { return ai.profiles.find(function (item) { return item.profile_id === byId('wbAIProfile').value; }); }
+  function aiParameters(invalidate) {
+    if (invalidate !== false) aiInvalidate();
+    var container = byId('wbAIParameters'), profile = aiProfile(); container.replaceChildren();
+    (profile ? profile.parameters : []).forEach(function (rule) {
+      var label = element('label', '', rule.label), input;
+      if (rule.allowed_values || rule.value_type === 'boolean') {
+        input = element('select'); input.add(new Option('未指定', ''));
+        (rule.allowed_values || [true, false]).forEach(function (value) { input.add(new Option(String(value), String(value))); });
+      } else {
+        input = element('input'); input.type = ['integer', 'number'].includes(rule.value_type) ? 'number' : 'text';
+        if (rule.minimum !== null) input.min = rule.minimum;
+        if (rule.maximum !== null) input.max = rule.maximum;
+        if (rule.step !== null) input.step = rule.step;
+      }
+      input.dataset.key = rule.key; input.dataset.type = rule.value_type;
+      input.value = rule.default_mode === 'value' ? String(rule.default_value) : '';
+      input.disabled = !rule.editable; input.required = rule.required;
+      input.addEventListener('input', function () { aiInvalidate(); aiRender(); });
+      label.append(input); container.append(label);
+    });
+  }
+  function aiParameterValues() {
+    var values = {};
+    byId('wbAIParameters').querySelectorAll('[data-key]').forEach(function (input) {
+      if (input.value === '') return;
+      values[input.dataset.key] = input.dataset.type === 'boolean' ? input.value === 'true' :
+        ['number', 'integer'].includes(input.dataset.type) ? Number(input.value) : input.value;
+    });
+    return values;
+  }
+  function aiSelection() {
+    var clip = aiClip();
+    return { project_id: project.project_id, expected_project_revision: project.revision, clip_id: clip.clip_id,
+      source: { asset_id: clip.asset_id, source_in_us: clip.source_in_us, source_out_us: clip.source_out_us }, references: [] };
+  }
+  function aiSignature() {
+    return JSON.stringify([ai.context, ai.clipID, ai.instruction, ai.dirty, byId('wbAIProfile').value, aiParameterValues()]);
+  }
+  function aiPlanCurrent(plan, signature) {
+    return active && cleanExportProject() && !ai.dirty && ai.plan === plan &&
+      aiSignature() === signature && Date.parse(plan.expires_at) > Date.now();
+  }
+  function aiDetail(host, label, value) {
+    host.append(element('dt', '', label), element('dd', '', typeof value === 'string' ? value : JSON.stringify(value)));
+  }
+  async function aiPreflight() {
+    if (byId('wbAIPreflight').disabled) return;
+    var profile = aiProfile(), operation = profile.operation === 'video_understand' ? 'analysis' : 'edit';
+    var signature = aiSignature(), epoch = ++ai.epoch;
+    var payload = { instruction_ref: { instruction_id: ai.instruction.instruction_id, revision: ai.instruction.revision },
+      profile_id: profile.profile_id, parameter_values: aiParameterValues(), selection: aiSelection() };
+    if (operation === 'edit') payload.audio_policy = 'silent';
+    ai.busy = true; aiRender();
+    try {
+      var plan = await json('/ai/' + operation + '-plans', { method: 'POST', json: payload });
+      if (!active || epoch !== ai.epoch || signature !== aiSignature()) return;
+      ai.plan = plan; aiShowPlan(plan, signature); aiNotice('预检完成，尚未确认或提交。');
+    } catch (error) { aiNotice(message(error)); }
+    finally { ai.busy = false; aiRender(); }
+  }
+  function aiShowPlan(plan, signature) {
+    var host = byId('wbAIReview'); host.replaceChildren();
+    var detail = element('dl', 'wb-ai-review');
+    aiDetail(detail, '执行环境', '隔离模拟测试，非真实 AI');
+    aiDetail(detail, '指令', plan.instruction.user_instruction);
+    aiDetail(detail, '目标描述', plan.instruction.target_description);
+    aiDetail(detail, '来源', plan.instruction.target_origin === 'manual' ? '手工填写' : '已审阅分析结果');
+    aiDetail(detail, '修改清单', plan.instruction.changes);
+    aiDetail(detail, '保留清单', plan.instruction.preserve);
+    aiDetail(detail, '未解决项', plan.instruction.unresolved);
+    aiDetail(detail, '源区间', seconds(plan.selection.source.source_in_us) + '–' + seconds(plan.selection.source.source_out_us) + ' 秒');
+    aiDetail(detail, '模型', plan.profile.model_id);
+    aiDetail(detail, '输入边界', plan.profile.input_rules);
+    aiDetail(detail, '参数', plan.parameter_values);
+    aiDetail(detail, '服务端省略参数', plan.provider_omissions);
+    aiDetail(detail, '预计输出', plan.expected_output);
+    aiDetail(detail, '音频策略', plan.audio_policy || '分析无输出音轨');
+    aiDetail(detail, '素材传输', plan.disclosure.media_delivery);
+    aiDetail(detail, '源音轨可能上传', plan.disclosure.source_audio_may_be_uploaded ? '是；静音输出不代表源音轨剥离' : '否');
+    aiDetail(detail, '留存', plan.disclosure.retention + ' · ' + plan.disclosure.retention_summary);
+    aiDetail(detail, '清理', plan.disclosure.cleanup);
+    aiDetail(detail, '费用', plan.disclosure.pricing + ' · ' + plan.disclosure.pricing_summary);
+    aiDetail(detail, '有效期', plan.expires_at);
+    var label = element('label', 'wb-ai-consent'), check = element('input'); check.type = 'checkbox'; check.id = 'wbAIConsentCheck';
+    label.append(check, document.createTextNode('已审阅目标、输入、输出、留存与费用披露，授权本次 ' + plan.authorized_actions.join(' / ')));
+    var confirm = button('确认并提交本次模拟任务', function () { aiConfirm(plan, signature); }, 'wb-primary');
+    confirm.id = 'wbAIConfirm'; confirm.disabled = true;
+    check.onchange = function () { confirm.disabled = !check.checked || !aiPlanCurrent(plan, signature); };
+    host.append(detail, label, confirm);
+  }
+  async function aiConfirm(plan, signature) {
+    if (ai.busy || !byId('wbAIConsentCheck').checked || !aiPlanCurrent(plan, signature)) return;
+    ai.busy = true; byId('wbAIConfirm').disabled = true; aiRender();
+    try {
+      var consent = await json('/ai/consents', { method: 'POST', json: {
+        plan_ref: plan.plan_ref, authorized_actions: plan.authorized_actions } });
+      // Grant and submit are distinct boundaries; intervening edits revoke this UI attempt.
+      if (!aiPlanCurrent(plan, signature)) { aiNotice('上下文已变化，本次确认未提交。'); return; }
+      var task = await json('/ai/submissions', { method: 'POST', json: { consent_id: consent.consent_id } });
+      if (active && project && task.project_id === project.project_id) {
+        ai.tasks = [task].concat(ai.tasks.filter(function (item) { return item.task_id !== task.task_id; }));
+        aiNotice('模拟任务已受理。结果不会自动采纳。'); aiRenderTasks(); aiScheduleTasks();
+      }
+    } catch (error) {
+      aiNotice(message(error) + ' 结果需对账；不会自动重发。');
+    } finally { aiInvalidate(); ai.busy = false; aiRender(); }
+  }
+  function aiScheduleTasks() {
+    clearTimeout(ai.taskTimer);
+    if (active && ai.tasks.some(function (task) { return !AI_TERMINAL.has(task.state); }))
+      ai.taskTimer = setTimeout(aiRefreshTasks, 1500);
+  }
+  async function aiRefreshTasks() {
+    if (!active || !project) return;
+    var pid = project.project_id, read = ++ai.taskRead;
+    clearTimeout(ai.taskTimer);
+    try {
+      var entries = await aiHistory('tasks'), tasks = [];
+      for (var entry of entries) {
+        if (!active || read !== ai.taskRead || ai.projectID !== pid) return;
+        tasks.push(await json('/ai/tasks/' + entry.id));
+      }
+      if (!active || read !== ai.taskRead || ai.projectID !== pid) return;
+      ai.tasks = tasks.reverse(); aiRenderTasks(); aiScheduleTasks();
+      if (!tasks.length) aiNotice('没有任务记录；不会重新提交旧确认。');
+    } catch (error) { if (active && ai.projectID === pid) aiNotice(message(error) + ' 已停止自动查询，请手动对账。'); }
+  }
+  function aiRenderTasks() {
+    var host = byId('wbAITasks'); if (!host) return;
+    host.replaceChildren();
+    ai.tasks.forEach(function (task) {
+      var row = element('div', 'wb-ai-task'); row.dataset.taskId = task.task_id;
+      row.append(element('strong', '', (task.operation === 'analysis' ? '理解' : '编辑') + ' · ' + (AI_STATES[task.state] || task.state)));
+      if (task.reason_code) row.append(element('span', '', task.reason_code));
+      if (!AI_TERMINAL.has(task.state)) {
+        var cancel = button('取消任务', async function () {
+          cancel.disabled = true;
+          try { await json('/ai/tasks/' + task.task_id + '/cancel', { method: 'POST', json: {} }); await aiRefreshTasks(); }
+          catch (error) { aiNotice(message(error) + ' 请对账，不会重发。'); }
+        });
+        cancel.disabled = task.cancel_requested; row.append(cancel);
+      }
+      if (task.result && task.result.kind === 'analysis') row.append(button('审阅模拟分析', function () { aiReviewAnalysis(task); }));
+      host.append(row);
+    });
+  }
+  async function aiReviewAnalysis(task) {
+    if (ai.busy || ai.dirty || !cleanExportProject()) { aiNotice('请先保存工程与手工意图。'); return; }
+    var epoch = ++ai.epoch, pid = ai.projectID;
+    try {
+      var result = await json('/ai/analyses/' + task.result.analysis_id + '/result');
+      var bound = await json('/ai/plans/analysis/' + result.plan_ref.plan_id);
+      if (!active || epoch !== ai.epoch || pid !== ai.projectID) return;
+      var host = byId('wbAIReview'); host.replaceChildren();
+      var detail = element('dl', 'wb-ai-review');
+      aiDetail(detail, '来源', '隔离模拟分析，非真实 AI');
+      ['target_description', 'changes', 'preserve', 'ambiguity', 'unresolved'].forEach(function (key) { aiDetail(detail, key, result[key]); });
+      var accept = button('明确接受此模拟目标', async function () {
+        if (ai.busy || epoch !== ai.epoch || ai.dirty || !cleanExportProject()) return;
+        ai.busy = true; accept.disabled = true; aiRender();
+        try {
+          var value = await json('/ai/analyses/' + result.analysis_id + '/accept', { method: 'POST',
+            json: { expected_instruction_revision: result.input_instruction_revision } });
+          if (active && epoch === ai.epoch && pid === ai.projectID) { ai.clipID = value.clip_id; aiFill(value); aiNotice('模拟目标已明确接受，编辑仍需独立预检与确认。'); }
+        } catch (error) { aiNotice(message(error)); }
+        finally { ai.busy = false; aiRender(); }
+      });
+      accept.id = 'wbAIAcceptAnalysis';
+      accept.disabled = !ai.instruction || bound.instruction.instruction_id !== ai.instruction.instruction_id ||
+        ai.instruction.revision !== result.input_instruction_revision || result.unresolved.length > 0 || result.ambiguity !== 'low';
+      host.append(detail, accept);
+    } catch (error) { aiNotice(message(error)); }
   }
   function aiMount() {
     var host = element('section', 'wb-ai'); host.setAttribute('aria-label', '提示词编辑');
@@ -217,7 +412,9 @@
       <div class="wb-ai-actions"><span id="wbAIOrigin">手工填写</span><button type="button" id="wbAISave" class="wb-button wb-primary">保存手工意图</button>
         <select id="wbAIHistory" aria-label="已保存意图"><option value="">已保存意图</option></select><button type="button" id="wbAIRestore" class="wb-button">恢复最新记录</button>
         <button type="button" id="wbAIPreflight" class="wb-button" disabled>能力预检</button></div>
-      <p id="wbAIDraftState" class="wb-muted"></p><p id="wbAINotice" role="status"></p><div id="wbAIReview"></div>`;
+      <div class="wb-ai-actions"><label>能力<select id="wbAIProfile"><option value="">AI 理解/编辑不可用</option></select></label><fieldset id="wbAIParameters" class="wb-ai-parameters"></fieldset></div>
+      <p id="wbAIDraftState" class="wb-muted"></p><p id="wbAINotice" role="status"></p><div id="wbAIReview"></div>
+      <div class="wb-section-heading"><h2>编辑任务</h2><button type="button" id="wbAIRefreshTasks" class="wb-button">对账任务记录</button></div><div id="wbAITasks"></div>`;
     root.querySelector('.wb-workspace').before(host);
     AI_PRESETS.forEach(function (item) { byId('wbAIPreset').add(new Option(item[1], item[0])); });
     byId('wbAIPreset').value = 'free_edit';
@@ -225,6 +422,9 @@
     byId('wbAIAddChange').onclick = function () { if (byId('wbAIChanges').children.length < 16) { aiRow('changes'); aiEdited(); } };
     byId('wbAIAddPreserve').onclick = function () { if (byId('wbAIPreserve').children.length < 16) { aiRow('preserve'); aiEdited(); } };
     byId('wbAISave').onclick = aiSave;
+    byId('wbAIPreflight').onclick = aiPreflight;
+    byId('wbAIProfile').onchange = function () { aiParameters(true); aiRender(); };
+    byId('wbAIRefreshTasks').onclick = aiRefreshTasks;
     byId('wbAIRestore').onclick = function () { aiRestore(true); };
     byId('wbAIHistory').onchange = function () { aiLoadInstruction(this.value); };
     byId('wbAIClip').onchange = function () {
@@ -282,7 +482,7 @@
     var next = draftContent();
     if (lastDraft && JSON.stringify(lastDraft) === JSON.stringify(next)) return;
     if (lastDraft) { undoStack.push(lastDraft); if (undoStack.length > 100) undoStack.shift(); }
-    redoStack = []; lastDraft = next; draftEpoch++; dirty = true;
+    redoStack = []; lastDraft = next; draftEpoch++; dirty = true; aiInvalidate();
   }
   function restoreHistory(redo) {
     if (saving || editing) return;
@@ -1542,7 +1742,7 @@
         if (!jobs.has(id)) jobs.set(id, { job: { job_id: id, operation: 'export', state: 'preparing', stage: 'lookup' }, names: [] });
       });
       renderExportState();
-      aiSync(); aiDiscover();
+      aiSync(); aiDiscover(); aiRefreshTasks();
       if (project && !ai.instruction && !ai.dirty) aiRestore(false);
       renderJobs(); pollJobs();
     } finally {
@@ -1560,6 +1760,7 @@
   function leave() {
     active = false; generation++; listing++; selection++;
     aiInvalidate();
+    clearTimeout(ai.taskTimer); ai.taskRead++;
     clearTimeout(timer); closeDialog(); clearPreview();
   }
   window.addEventListener('pagehide', function () { if (mounted) leave(); });

@@ -173,7 +173,7 @@ def test_http_prompt_review_edit_compare_adopt_and_refresh(http_p4):
         "project_id": rig.selection["project_id"],
         "expected_project_revision": rig.selection["expected_project_revision"],
         "clip_id": rig.selection["clip_id"],
-        "source": rig.selection["source"],
+        "source": {key: value for key, value in rig.selection["source"].items() if key != "digest"},
         "references": [],
     }
 

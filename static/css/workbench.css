@@ -12,6 +12,12 @@
 #pageWorkbench .wb-ai-actions select { width: auto; max-width: 220px; }
 #pageWorkbench #wbAIAvailability, #pageWorkbench #wbAIOrigin { font-size: 12px; color: var(--wb-muted); }
 #pageWorkbench #wbAINotice, #pageWorkbench #wbAIDraftState { font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+#pageWorkbench .wb-ai-review { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; font-size: 12px; padding: 12px 0; border-top: 1px solid var(--wb-border); }
+#pageWorkbench .wb-ai-review dd { white-space: pre-wrap; }
+#pageWorkbench .wb-ai-consent { display: flex; align-items: flex-start; margin: 10px 0; }
+#pageWorkbench .wb-ai-consent input { width: 18px; height: 18px; flex-shrink: 0; }
+#pageWorkbench .wb-ai-parameters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+#pageWorkbench .wb-ai-task { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--wb-border); font-size: 12px; }
 @media (max-width: 700px) {
   #pageWorkbench .wb-ai-form, #pageWorkbench .wb-ai-lists { grid-template-columns: minmax(0, 1fr); }
   #pageWorkbench .wb-ai-row { grid-template-columns: minmax(0, 1fr) 80px 30px; }

@@ -1,5 +1,24 @@
 # Current Project Status
 
+## W3-4 U2 Offline UI / 2026-09-21
+
+- U1 checkpoint `3c84b4a`; U2 adds profile-derived parameters, immutable plan
+  disclosure, explicit checkbox/consent/submission, task reads/cancellation and
+  refresh reconciliation. Instruction/project/range/parameter edits invalidate
+  the displayed plan. Only explicitly injected offline fixtures execute.
+- Integration uncovered an existing A1 implementation mismatch: plan views
+  passed digest-free browser selections directly into the internal validator.
+  Fixed by resolving digests from authorized assets server-side per the already
+  approved API contract. Browser-supplied digests are rejected; core revalidation
+  is unchanged. The previous HTTP fixture incorrectly supplied internal digests.
+- Evidence: AI browser + API + P4 HTTP suites **29 passed in 112.01s**.
+  This includes actual browser/default-unavailable, explicit fixture submission,
+  plan invalidation, lost POST response/read-only reconciliation, refreshed task
+  history, and regression of U1. No production DTO or provider changes.
+- Remaining: U3 comparison/adoption UI and expanded freeze acceptance. No real
+  understanding/editing/model quality, billing evidence or online qualification.
+  Next implement U3, then final-source browser/regression and separate self-review.
+
 ## W3-4 U1 Offline UI / 2026-09-21
 
 - G1 approval checkpoint: `5c82016`. U1 adds a prompt-first entry above auxiliary
