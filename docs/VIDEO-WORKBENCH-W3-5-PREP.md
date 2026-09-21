@@ -3,6 +3,10 @@
 Date: 2026-09-21. Baseline: `a958cea`.
 Worktree: `GenBox-wb1-20260918` only.
 
+W3-3 C1/C2 follow-up from `0a055c8`: model identity and authorized-input
+callback binding were updated without repeating W3-5 acceptance. The current
+follow-up evidence is `VIDEO-WORKBENCH-W3-3-C12-EVIDENCE.md`.
+
 最终状态：**离线修复完成情况待验收，真实调用仍被费用证据与重新授权阻塞**。
 
 Earlier live approval does not override the latest no-request instruction.
@@ -17,6 +21,10 @@ Earlier live approval does not override the latest no-request instruction.
 - Baseline source: synthetic `cfr-h264.mp4`, 2 seconds, 640x360, 30 fps,
   silent H.264 MP4. Intended interval [0, 2000000) microseconds. No source
   preparation/upload occurred this round.
+- Callbacks resolve bytes server-side and recheck the runner's plan/source
+  digest, exact interval and compiled instruction. No subrange packager exists:
+  partial-source selections are rejected before upload, not sent as the whole
+  source. This does not change local UI selection or existing DTOs.
 - One logical Files upload (start + finalize), bounded matching-file ACTIVE
   checks, one Interactions POST. Keep the completed response; never GET an
   unstored interaction or retry an uncertain submission.
@@ -54,7 +62,7 @@ change account settings as part of this repair.
 
 ## Evidence And Stop Point
 
-Latest-source W3-5 tests: **55 passed in 4.41s**. Final combined Omni regression,
+Historical `eda96ea` W3-5 tests: **55 passed in 4.41s**. Its combined regression,
 compilation/whitespace checks, review results and live checklist are recorded in
 `VIDEO-WORKBENCH-W3-5-LIVE-PREFLIGHT.md`.
 

@@ -13,6 +13,8 @@
   and SHA-256 source digest. Caller-supplied bytes or stale reviewed context
   are rejected before network transport. Existing DTOs, candidate rules,
   audio behavior, and `preserve_source` semantics are unchanged.
+  No source-range packager exists in this transport: partial-source selections
+  are rejected before upload. Arbitrary selected-range upload is NOT delivered.
 - **C2 / OFFICIAL IDENTITY:** The isolated W3-5 candidate uses the official
   documented model identifier `gemini-omni-1.1-flash`. The official page
   supports the high-level Files upload, `PROCESSING` to `ACTIVE` lifecycle,
@@ -24,21 +26,24 @@
 - **UNDERSTANDING ADAPTER:** `VIDEO-WORKBENCH-W3-3-UNDERSTANDING-ADAPTER-PROPOSAL.md`
   is a separate `PROPOSED` minimal plan. No real understanding adapter,
   credential read, model request, or production registration was added.
-- **FOCUSED TESTS:** W3-5 C1/C2 suite: **57 passed in 5.09s**. Combined
-  W3-5/Omni/contracts/API/isolation suite: **521 passed in 30.84s**. These are
-  offline tests with mocked transport and fixtures; they are not live-provider
-  or browser evidence. A frozen-source full-repository regression is still
-  required for this checkpoint.
+- **FOCUSED TESTS:** Latest combined W3-5/Omni/contracts/API/isolation suite:
+  **529 passed in 29.95s**. Binding cases independently reach each rejection
+  branch; the positive private-candidate journey asserts the exact uploaded
+  bytes and reviewed instruction. These are offline tests, not live evidence.
+  First freeze `09e2df4` passed 3922 repository tests, but review then corrected
+  a masked test and added the missing subrange refusal. That earlier run does
+  NOT cover the follow-up source; final frozen regression is pending.
 - **BLOCKERS:** Exact provider wire/output qualification, account/region and
   retention/cleanup evidence, pricing/actual billing evidence, silent-output
   qualification, and the independent real understanding adapter remain
   unverified. No real request, fee, private upload, Provider enablement,
   audio expansion, push, or release is authorized.
-- **RESUME:** Review the pending diff, commit this bounded source/doc/test
-  freeze without adding the four `tmp-debug-media*` directories, then run the
-  full regression and retain its log, XML, exit code, and source hash. If the
-  regression fails, fix only C1/C2-related failures and rerun from the frozen
-  checkpoint.
+- **RESUME:** Freeze the subrange refusal and corrected tests, then run the
+  whole regression into a NEW `artifacts/w3-3-c12-final/` directory, preserving
+  the earlier `artifacts/w3-3-c12/` run. Retain log/XML/exit code/source hash;
+  never count an incomplete run as a pass. Four debug directories stay excluded.
+  Details, review method and remaining blockers:
+  `VIDEO-WORKBENCH-W3-3-C12-EVIDENCE.md`.
 
 ## W3-4 Offline UI Accepted / 2026-09-21
 
@@ -73,7 +78,8 @@
   not a currently running service. No lab process was present at recovery.
   Start command is in the offline acceptance document; it imports no user
   config/key and registers no mock executor. Models/fees: NOT RUN.
-- **BLOCKERS:** W3-3 PARTIAL, C1/C2/E1-E4 unchanged; real understanding adapter
+- **BLOCKERS AT THIS HISTORICAL UI EXIT:** W3-3 PARTIAL, C1/C2/E1-E4 then open;
+  current C1/C2 updates are recorded above. Real understanding adapter
   and real edit qualification undelivered. Fees require external evidence and
   fresh authorization; `verified` is not a billing guarantee.
 - **RESUME:** Offline closure complete; stop here. Next separately scoped work
@@ -144,7 +150,8 @@
   suites passed **155 tests in 18.60s**. These are synthetic HTTP/fixture
   checks only and do not qualify a live provider.
 - **CAPABILITY AT d136a6e:** The preflight locked model
-  `gemini-omni-1.1-flash`, official Files upload and Interactions endpoints,
+  `gemini-omni-flash-preview` (historical identifier; C2 correction above),
+  official Files upload and Interactions endpoints,
   one no-audio MP4 fixture, a selected interval no longer than 10 seconds,
   one upload/one submit permit, bounded polling, and private-candidate-only
   handoff through the existing runner. No adoption, original-project mutation,
@@ -180,7 +187,8 @@
   Accept/discard retained handles and candidate stream disconnect cleanup
   are verified. This supersedes the partial evidence at `010f399`, not
   the online/UI gates.
-- **NEXT / W3-3:** Continue from `VIDEO-WORKBENCH-W3-3-OMNI-EVIDENCE.md`.
+- **HISTORICAL NEXT / W3-3 (superseded by G1 and current C1/C2 entry above):**
+  Continue from `VIDEO-WORKBENCH-W3-3-OMNI-EVIDENCE.md`.
   Complete Files/Interactions protocol qualification and compatibility with
   strict silent output remain unqualified. Continue the already-approved
   offline packet, not W3-4. Any necessary DTO/audio contract change requires

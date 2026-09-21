@@ -862,6 +862,10 @@ def callbacks_for_transport(
             or source_out - source_in > MAX_SELECTED_DURATION_US
         ):
             raise W35Error("W3-5 素材区间与授权预检不一致。")
+        # No selected-range media packager exists in this isolated transport.
+        # Never upload the whole source for a consented subrange.
+        if source_in != 0 or source_out != transport.preflight.source_duration_us:
+            raise W35Error("W3-5 尚未具备选段封装资格；禁止上传区间外素材。")
         compiled = context.get("compiled_instruction")
         if not isinstance(compiled, str) or not compiled.strip():
             raise W35Error("W3-5 审核指令缺失。")

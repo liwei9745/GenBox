@@ -54,13 +54,13 @@ the W3-3 production qualification and W3-5 live gates remain unchanged.
 
 | Order | Work | Current state / next exit |
 | --- | --- | --- |
-| Q0 | Align knowledge base, code/API/browser/live evidence and stage prerequisites | This documentation checkpoint; no product code changed |
+| Q0 | Align knowledge base, code/API/browser/live evidence and stage prerequisites | Original documentation gate complete; current C1/C2 increment recorded separately |
 | Q1 | Human decision on G1: separate W3-4 offline UI acceptance from W3-3 online-adapter qualification | USER-APPROVED 2026-09-21; U1-U3 authorized |
 | Q2 / U1 | Saved source/interval, six presets/free prompt, manual target/changes/preserve using existing instructions API | Implemented `3c84b4a`; browser/API evidence in offline acceptance |
 | Q3 / U2 | Profile discovery, target review, preflight and explicit consent/task views | Implemented `2fe655e`; default unavailable; fixture browser flow only |
 | Q4 / U3 | Private source/candidate comparison, explicit accept-as-new-project or discard, refresh/unknown-submit recovery | Implemented `ddeaef9`; targeted browser tests passed |
 | Q5 | Freeze U1-U3 code, separate review, full-repository regression and browser acceptance record | Offline PASS: frozen `7cabae1`, 3920 passed, 1 metadata warning, exit 0; author self-review, NOT second-reviewer audit; see offline acceptance |
-| Separate W3-3 gap | Source bytes/reviewed text to authorized context binding; exact profile/wire/output evidence | C1 offline binding repair complete; external protocol/output qualification still blocks production adapter eligibility |
+| Separate W3-3 gap | Source bytes/reviewed text to authorized context binding; exact profile/wire/output evidence | C1 offline checks added; subranges fail closed until media packaging is qualified; external protocol/output qualification still blocks eligibility |
 | Separate understanding gap | Real video_understand adapter and capability/evidence qualification | NOT IMPLEMENTED; no implementation in this round |
 | W3-5 live gate | Verified cost evidence and fresh explicit request authorization, exact live checklist | BLOCKED; no real/paid request, no billing-system scope |
 
@@ -95,7 +95,9 @@ for one source-video visual-edit adapter. Do not repeat that approval request.
 C1's offline transport boundary now consumes only a server-owned source
 resolver and the runner's reviewed context; it rejects caller-supplied bytes,
 stale intervals, mismatched compiled instructions and missing idempotency
-context before upload. This is not live wire qualification.
+context before upload. Without a selected-range packager, the transport rejects
+subranges instead of uploading content outside consent; only the whole short
+fixture is covered by the positive transport test. This is not live wire qualification.
 Propose any necessary contract
 changes before implementing them. No online activity, extra audio processing
 or public exposure is authorized. W3-4 offline full-regression acceptance is

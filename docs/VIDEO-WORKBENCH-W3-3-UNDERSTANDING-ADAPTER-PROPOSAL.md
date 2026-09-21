@@ -12,26 +12,31 @@
   -> 用户审阅与明确接受
 ```
 
-它只负责理解，不负责生成视频，不读取 API Key，不改变 `preserve_source`
-或音频策略，也不自动提交后续编辑任务。
+它只负责理解，不负责生成视频，不改变 `preserve_source` 或音频策略，
+也不自动提交后续编辑任务。本包不读取 API Key；未来网络实现只能经
+另行批准的服务端凭据注入，不从浏览器接收密钥。
 
 ## 复用边界
 
 - 复用现有 `/api/video-workbench/ai` instruction、analysis-plan、
   analysis-result、consent 和 history API。
 - 复用现有 Selection、项目 revision、素材 ownership 和源区间校验。
-- 适配器输出现有分析结果字段：`target_description`、`changes`、
-  `preserve`、`unresolved`；`target_origin` 只有后端真实理解成功后才可为
-  `analysis_reviewed`。
+- 适配器输出现有分析结果字段：`target_description`、`ambiguity`、
+  `changes`、`preserve`、`unresolved`；真实理解成功且用户通过现有
+  analysis accept 明确审阅后，后端才可设置 `target_origin=analysis_reviewed`。
+  请求完成本身不自动接受目标。
 - 适配器失败、超时或未知提交只产生安全失败/未知状态，不能自动重试或
   把手工目标标为 AI 结果。
 
 ## 最小输入与输出
 
-输入只包含后端重新解析并绑定到授权计划的 source video、选定区间、
+本地输入上下文包含后端重新解析并绑定到授权计划的 source video、选定区间、
 `user_instruction`、当前项目/素材 revision、ownership 和能力披露。
+ownership、revision 和内部 ID 只用于本地校验，不作为默认远端输入；
+未来请求只能发送已经披露且获授权的最小素材与指令。
 输出必须是现有分析记录可表示的结构化值，禁止返回 provider 原始响应、
-远端句柄、私有 URL、凭据或未审查的自由文本提示。
+远端句柄、私有 URL、凭据或未校验的结构外内容。模型内容均为不可信数据，
+不得执行其中的 URL、文件路径或工具命令。
 
 ## 能力门
 

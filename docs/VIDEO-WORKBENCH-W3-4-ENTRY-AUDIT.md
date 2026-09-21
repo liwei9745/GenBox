@@ -2,7 +2,9 @@
 
 日期：2026-09-21。审计源码：`eda96ea`。
 工作树：`GenBox-wb1-20260918`。
-状态：**G1 已于 2026-09-21 获用户明确批准；W3-4 离线界面实施中**。
+状态：**G1 已批准；W3-4 U1-U3 离线子阶段已验收；W3-3 仍 PARTIAL**。
+当前证据：`VIDEO-WORKBENCH-W3-4-OFFLINE-ACCEPTANCE.md`；
+C1/C2 本轮增量见 `VIDEO-WORKBENCH-W3-3-C12-EVIDENCE.md`。
 
 ## 1. 本次决定边界
 
@@ -10,7 +12,7 @@ USER-CONFIRMED：认可 `eda96ea` 为 W3-5 离线修复检查点，不是线上
 验收，不授权真实请求。用户要求回到提示词驱动主流程，并要求阶段门变化
 先提方案。本文件不修改现行 API、持久化、音频或阶段契约。
 
-本次仅审计本地源码、既有验收文档及 API 回归。未重新检索论文或 Google
+原始入口审计仅覆盖本地源码、既有验收文档及 API 回归。未重新检索论文或 Google
 官网，不把历史研究记录升级为当前价格或线上兼容性证据。
 
 ## 2. 阶段门判定
@@ -22,7 +24,7 @@ USER-CONFIRMED：认可 `eda96ea` 为 W3-5 离线修复检查点，不是线上
 | A1 私有 API | API proposal 0.2 与 A1 freeze ledger；现有 API/projections | 离线已验收，不等于浏览器验收 |
 | W3-3 全部协议/输出资格 | W3-3 proposal 的 Next Gate 仍要求协议、输出资格、审查及冻结回归 | PARTIAL，未关闭 |
 | W3-5 受控入口修复 | `eda96ea`；用户认可本地检查点 | 离线修复认可，不提升 W3-3 |
-| W3-4 离线子阶段 | G1 已批准；W3-2/A1 API 已实现 | 已完成并独立验收；不代表 W3-3 在线资格通过 |
+| W3-4 离线子阶段 | G1 已批准；U1-U3 和 `7cabae1` 冻结回归已通过 | 已单独验收；复核为作者自查，非第二审查者审计；不代表 W3-3 在线资格通过 |
 | 真实调用 | 费用证据、重新授权及 live checklist | 禁止；无请求 |
 
 旧版记录曾把 W3-3 全部资格写成 W3-4 的严格前置；G1 已明确拆分为
@@ -37,9 +39,9 @@ USER-CONFIRMED：认可 `eda96ea` 为 W3-5 离线修复检查点，不是线上
 
 | ID | 缺口及源码依据 | 所属/阻塞范围 | 最小处理 |
 | --- | --- | --- | --- |
-| C1 | `google_w35.callbacks_for_transport` 的 upload/submit 曾忽略 runner 的 context，采用调用方 `selected_bytes`、`instruction` | W3-3 生产适配器/任意素材真实调用；不是已完成的通用适配器 | **离线修复完成：**仅接受服务端 source resolver；核对计划区间、编译指令 digest、幂等上下文和素材 SHA-256，失败发生在上传前。真实源区间封装和网络边界仍需外部资格证据 |
+| C1 | `google_w35.callbacks_for_transport` 的 upload/submit 曾忽略 runner 的 context，采用调用方 `selected_bytes`、`instruction` | W3-3 生产适配器/任意素材真实调用；不是已完成的通用适配器 | **离线边界修复：**服务端 resolver，核对区间、指令 digest、幂等上下文和 SHA-256；无选段封装时拒绝子区间，禁止发送区间外素材。通用选段封装尚未实现，不能称为仅缺外部证据 |
 | C2 | 旧候选标识 `gemini-omni-flash-preview` 与官方 Omni 文档的 `gemini-omni-1.1-flash` 不一致 | W3-3 操作资格及未来注册 | **离线对齐完成：**候选常量改为官方文档标识；官方资料确认 Files API 上传/PROCESSING→ACTIVE、Interactions 编辑输入、`video_config.task=edit` 枚举和 inline/URI 输出形态。完整 REST 字段、地域/账户、输出政策、价格和留存仍未知，保持 unavailable，不改注册 |
-| C3 | `static/js/workbench.js` 没有 `/ai/` 主流程调用；当前 candidate 命名用于图库选择，并非 AI 候选比较 | W3-4 用户可操作闭环 | 复用现有 workbench 请求/预览/生命周期机制接入已批准 API，不新增平行任务存储 |
+| C3 | 原审计时 `workbench.js` 缺少 AI 主流程 | W3-4 用户可操作闭环 | **离线已关闭：**U1-U3 已接入现有 API；浏览器及冻结回归通过。真实理解和编辑未交付 |
 | C4 | 实际线上 `video_understand` 适配器缺失；只有分析记录/API 和隔离 fixture | 独立理解能力缺口，不属于本轮适配器实现授权 | 默认界面显示“AI 理解不可用”；手填目标保持 `manual`；另立实现/证据任务，不冒充 AI 理解 |
 
 本次静态审计未发现必须先修改已验收 A1 API 才能实现“默认不可用 +
@@ -84,8 +86,8 @@ G1 不改变 DTO、后端状态机或生产注册配置，不批准 Provider、�
 适配器、真实上传、模型调用、依赖、音频或发布。它只分离界面可操作性证据
 与外部模型证据，避免为开发浏览器主流程而伪造模型资格。
 
-未批准 G1：仅继续原 W3-3 允许的离线资格准备，W3-4 不开工。
-批准 G1 后：按下列 U1-U3 实现，不需要再次讨论已验收引擎。
+G1 已批准，以下 U1-U3 是历史实施队列，现已离线验收；不再申请 G1，
+不重复实施。在线资格仍由 W3-3/W3-5 门控制。
 
 ## 5. G1 批准后的最短实现队列
 
@@ -114,7 +116,7 @@ G1 不改变 DTO、后端状态机或生产注册配置，不批准 Provider、�
 保留 64 MiB 预览限制，超限显示预览不可用，不称媒体损坏。页面退出、
 选择变更及放弃释放对象 URL。展示后端 audio_policy，不新增音频开关。
 
-## 6. 证据及退出要求
+## 6. 原入口审计证据及退出要求（历史）
 
 - 本轮源码审计覆盖 API/projections、默认空注册、预设/provenance、
   workbench 现有请求和播放边界、Omni/W3-5 调用边界。
@@ -136,6 +138,6 @@ python -m pytest -q tests/test_video_workbench_ai_api.py tests/test_video_workbe
 34 passed in 40.86s
 ```
 
-本轮 checkpoint 仅包含对齐文档、队列、状态和本草案。生产源码仍为
-`eda96ea`；不把历史全仓回归计为本轮重跑。恢复时先确认 G1 批准状态；
-未经批准不把草案表 U1-U3 当作已执行或已验收。
+原入口审计 checkpoint 仅包含文档，彼时生产源码为 `eda96ea`。
+此段不是当前恢复指令：G1 已批准，U1-U3 已完成离线验收，当前从
+`0a055c8` 继续的 C1/C2 状态与恢复操作见 `STATUS.md`。

@@ -1,6 +1,7 @@
 """W3-5 preparation tests: synthetic HTTP only, no real Google request."""
 
 import base64
+from copy import deepcopy
 from dataclasses import replace
 import json
 import logging
@@ -10,6 +11,7 @@ import httpx
 import pytest
 
 from video_workbench.ai.contracts import AIContractError
+from video_workbench.ai import records
 from video_workbench.ai.google_w35 import (
     COST_CAP_USD,
     FILES_UPLOAD_ENDPOINT,
@@ -29,7 +31,7 @@ from video_workbench.ai.google_w35 import (
 )
 from video_workbench.ai.omni_wire import parse_inline_response
 from video_workbench.assets import WORKSPACE_OWNER
-from test_video_workbench_ai_lifecycle import rig, FIXTURES
+from test_video_workbench_ai_lifecycle import rig, FIXTURES, snapshot
 from test_video_workbench_ai_runner import queued
 
 
@@ -405,7 +407,10 @@ def test_callbacks_finish_in_private_candidate_only(rig, make_transport):
             )
         raise AssertionError(request.url)
 
-    task, _, _ = queued(rig, mode="separate_upload", operation="edit")
+    task, _, plan = queued(rig, mode="separate_upload", operation="edit")
+    compiled = rig.workflow._value(
+        snapshot(rig), plan["binding"]["compiled_digest"], "compiled",
+    )
     source_bytes = FIXTURES.joinpath("cfr-h264.mp4").read_bytes()
     transport = make_transport(
         KEY, client_factory=client_factory(handler), sleep=lambda _: None,
@@ -420,46 +425,79 @@ def test_callbacks_finish_in_private_candidate_only(rig, make_transport):
     assert len(state["candidates"]) == 1
     assert state["candidates"][0]["disposition"] == "private"
     assert sum(item.method == "POST" for item in calls) == 3
+    uploaded = next(
+        item for item in calls
+        if item.url.path.endswith("/upload/v1beta/files/upload1")
+    )
+    assert uploaded.content == source_bytes
+    submitted = next(item for item in calls if item.url == httpx.URL(INTERACTIONS_ENDPOINT))
+    assert json.loads(submitted.content)["input"][1]["text"] == compiled
 
 
-def test_callbacks_bind_source_interval_instruction_and_plan(make_transport, rig):
+def authorized_context(rig):
     task, _, plan = queued(rig, mode="separate_upload", operation="edit")
-    source_bytes = FIXTURES.joinpath("cfr-h264.mp4").read_bytes()
-    transport = make_transport(
-        KEY, client_factory=client_factory(lambda request: httpx.Response(500)),
+    compiled = rig.workflow._value(
+        snapshot(rig), plan["binding"]["compiled_digest"], "compiled",
     )
-    callbacks = callbacks_for_transport(transport, lambda _context: source_bytes)
-    context = {
+    return {
+        "task_id": task["task_id"],
         "operation": "edit",
-        "plan": plan,
-        "compiled_instruction": json.dumps({"reviewed": "instruction"}),
+        "plan": deepcopy(plan),
+        "compiled_instruction": compiled,
         "idempotency_key": "submit-1",
     }
-    context["plan"]["binding"]["source"]["source_in_us"] = 1
-    with pytest.raises(W35Error):
-        callbacks.upload(context)
-    assert transport.upload_calls == 0
 
 
-def test_callbacks_reject_caller_material_that_does_not_match_authorized_digest(
-    make_transport, rig,
-):
-    _, _, plan = queued(rig, mode="separate_upload", operation="edit")
-    transport = make_transport(
-        KEY, client_factory=client_factory(lambda request: httpx.Response(500)),
+@pytest.mark.parametrize("case,message", [
+    ("operation", "仅允许已授权"),
+    ("plan", "授权计划缺失"),
+    ("source", "授权素材绑定缺失"),
+    ("interval", "素材区间与授权预检不一致"),
+    ("instruction", "审核指令与授权计划不一致"),
+    ("idempotency", "幂等授权上下文缺失"),
+    ("type", "服务端解析的素材与预检不一致"),
+    ("length", "服务端解析的素材与预检不一致"),
+    ("digest", "实际素材与授权计划不一致"),
+    ("subrange", "禁止上传区间外素材"),
+])
+def test_callbacks_reject_each_unbound_input_before_network(make_transport, rig, case, message):
+    context = authorized_context(rig)
+    assert records.make_value("compiled", context["compiled_instruction"])["digest"] == (
+        context["plan"]["binding"]["compiled_digest"]
     )
-    callbacks = callbacks_for_transport(transport, lambda _context: b"caller bytes")
-    context = {
-        "operation": "edit",
-        "plan": plan,
-        "compiled_instruction": "caller instruction",
-        "idempotency_key": "submit-1",
-    }
-    # The resolver is checked before any network call; an unbound caller
-    # payload cannot be used to bypass the authorized source digest.
-    with pytest.raises(W35Error):
+    selected = SOURCE.read_bytes()
+    calls = []
+    transport = make_transport(
+        KEY, client_factory=client_factory(lambda request: calls.append(request) or httpx.Response(500)),
+    )
+    if case == "operation":
+        context["operation"] = "analysis"
+    elif case == "plan":
+        context.pop("plan")
+    elif case == "source":
+        context["plan"]["binding"].pop("source")
+    elif case == "interval":
+        context["plan"]["binding"]["source"]["source_in_us"] = 1
+    elif case == "instruction":
+        context["compiled_instruction"] += "changed"
+    elif case == "idempotency":
+        context.pop("idempotency_key")
+    elif case == "type":
+        selected = bytearray(selected)
+    elif case == "length":
+        selected = selected[:-1]
+    elif case == "digest":
+        selected = bytes([selected[0] ^ 1]) + selected[1:]
+    elif case == "subrange":
+        context["plan"]["binding"]["source"]["source_in_us"] = 1_000_000
+        transport.preflight = replace(
+            transport.preflight, selected_in_us=1_000_000, selected_duration_us=1_000_000,
+        )
+    callbacks = callbacks_for_transport(transport, lambda _context: selected)
+    with pytest.raises(W35Error, match=message):
         callbacks.upload(context)
     assert transport.upload_calls == 0
+    assert calls == []
 
 
 def test_files_must_be_active_before_submit(make_transport):
