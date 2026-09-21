@@ -26,23 +26,35 @@
 - **UNDERSTANDING ADAPTER:** `VIDEO-WORKBENCH-W3-3-UNDERSTANDING-ADAPTER-PROPOSAL.md`
   is a separate `PROPOSED` minimal plan. No real understanding adapter,
   credential read, model request, or production registration was added.
-- **FOCUSED TESTS:** Latest combined W3-5/Omni/contracts/API/isolation suite:
-  **529 passed in 29.95s**. Binding cases independently reach each rejection
+- **FOCUSED TESTS:** W3-5-only: **65 passed in 16.18s**. Latest combined
+  W3-5/Omni/contracts/API/isolation: **529 passed in 29.95s**.
+  Binding cases independently reach each rejection
   branch; the positive private-candidate journey asserts the exact uploaded
   bytes and reviewed instruction. These are offline tests, not live evidence.
   First freeze `09e2df4` passed 3922 repository tests, but review then corrected
   a masked test and added the missing subrange refusal. That earlier run does
-  NOT cover the follow-up source; final frozen regression is pending.
+  NOT cover the follow-up source.
+- **FINAL FREEZE PASS:** Source/tests frozen at `4587a05` passed the full
+  repository on 2026-09-21, 21:50:49-22:20:38 +08:00:
+  **3930 passed, 1 warning in 1785.82s**, exit **0**. Final XML verifies
+  zero failures/errors/skips. Warning is existing JUnit metadata compatibility.
+  Retained log/XML/metadata: `artifacts/w3-3-c12-final/`. Source/test diff
+  stayed empty; only evidence docs change after the run.
+- **REVIEW:** Author static/test re-review, not a second-reviewer audit.
+  Checked actual input bytes/instruction, partial-range refusal, private-only
+  handoff and unchanged permit/journal/registry boundaries. No live acceptance.
 - **BLOCKERS:** Exact provider wire/output qualification, account/region and
   retention/cleanup evidence, pricing/actual billing evidence, silent-output
   qualification, and the independent real understanding adapter remain
   unverified. No real request, fee, private upload, Provider enablement,
   audio expansion, push, or release is authorized.
-- **RESUME:** Freeze the subrange refusal and corrected tests, then run the
-  whole regression into a NEW `artifacts/w3-3-c12-final/` directory, preserving
-  the earlier `artifacts/w3-3-c12/` run. Retain log/XML/exit code/source hash;
-  never count an incomplete run as a pass. Four debug directories stay excluded.
-  Details, review method and remaining blockers:
+- **RESUME:** This scoped offline packet is complete; stop here. Verify the
+  checkpoint and retained XML/meta rather than repeating passed work. Next:
+  review the understanding proposal and remaining exact protocol/output
+  qualification. A general selected-range packager is still absent and needs
+  a separately bounded plan before lifting refusal. No real-request approval
+  is inferred. Four debug directories remain excluded; no test/lab session
+  from this package is left running. Details and remaining blockers:
   `VIDEO-WORKBENCH-W3-3-C12-EVIDENCE.md`.
 
 ## W3-4 Offline UI Accepted / 2026-09-21

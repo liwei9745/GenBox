@@ -6,6 +6,9 @@ A1 offline API accepted. W3-3 PARTIAL; W3-4 G1 offline UI substage accepted:
 U1-U3 browser/API evidence and frozen `7cabae1` full regression PASS.
 W3-5 offline repair checkpoint accepted, NOT live acceptance.
 WB-2 accepted locally at production `fd58b6e`; evidence/test checkpoint `3f3f8d0`.
+Current C1/C2 offline increment: source `4587a05`, whole regression PASS
+(3930 tests, one existing metadata warning, exit 0); see
+`VIDEO-WORKBENCH-W3-3-C12-EVIDENCE.md`. This does not promote W3-3 to accepted.
 
 ## Phase Objective
 
