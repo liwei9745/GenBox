@@ -263,9 +263,9 @@ def test_output_constraints(field, value):
     b'{"status":"completed","steps":[{"type":"model_output","content":[]}]}',
     b'{"status":"in_progress"}', b'{"output_text":"{}"}',
 ])
-def test_unqualified_remote_protocol_never_fabricates_success(raw):
+def test_unqualified_remote_shapes_never_fabricate_success(raw):
     with pytest.raises(AIContractError, match="understanding_response_protocol"):
-        u.parse_remote_response(raw)
+        u.parse_remote_response(raw, http_status=200, preset_id="free_edit")
 
 
 @pytest.mark.parametrize("ambiguity,unresolved", [("high", []), ("low", ["Which person?"])])

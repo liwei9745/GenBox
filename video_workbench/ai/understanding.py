@@ -1,7 +1,7 @@
 """UA-1 offline understanding protocol; no HTTP client, credentials or registry.
 
-The Google response envelope is deliberately unqualified. Only explicit local
-fixtures can supply decoded suggestion text to the existing fixture runner.
+The documented single-text REST subset can be parsed offline. Only explicit
+local fixtures supply suggestion text to the existing fixture runner.
 """
 
 import base64
@@ -18,13 +18,14 @@ from .contracts import AIContractError
 from .presets import PROPERTIES, validate_edits, validate_preset_shape
 from .runner import AIRunner, FixtureCallbacks, FixtureReceipt
 from .validation import text
+from ..media import MediaIngestError
 from ..projects import schema
 
 
 MODEL = "gemini-3.8-flash"
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions"
 ADAPTER = "ua1_understanding_fixture"
-REVISION = 1
+REVISION = 2
 MAX_SOURCE = 8 * 1024 * 1024
 MAX_REQUEST = 12 * 1024 * 1024
 MAX_RESPONSE = 256 * 1024
@@ -71,6 +72,7 @@ PROTOCOL_REF = "ua1_" + hashlib.sha256(r.canonical({
     "schema": output_schema(), "model": MODEL, "endpoint": ENDPOINT,
     "revision": REVISION, "mode": "static_inline_no_store",
     "limits": [MAX_SOURCE, MAX_REQUEST, MAX_RESPONSE, MAX_SECONDS],
+    "response": "http200_completed_exact_model_one_model_output_one_text_no_errors_v1",
 })).hexdigest()
 
 
@@ -102,10 +104,86 @@ def parse_suggestion(raw, preset_id):
     return value
 
 
-def parse_remote_response(raw):
-    """No success branch until exact REST completion/text paths are qualified."""
-    _json(raw, MAX_RESPONSE)
-    raise AIContractError("unavailable", "understanding_response_protocol")
+def _usage(value):
+    """Validate bounded inert accounting metadata, then discard it."""
+    totals = {
+        "total_cached_tokens", "total_input_tokens", "total_output_tokens",
+        "total_thought_tokens", "total_tokens", "total_tool_use_tokens",
+    }
+    modalities = {
+        "cached_tokens_by_modality", "input_tokens_by_modality",
+        "output_tokens_by_modality", "tool_use_tokens_by_modality",
+    }
+    if type(value) is not dict or value.keys() - totals - modalities - {"grounding_tool_count"}:
+        _reject()
+    for key, item in value.items():
+        if key in totals:
+            r.number(item, 0, 2**31 - 1)
+            if key == "total_tool_use_tokens" and item != 0:
+                _reject()
+        elif key == "grounding_tool_count":
+            if item != []:
+                _reject()
+        else:
+            r.array(item, 16)
+            if key == "tool_use_tokens_by_modality" and item:
+                _reject()
+            for count in item:
+                r.keys(count, "modality tokens")
+                r.enum(count["modality"], "text image audio video document")
+                r.number(count["tokens"], 0, 2**31 - 1)
+
+
+def parse_remote_response(raw, *, http_status, preset_id):
+    """Parse a narrow v1beta REST envelope; no execution or acceptance authority.
+
+    Source: official interactions.openapi.json, retrieved 2026-09-22.
+    Only one model_output/text is supported. Known alternative steps, unknown
+    fields and incomplete/error states fail closed, never select a last output.
+    """
+    try:
+        if type(http_status) is not int or http_status != 200:
+            _reject()
+        value = _json(raw, MAX_RESPONSE)
+        required = {"id", "model", "status", "steps"}
+        optional = {"object", "created", "updated", "errors", "usage"}
+        if type(value) is not dict or not required <= value.keys() or (
+            value.keys() - required - optional
+            or value["status"] != "completed" or value["model"] != MODEL
+        ):
+            _reject()
+        text(value["id"], "interaction", 512)
+        if "object" in value and value["object"] != "interaction":
+            _reject()
+        if "errors" in value and value["errors"] != []:
+            _reject()
+        for name in ("created", "updated"):
+            if name in value:
+                schema.timestamp(value[name])
+        if "usage" in value:
+            _usage(value["usage"])
+        r.array(value["steps"], 1)
+        if len(value["steps"]) != 1:
+            _reject()
+        step = value["steps"][0]
+        r.keys(step, "type content")
+        if step["type"] != "model_output":
+            _reject()
+        r.array(step["content"], 1)
+        if len(step["content"]) != 1:
+            _reject()
+        content = step["content"][0]
+        if type(content) is not dict or not {"type", "text"} <= content.keys() or (
+            content.keys() - {"type", "text", "annotations"} or content["type"] != "text"
+            or ("annotations" in content and content["annotations"] != [])
+            or type(content["text"]) is not str
+        ):
+            _reject()
+        # Metadata/remote IDs never enter the result or any error surface.
+        return parse_suggestion(content["text"].encode("utf-8"), preset_id)
+    except (AIContractError, MediaIngestError, ValueError, TypeError, KeyError,
+            OverflowError, RecursionError):
+        raise AIContractError("invalid_input", "understanding_response_protocol") from None
 
 
 def build_request(context, source):

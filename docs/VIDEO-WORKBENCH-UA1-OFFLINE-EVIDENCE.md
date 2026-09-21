@@ -1,5 +1,10 @@
 # UA-1 Offline Understanding Evidence
 
+Historical source `f3ad4f6` acceptance record. The subsequent
+[REST protocol packet](VIDEO-WORKBENCH-UA1-REST-PROTOCOL-EVIDENCE.md) qualifies
+the strict single-text response subset. Its own tests/freeze govern that new
+parser; the no-success-parser statements below describe this earlier source.
+
 Implemented/tested: 2026-09-21. Closure review: 2026-09-22.
 Parent: `46de5c4`. Frozen source/tests: `f3ad4f6`.
 UA-1 revision 0.2 USER-APPROVED.

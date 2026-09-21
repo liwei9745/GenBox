@@ -1,6 +1,33 @@
 # Current Project Status
 
+## UA-1 REST Parser Qualification / 2026-09-22
+
+- Scope: user-authorized continuation from `61367a9`, source `f3ad4f6`;
+  UA-1 only, no repeated approval and no UA-2/UA-3 implementation.
+- Official REST reference and linked v1beta OpenAPI now supply exact completion,
+  incomplete/budget, diagnostic and model_output/content/text definitions.
+  Public schema snapshot/hash, applicability and missing refusal classifier:
+  `VIDEO-WORKBENCH-UA1-REST-PROTOCOL-EVIDENCE.md`.
+- Implemented narrow offline parser: exact model/HTTP 200/completed; one output
+  step and one text; existing suggestion validation; fixed safe errors and
+  discarded metadata. Unknown/multi-output/thought/tool/refusal/error/incomplete
+  forms reject. No SDK alias, live client, DTO/storage/registry/audio change.
+  Protocol revision 2 prevents old revision-1 plans using changed behavior.
+- Tests: focused 139 passed; combined 155 passed, both exit 0.
+  Positive envelopes are explicitly
+  hand-authored, NOT official examples or live model results. Frozen full
+  regression for this increment is pending; the prior pass below is historical.
+- Next: complete related tests, freeze this increment, retain final regression
+  artifacts under `artifacts/ua1-protocol/`, then docs checkpoint and stop.
+  Only restricted UA-2 contract discussion is supportable; live compatibility,
+  quality, account/privacy/cost evidence and fresh approval remain external.
+  No real/paid request, Key read, private upload, Provider enablement, retry or
+  model switch, audio/`preserve_source` change, push or release.
+
 ## UA-1 Offline Verification Closure / 2026-09-22
+
+Historical source `f3ad4f6` closure. The response-protocol follow-up above
+supersedes this section's no-success-parser blocker, not its original evidence.
 
 - USER-APPROVED: proposal revision 0.2 UA-1 only, from `46de5c4`.
   UA-2, UA-3, real calls and production enablement are NOT approved.
