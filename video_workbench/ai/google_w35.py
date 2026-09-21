@@ -37,7 +37,7 @@ GOOGLE_HOST = "generativelanguage.googleapis.com"
 GOOGLE_BASE = f"https://{GOOGLE_HOST}/v1beta"
 FILES_UPLOAD_ENDPOINT = f"https://{GOOGLE_HOST}/upload/v1beta/files"
 INTERACTIONS_ENDPOINT = f"{GOOGLE_BASE}/interactions"
-MODEL_ID = "gemini-omni-1.1-flash"
+MODEL_ID = "gemini-omni-flash-preview"
 MAX_SELECTED_DURATION_US = 10_000_000
 MAX_SOURCE_BYTES = 512 * 1024 * 1024
 MAX_JSON_BYTES = 8 * 1024 * 1024
@@ -272,14 +272,10 @@ def build_interaction_payload(file_uri: str, instruction: str) -> dict[str, obje
         _reject("审核后的编辑指令无效。")
     return {
         "model": MODEL_ID,
-        "input": [{
-            "type": "user_input",
-            "content": [
-                {"type": "video", "uri": file_uri},
-                {"type": "text", "text": instruction},
-            ],
-        }],
-        "generation_config": {"video_config": {"task": "edit"}},
+        "input": [
+            {"type": "video", "uri": file_uri},
+            {"type": "text", "text": instruction},
+        ],
         "background": False,
         "store": False,
         "stream": False,
@@ -456,6 +452,7 @@ class GoogleOmniW35Transport:
             interaction_payload,
             expected_interaction_id=interaction_id,
             max_video_bytes=MAX_INLINE_VIDEO_BYTES,
+            accepted_models=(MODEL_ID,),
         )
         return W35TransportReceipt(interaction_id, parsed.mime_type, parsed.data)
 

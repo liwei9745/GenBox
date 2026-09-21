@@ -1,6 +1,40 @@
 # Current Project Status
 
-## W3-5 CONTROLLED TEST PREPARATION / 2026-09-21
+## W3-5 LIVE PREFLIGHT BLOCKED / 2026-09-21
+
+- **USER-APPROVED, NOT EXECUTED:** Continued from `d136a6e` and its three
+  uncommitted source/test changes, only in `GenBox-wb1-20260918`. The user
+  authorized one upload/one edit submission with a strict USD 5 ceiling and
+  mandatory stop on unknown cost. No authenticated Google call was made in
+  this continuation; the execution allowance was not consumed.
+- **STOP REASON:** The current controller accepts a caller-supplied estimate;
+  it does not establish a conservative total charge bound or enforce a
+  provider-side spending ceiling. Public unit pricing is not an account bill
+  or a hard ceiling. Other live blockers include discarded synchronous
+  output followed by polling with `store=false`, missing input ACTIVE-state
+  checks, incomplete URI-wire compatibility and no owned remote-file cleanup.
+  Do not run the current transport against real credentials.
+- **SCOPED FIX/TEST:** Pinned preflight/submission/inline receipt to the
+  configured `gemini-omni-flash-preview`; retained the pre-existing W3-3
+  parser's default model boundary. Fixed the stale synthetic payload assertion.
+  Initial focused run: **1 failed, 43 passed**. Final Google W3-5 +
+  Omni/profile/wire/fixture regression: **158 passed in 19.37s**.
+  This is offline evidence, not live qualification or full-repository regression.
+- **SOURCE VERIFIED LOCAL:** FFprobe reports the approved synthetic H.264
+  MP4 fixture as 198310 bytes, 2.000000 seconds, 640x360, 30 fps, one video
+  stream and no audio. Complete FFmpeg decode exited 0. Proposed interval is
+  [0, 2000000) microseconds; no transcoding, mixing or upload occurred.
+- **OUTCOME:** Upload, submit, remote polling and result reception: NOT RUN.
+  This continuation caused USD 0 in model-call charges because it made no
+  such calls; account-wide billing/quota was not inspected. No candidate,
+  remote file, test output video or project mutation was created.
+- **RESUME:** Read `VIDEO-WORKBENCH-W3-5-LIVE-PREFLIGHT.md`, resolve its
+  bounded offline blockers and verify a total-cost admission mechanism before
+  considering the unused one-shot authorization. No automatic execution on
+  restart. Keep strict audio/DTO contracts, empty default registry and old
+  generation transport unchanged. No push or release.
+
+## W3-5 PREPARATION HISTORY (SUPERSEDED READINESS CLAIM)
 
 - **USER-APPROVED PREPARATION:** Implemented the isolated
   `video_workbench/ai/google_w35.py` boundary in `GenBox-wb1-20260918`.
@@ -14,7 +48,7 @@
 - **COMBINED REGRESSION:** The W3-5 preparation plus existing Omni offline
   suites passed **155 tests in 18.60s**. These are synthetic HTTP/fixture
   checks only and do not qualify a live provider.
-- **CAPABILITY:** The preflight locks model
+- **CAPABILITY AT d136a6e:** The preflight locked model
   `gemini-omni-1.1-flash`, official Files upload and Interactions endpoints,
   one no-audio MP4 fixture, a selected interval no longer than 10 seconds,
   one upload/one submit permit, bounded polling, and private-candidate-only

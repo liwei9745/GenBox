@@ -1,7 +1,7 @@
 # WB-3 W3-5 Google Omni 受控测试准备
 
 日期：2026-09-21  
-状态：**预检可执行，等待单独批准真实请求**  
+状态：**真实调用已获批准，但执行预检阻塞；未发送请求**
 工作树：`GenBox-wb1-20260918`  
 范围：仅服务端、单次、视觉优先；没有真实 Google 请求。
 
@@ -14,7 +14,8 @@
 - 只接受仓库内 `tests/fixtures/video_workbench/` 的确认测试视频；
 - 只接受 `video/mp4`、单视频轨、无音频、选定区间不超过 10 秒；
 - Files 上传、Interactions 提交、状态查询、inline/URI 结果接收均使用一次性内存边界；
-- Interactions 只构造 Files-backed `video` 输入和 `generation_config.video_config.task=edit`；
+- 当前 Interactions 草案构造顶层 Files-backed `video` 和文本输入，不发送
+  `generation_config` 或 `response_format`；这仍需完成 REST 协议核验；
 - 提交许可只能消费一次，提交不确定时不会自动重试；
 - 结果通过现有 `AIRunner` 接入私有候选管线，未提供自动采纳回调；
 - API Key 仅作为服务端构造参数进入请求头，不进入 URL、浏览器 DTO、日志、截图或文档；
@@ -25,7 +26,8 @@
 
 预检锁定：
 
-- 模型：`gemini-omni-1.1-flash`
+- 本次固定模型：`gemini-omni-flash-preview`；不自动切换至其他模型。
+  `d136a6e` 原草案的 `gemini-omni-1.1-flash` 不是本次配置模型；
 - Files 初始化：`https://generativelanguage.googleapis.com/upload/v1beta/files`
 - Interactions：`https://generativelanguage.googleapis.com/v1beta/interactions`
 - 状态查询：`https://generativelanguage.googleapis.com/v1beta/interactions/{id}`
@@ -50,9 +52,10 @@ API Key 使用 `x-goog-api-key` 请求头。上传返回的临时地址只在服
 
 ## 费用和停止条件
 
-- 本次费用上限固定为 `5.00 USD`，不可由请求参数提高；
-- 预检不会发送请求，当前实际费用为 `0 USD`；
-- 真实请求需要单独的人为批准和不超过上限的服务端费用估计；
+- 用户要求本次总费用严格不超过 `5.00 USD`；
+- 本轮未执行模型调用，调用产生费用为 `0 USD`；未查询账户账单；
+- 已获单独真实请求批准，但现有估价检查不能证明总费用上界，不能视为
+  已实现硬限额，因此许可未消费、上传和提交均未执行；
 - 单次许可只允许一次 Files 上传和一次 Interactions 提交；
 - 任何提交超时、连接中断、未知状态、轮询耗尽或结果校验失败均停止；
 - 不自动重试、不切换 Provider、不自动采纳、不修改原项目；
@@ -96,6 +99,10 @@ python -m pytest -q \
 
 ## 当前停止点
 
-当前已达到“可执行预检”，但没有真实执行许可。要进入 W3-5 真实测试，
-仍需单独批准发送一次真实请求，并在服务端提供不超过 `5.00 USD` 的费用估计。
-批准后仍只使用该无音频 fixture 的不超过 10 秒区间，结果只进入私有候选区。
+此前“可执行预检”的表述过强。本轮复核发现费用、同步结果生命周期、
+源文件就绪状态、URI 协议和清理等真实执行阻塞，详见
+`VIDEO-WORKBENCH-W3-5-LIVE-PREFLIGHT.md`。真实调用批准不绕过这些前置条件。
+
+2026-09-21 收口后的专项组合测试为 **158 passed in 19.37s**；素材探测与
+完整解码通过。这些都是本地证据，不是线上测试完成、静音输出成功或 Provider
+可启用的证据。不得在后续会话自动调用。

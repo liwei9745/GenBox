@@ -22,6 +22,7 @@ from video_workbench.ai.google_w35 import (
     prepare_preflight,
 )
 from video_workbench.ai.runner import AIRunner
+from video_workbench.ai.omni_wire import parse_inline_response
 from video_workbench.assets import WORKSPACE_OWNER
 from test_video_workbench_ai_lifecycle import rig, FIXTURES
 from test_video_workbench_ai_runner import queued
@@ -85,6 +86,33 @@ def test_preflight_is_fixture_bound_silent_and_does_not_authorize():
     assert result.cost_cap_usd == "5.00"
 
 
+def test_preflight_rejects_a_model_different_from_the_fixed_submission():
+    with pytest.raises(W35Error):
+        prepare_preflight(
+            SOURCE, 0, 2_000_000, model="gemini-omni-1.1-flash",
+            fixture_root=ROOT, probe=fake_probe,
+        )
+
+
+def test_w35_model_opt_in_does_not_broaden_the_existing_parser_default():
+    with pytest.raises(AIContractError):
+        parse_inline_response(
+            inline_payload(), expected_interaction_id="interaction1",
+        )
+    assert GoogleOmniW35Transport.receive_inline(
+        inline_payload(), "interaction1",
+    ).data == MP4
+
+
+def test_w35_rejects_output_from_a_different_model():
+    payload = json.loads(inline_payload())
+    payload["model"] = "gemini-omni-1.1-flash"
+    with pytest.raises(AIContractError):
+        GoogleOmniW35Transport.receive_inline(
+            json.dumps(payload).encode(), "interaction1",
+        )
+
+
 @pytest.mark.parametrize("start,end", [
     (-1, 1), (1, 0), (0, 10_000_001), (0, 2_000_001),
 ])
@@ -112,12 +140,15 @@ def test_payload_is_files_backed_video_edit_and_not_image_path():
         "remove the red marker",
     )
     assert payload["model"] == MODEL_ID
-    assert payload["input"][0]["type"] == "user_input"
-    assert payload["input"][0]["content"][0] == {
+    assert payload["input"][0] == {
         "type": "video",
         "uri": "https://generativelanguage.googleapis.com/v1beta/files/source1",
     }
-    assert payload["generation_config"] == {"video_config": {"task": "edit"}}
+    assert payload["input"][1] == {
+        "type": "text",
+        "text": "remove the red marker",
+    }
+    assert "generation_config" not in payload
     assert "response_format" not in payload
     assert "image" not in json.dumps(payload)
 
@@ -144,7 +175,10 @@ def test_transport_upload_submit_poll_and_inline_receive_once():
         if request.url == httpx.URL(INTERACTIONS_ENDPOINT):
             assert request.headers["x-goog-api-key"] == KEY
             body = json.loads(request.content)
-            assert body["generation_config"]["video_config"]["task"] == "edit"
+            assert body == build_interaction_payload(
+                "https://generativelanguage.googleapis.com/v1beta/files/source1",
+                "make the subject wave",
+            )
             return httpx.Response(200, json={"id": "interaction1"})
         if request.url.path.endswith("/interactions/interaction1"):
             return httpx.Response(200, content=inline_payload())

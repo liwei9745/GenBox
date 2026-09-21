@@ -42,7 +42,8 @@ def _constant(_value):
 
 
 def parse_inline_response(payload, *, expected_interaction_id,
-                          max_video_bytes=MAX_INLINE_VIDEO_BYTES):
+                          max_video_bytes=MAX_INLINE_VIDEO_BYTES,
+                          accepted_models=("gemini-omni-1.1-flash",)):
     """Parse only the pinned completed/inline/MP4 shape; never fetch a URI."""
     integer(max_video_bytes, "max_video_bytes", 1, MAX_INLINE_VIDEO_BYTES)
     identifier(expected_interaction_id, "interaction_id", r"[A-Za-z0-9_-]{1,256}")
@@ -56,8 +57,11 @@ def parse_inline_response(payload, *, expected_interaction_id,
         _reject()
     if type(raw) is not dict or set(raw) != {"id", "status", "model", "object", "steps"}:
         _reject()
-    if raw["id"] != expected_interaction_id or raw["status"] != "completed" or (
-        raw["model"] != "gemini-omni-1.1-flash" or raw["object"] != "interaction"
+    if (
+        raw["id"] != expected_interaction_id
+        or raw["status"] != "completed"
+        or raw["model"] not in accepted_models
+        or raw["object"] != "interaction"
     ):
         _reject()
     steps = raw["steps"]
