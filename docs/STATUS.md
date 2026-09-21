@@ -1,5 +1,26 @@
 # Current Project Status
 
+## UA-1 Offline Implementation / 2026-09-21
+
+- USER-APPROVED: proposal revision 0.2 UA-1 only, from `46de5c4`.
+  UA-2, UA-3, real calls and production enablement are NOT approved.
+- IN PROGRESS: protocol construction/bounded parsing, authorized whole-silent-
+  clip binding, isolated analysis review/accept/manual/recovery verification.
+  No new DTO/storage/dependency/default network client or registry changes.
+- Recovery: inspect current diff before resuming; preserve four debug directories.
+  Prior proposal review below is historical, not the current approval state.
+  Record incremental tests and freeze/full-regression evidence before closure.
+- IMPLEMENTED / FREEZE READY: pure bounded request/suggestion module; exact
+  authorized full-silent-source binding; optional local runner preparation;
+  isolated suggestion review/accept/manual and recovery tests. No live client.
+- PROTOCOL BLOCKER: exact remote completion/text path remains unqualified;
+  remote envelope parser deliberately has NO success path. Fixture suggestions
+  use a separate explicit local entry. No fabricated Google success examples.
+- EVIDENCE: combined 204 passed in 203.73s; latest desktop/narrow browser
+  assertions 2 passed in 21.62s; four child-process recovery cases included.
+  Frozen repository regression remains pending.
+  Details/resume: `VIDEO-WORKBENCH-UA1-OFFLINE-EVIDENCE.md`.
+
 ## Understanding Adapter Proposal Review / 2026-09-21
 
 - **SCOPE:** Documentation-only continuation from `be3d766`, solely in

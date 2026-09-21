@@ -64,13 +64,13 @@ the W3-3 production qualification and W3-5 live gates remain unchanged.
 | Q4 / U3 | Private source/candidate comparison, explicit accept-as-new-project or discard, refresh/unknown-submit recovery | Implemented `ddeaef9`; targeted browser tests passed |
 | Q5 | Freeze U1-U3 code, separate review, full-repository regression and browser acceptance record | Offline PASS: frozen `7cabae1`, 3920 passed, 1 metadata warning, exit 0; author self-review, NOT second-reviewer audit; see offline acceptance |
 | Separate W3-3 gap | Source bytes/reviewed text to authorized context binding; exact profile/wire/output evidence | C1 offline checks added; subranges fail closed until media packaging is qualified; external protocol/output qualification still blocks eligibility |
-| Separate understanding gap | Real video_understand adapter and capability/evidence qualification | Proposal 0.2 reviewed, NOT IMPLEMENTED; UA-1 offline packet awaits approval; UA-2 real-analysis admission and UA-3 real-edit provenance require separate approval |
+| Separate understanding gap | Real video_understand adapter and capability/evidence qualification | UA-1 USER-APPROVED, offline implementation under verification; remote response-envelope qualification blocked; UA-2 real-analysis admission and UA-3 real-edit provenance NOT approved |
 | W3-5 live gate | Verified cost evidence and fresh explicit request authorization, exact live checklist | BLOCKED; no real/paid request, no billing-system scope |
 
 G1 was approved and Q2-Q5 are complete for offline UI only.
 Approval/acceptance of G1 never changes W3-3 to accepted.
 
-Current documentation-only packet (parent `be3d766`, source `4587a05`):
+Proposal-review checkpoint `46de5c4` (parent `be3d766`, source `4587a05`):
 [understanding proposal revision 0.2](VIDEO-WORKBENCH-W3-3-UNDERSTANDING-ADAPTER-PROPOSAL.md).
 Official documentation identifies `gemini-3.8-flash` with Interactions inline
 video and structured-text examples, not an edit-interface substitute.
@@ -78,8 +78,10 @@ Existing analysis/consent/history/accept storage is reusable, but fixture-only
 admission and execution labels require the separately proposed UA-2 before live
 use. The initial narrow scope rejects subranges, audio and references; it does
 not secretly upload an entire long source. No implementation or tests in this
-proposal packet. Stop for UA-1 approval; live wire/quality/account/cost evidence
-and source-range preparation remain separate blockers.
+proposal packet. UA-1 is now USER-APPROVED; follow its
+[offline implementation evidence](VIDEO-WORKBENCH-UA1-OFFLINE-EVIDENCE.md).
+Do not repeat approval. Live wire/quality/account/cost evidence and source-range
+preparation remain separate blockers; UA-2/UA-3 are not approved.
 
 W3-2 visual-local acceptance and the authenticated
 [A1 API](VIDEO-WORKBENCH-W3-2-API-PROPOSAL.md) remain reusable foundations.
@@ -118,8 +120,8 @@ or public exposure is authorized. W3-4 offline full-regression acceptance is
 complete; W3-5 live verification remains undelivered. C2 now records the
 official model identity and documented Files/Interactions shape, while
 undocumented lifecycle, account/region, output, pricing and retention behavior
-remains blocked. Immediate next action is approval of the bounded understanding
-offline proposal, not a repeat of the offline UI packet. External W3-3
+remains blocked. Current action is verification of the approved bounded
+understanding offline packet, not a repeat of the offline UI packet. External W3-3
 qualification remains separately blocked and is not bypassed by that approval.
 
 No new dependencies, DTOs or lifecycle variants are assumed by Q2-Q5. New

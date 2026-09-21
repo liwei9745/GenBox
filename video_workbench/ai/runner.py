@@ -28,6 +28,8 @@ class FixtureCallbacks:
     upload: object = None
     poll: object = None
     download: object = None
+    # Optional local-only preparation context manager, before possible I/O.
+    prepare: object = None
 
 
 class AIRunner:
@@ -37,7 +39,7 @@ class AIRunner:
         if type(callbacks) is not FixtureCallbacks or not callable(callbacks.submit):
             raise ValueError("fixture callbacks required")
         if any(value is not None and not callable(value)
-               for value in (callbacks.upload, callbacks.poll, callbacks.download)):
+               for value in (callbacks.upload, callbacks.poll, callbacks.download, callbacks.prepare)):
             raise ValueError("invalid fixture callback")
         self.workflow = workflow
         self.service = workflow.service
@@ -58,6 +60,16 @@ class AIRunner:
         if schema.timestamp(lifecycle._now()) >= schema.timestamp(consent["expires_at"]):
             raise _fail("conflict", "submit", field="expires_at")
         self.workflow._revalidate(owner, snapshot, plan, resources)
+
+    def _context(self, task_id, snapshot, submit, plan):
+        binding = plan["binding"]
+        return {
+            "task_id": task_id, "operation": submit["plan"]["operation"],
+            "compiled_instruction": self.workflow._value(snapshot, binding["compiled_digest"], "compiled"),
+            "plan": deepcopy(plan),
+            "profile": self.workflow._value(snapshot, binding["profile_digest"], "profile"),
+            "idempotency_key": submit["idempotency_key"],
+        }
 
     def _boundary(self, owner, task_id, stage, resources):
         flow = self.workflow
@@ -92,13 +104,7 @@ class AIRunner:
             # Any exception here aborts this run; no callback may consume an
             # uncertain permit, even when replace has already changed the file.
             flow._settle(snapshot, task_id)
-            return {
-                "task_id": task_id, "operation": submit["plan"]["operation"],
-                "compiled_instruction": flow._value(snapshot, binding["compiled_digest"], "compiled"),
-                "plan": deepcopy(plan),
-                "profile": flow._value(snapshot, binding["profile_digest"], "profile"),
-                "idempotency_key": submit["idempotency_key"],
-            }
+            return self._context(task_id, snapshot, submit, plan)
 
     def _finish_unknown(self, owner, task_id):
         with self.workflow._locked(owner):
@@ -236,6 +242,17 @@ class AIRunner:
             self.service._ai_active[task_id] = token
         try:
             with ExitStack() as resources:
+                if self.callbacks.prepare is not None:
+                    try:
+                        with flow._locked(owner):
+                            snapshot, task, submit, plan = self._task(owner, task_id)
+                            if task["cancel_requested"] or self._stopping():
+                                return flow._finish_task(snapshot, task, "cancelled")
+                            self._check_boundary(owner, snapshot, submit, plan, resources)
+                            context = self._context(task_id, snapshot, submit, plan)
+                        resources.enter_context(self.callbacks.prepare(deepcopy(context)))
+                    except Exception:
+                        return self._finish_unknown(owner, task_id)
                 uploaded = None
                 if mode == "separate_upload":
                     if self.callbacks.upload is None:
