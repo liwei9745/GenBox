@@ -3,8 +3,9 @@
 Date: 2026-09-22. Only `GenBox-wb1-20260918`.
 Parent `3c83430`; original source `af70747`; approval/contract checkpoint `c0d0da9`.
 USER-APPROVED UA-2a-d, isolated offline implementation and acceptance ONLY.
-Status: final focused tests PASS; frozen regression 4124 passed/1 failed;
-the single failure passed on separate rerun. Full rerun decision pending.
+Status: final focused tests PASS; both frozen full-repository runs returned
+4124 passed/1 failed. The separate performance rerun passed, but the same
+performance gate failed again in the authorized full rerun. Closure BLOCKED.
 This is not live understanding acceptance, production enablement or UA-3.
 
 ## Implemented Boundary
@@ -80,10 +81,10 @@ loopback lab and block remote routes/connections. No actual Key or model call.
   XML/log/exit/meta retained under `artifacts/ua2-offline/`.
 - USER-REQUESTED SEPARATE RERUN (no source change): same test file only,
   2026-09-22 09:56:20 +08:00: **1 passed in 14.46s (XML 14.267s)**, exit **0**,
-  XML failures/errors/skipped 0. This supports a load-related intermittent
-  failure during the full run, but does NOT convert the failed frozen run into
-  a full-repository PASS. Frozen source remained unchanged; failure and rerun
-  artifacts are retained.
+  XML failures/errors/skipped 0. This initially suggested an environment/load
+  hypothesis, not a proven cause. The later full rerun below reproduced the
+  failure, so it cannot be dismissed as a single transient event or converted
+  into a full-repository PASS. All original artifacts are retained.
 
   | Artifact | SHA-256 |
   | --- | --- |
@@ -94,6 +95,55 @@ loopback lab and block remote routes/connections. No actual Key or model call.
   | `timeline-performance-rerun.log` | `78dcdcb50033c272b7b53dc265900fd075974e2bf232e93678514327b7781626` |
   | `timeline-performance-rerun.xml` | `d0c0e7268e1a6408d3afdebeae4d7389aecb71bd20591c971120b8e50a094e6c` |
   | `timeline-performance-rerun.exit.txt` | `a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627` |
+
+### Authorized Full Rerun And Classification
+
+- Started 2026-09-22 10:19:41.7495531 +08:00; ended
+  10:55:18.2910321 +08:00. Pytest: **4124 passed, 1 failed, 1 warning in
+  2132.34s**, exit **1**. Final XML: 4125 tests, 1 failure, 0 errors, 0 skipped.
+  The warning remains JUnit record_property/xunit2 compatibility.
+- Execution HEAD `99c6de49c459a28b03a5a2777c20b03128d850e2` differs from source
+  freeze `7f2599bb2fd6a9cce48710ba1866000b78c11ea2` only in two evidence docs.
+  Source/test/static diffs are empty. Before this run the worktree had no
+  tracked changes, only the four preserved debug directories.
+- Command:
+  `python -u -m pytest -q --tb=short -r f --junitxml=artifacts/ua2-offline/full-regression-rerun.xml -W error::pytest.PytestUnhandledThreadExceptionWarning`.
+- Same sole failing test and assertion: timeline performance line 179,
+  `action_p95_ms <= 100`. First full run: P95 **118.2ms**, maximum **191.8ms**;
+  second full run: P95 **114.7ms**, maximum **159.5ms**. The new value exceeds
+  the unchanged threshold by 14.7ms. Warm project-open maximum/P95 was
+  **63.1ms**, below its 2000ms threshold (first full run 58.7ms).
+- Both reports record the same workbench JavaScript SHA-256:
+  `fafa5333d9bd931fb09f39c1c0449a4caae7634501393a878bb865b9743cdc79`.
+  The test measures 100 actual DOM/requestAnimationFrame interactions with
+  metadata requests and preview refresh enabled. Its action count, source
+  hashes and persisted-project checks occur before the failing assertion.
+  The final browser-error assertion occurs after it and was not reached;
+  do not infer that check passed.
+- Classification: repeatable **full-suite-context interaction latency gate
+  failure**, not an analysis protocol/authorization failure. The isolated
+  pass establishes that the threshold can pass separately, not why it fails
+  in the suite. Resource contention, accumulated process/resource state,
+  ordering effects and an actual performance issue remain hypotheses.
+  No synchronized resource trace or controlled order experiment exists here,
+  so neither a root cause nor exclusion of a regression is established.
+- Captured asyncio WinError 10054 connection-reset callbacks and Uvicorn
+  graceful-shutdown timeout messages are retained in the log. They are
+  observations, not demonstrated causes of the latency assertion.
+- No further rerun, threshold relaxation, source/test/contract change or
+  unrelated fix was performed. The full-regression acceptance blocker remains.
+
+SHA-256, local `artifacts/ua2-offline/`:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `full-regression-rerun.log` | `26a09cde2c094f983f2ef7345df0787826b11c90471d5ca73668a8611bd74e3f` |
+| `full-regression-rerun.xml` | `af42500d98cb36f6950a6aa30126011dd89d0ba3d4bd78496b3def7681352001` |
+| `full-rerun-meta.txt` | `d1184966e5788e3fcbb83ce30327dfd9b25577ef334d10482601113ca783a09c` |
+| `full-regression-rerun.exit.txt` | `4fa76b808b0441857562232acabf29490555d9e389f4509f2b240b0a5b5e3812` |
+
+The metadata preserves the start-time running entry; appended end/exit and
+final XML establish that this run is finished and failed, not still pending.
 
 Retain log/XML/exit files under `artifacts/ua2-offline/`. Browser evidence:
 `ua2-review-1440.png`, `ua2-review-390.png`, explicitly marked synthetic in the
@@ -106,6 +156,14 @@ hashes, exact callbacks, default unavailable behavior, durable-before-factory,
 single-use grants, redacted failure state, unchanged source/media/provenance and
 no DTO/storage/dependency/default-client registration changes. No new external
 research or repeat UA-1 qualification is claimed.
+
+Closure-pass author static re-review on 2026-09-22 checked the frozen analysis
+allowlist, profile/transport closure, explicit root opt-in, exact callback
+admission, durable-before-factory ordering and UA-3 provenance rejection.
+It also reconciled final XML/exit/meta, both timing reports and unchanged source.
+No new blocking finding in those inspected admission paths; the measured
+performance failure remains open. This is author self-review, NOT an independent
+audit or proof of live safety, billing control, model compatibility or quality.
 
 ## Data Roots And Rollback
 
@@ -149,9 +207,13 @@ Before one real understanding test, all of the following remain necessary:
 ## Recovery
 
 Continue only in the named worktree. Preserve four tmp-debug-media directories
-and unrelated files. Inspect current test process/log/exit/XML before a rerun.
-Focused-final-2 passed; freeze source then run the repository regression with
-source/start/end metadata and final XML/exit. Do not repeat earlier passed work.
-After final documentation checkpoint STOP; no live request, fees, Key read,
+and unrelated files. This authorized full rerun is finished; do not restart it,
+repeat UA-1 research or describe UA-2 as fully accepted. Source remains
+`7f2599b`; resume from this document checkpoint and inspect the retained evidence.
+The next proposed task is bounded performance diagnosis (resource/order evidence
+without threshold relaxation), requiring user direction, not another blind
+full rerun or live transport implementation. No diagnosis beyond classification
+was authorized in this pass.
+After this documentation checkpoint STOP; no live request, fees, Key read,
 private upload, Provider activation, retry/model switching, audio/preserve_source
 change, push or release.

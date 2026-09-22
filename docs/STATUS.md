@@ -12,15 +12,30 @@
   execution. Existing explicit acceptance and history reused; no edit grant.
 - Evidence: combined 552 passed (432.08s), final focused 50 passed (100.36s),
   both exit 0. Includes four real child restart cases and desktop/narrow browser
-  synthetic review. Full frozen repository regression remains pending.
+  synthetic review. Full frozen repository acceptance remains BLOCKED.
 - Review: author self-review, not independent audit. Real HTTP transport,
   credential injection, external authorization/cost verification and UA-3
   remain undelivered. Default users still cannot call a real model.
 - Frozen regression `7f2599b`: 4124 passed, 1 warning, 1 failed (timeline
   performance), exit 1. USER-REQUESTED separate rerun of only that test
-  passed (1 passed, 14.46s, exit 0); source unchanged. This is evidence of a
-  load-related intermittent failure, not a full-repository PASS; a fresh full
-  rerun decision remains pending. Log/XML/exit/meta and hashes retained.
+  passed (1 passed, 14.46s, exit 0); source unchanged.
+- Authorized full rerun, HEAD `99c6de4` with identical source `7f2599b`,
+  2026-09-22 10:19:41 to 10:55:18 +08:00: **4124 passed, 1 failed, 1 warning
+  in 2132.34s**, exit **1**. XML: 4125 tests, 1 failure, 0 errors/skips.
+  Same timeline action P95 failure: **114.7ms > 100ms** (first full run 118.2ms).
+  Project-open maximum 63.1ms passes 2000ms. No threshold/source changes.
+- Classification: repeated full-suite-context interaction latency failure;
+  resource load/order effects versus a performance regression are unresolved.
+  The isolated pass does not prove a one-off flake or a load-related root cause.
+  Logs/XML/exit/meta and hashes retained as `full-regression-rerun.*` and
+  `full-rerun-meta.txt` under `artifacts/ua2-offline/`.
+- Closure review: author static re-review and evidence reconciliation, NOT
+  independent audit. Analysis allowlist, durable/permit admission and UA-3
+  rejection rechecked; source/test/static diff remains empty.
+- STOP / RESUME: this run finished and failed; no blind reruns. Save this
+  documentation checkpoint, preserve original evidence. Next proposed task is
+  bounded performance diagnosis after user direction, without weakening the
+  threshold. Real transport/request preparation remains separately unapproved.
 - Details and exact future one-call prerequisites:
   `VIDEO-WORKBENCH-UA2-OFFLINE-EVIDENCE.md`.
   UA-1/U1-U3 prior evidence is not being repeated as research.
