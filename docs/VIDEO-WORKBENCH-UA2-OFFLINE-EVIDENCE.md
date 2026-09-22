@@ -55,13 +55,28 @@ the existing strict single-model-output parser.
 
 ### Pricing and account evidence
 
-The current official pricing page lists `gemini-3.8-flash` standard paid
-pricing as $0.75 per 1M input tokens and $3.75 per 1M output tokens through
-December 31, 2026, changing to $1.50/$7.50 on January 1, 2027. Thinking tokens
-are included in output pricing, and Google's thinking guide states that billed
-response pricing is the sum of output and thinking tokens. These figures are
-price-card evidence only; the applicable account/tier, region and billing mode
-must still be verified immediately before any call.
+The official pricing page lists `gemini-3.8-flash` standard paid pricing as
+$0.75 per 1M input tokens and $3.75 per 1M output tokens (including thinking
+tokens) through December 31, 2026, changing to $1.50/$7.50 on January 1, 2027.
+The model page confirms that video is an accepted input type, but the pricing
+table does **not** publish a separate video-input price or an explicit
+text/image/video/audio price breakdown for this model. Therefore
+`video_input_usd_per_1k` remains **UNKNOWN** and the text-input price must not be
+copied into it. The cost gate must continue to reject a real call until the
+applicable video-input billing rule is independently verified.
+
+`gemini-omni-1.1-flash` is recorded as a separate video-generation/editing
+Provider, not as the understanding interface. Its official pricing row is
+$1.50 per 1M input tokens for text/image/video/audio, $9.00 per 1M text output
+tokens and $17.50 per 1M video output tokens. Veo 3.1 is a separate per-second
+video-generation Provider with audio: Standard is $0.40/sec at 720p/1080p and
+$0.60/sec at 4K; Fast is $0.10/$0.12/$0.30; Lite is $0.05/$0.08 and does not
+support 4K. Neither Omni nor Veo prices are part of the independent $5
+understanding budget.
+
+These figures are official price-card evidence only; the applicable
+account/tier, region, project billing mode, video-input treatment and effective
+date must still be verified immediately before any call.
 
 Google documents that ordinary alerts-only budgets do not automatically cap
 usage. Google also documents project/service spend caps for eligible Gemini API
@@ -81,16 +96,20 @@ declarations, not billing proof.
 | Fixed model id and Interactions/Files protocol | **Officially documented; live compatibility untested** |
 | File state ACTIVE before submit | **Code requirement; must be observed live** |
 | Raw response status/steps/text validation | **Code-enforced strict reject policy** |
-| Applicable price card and thinking-token treatment | **Official source found; account/tier still to verify** |
+| Gemini 3.8 text input price | **Confirmed: $0.75/1M through 2026-12-31** |
+| Gemini 3.8 output price including thinking tokens | **Confirmed: $3.75/1M through 2026-12-31** |
+| Gemini 3.8 video-input price | **Unknown; must not reuse text price** |
+| Omni/Veo generation pricing | **Separate Provider evidence; not in UA-2 budget** |
 | Account-side <=$5 hard stop | **Missing; ordinary budget alerts are insufficient** |
 | Real key read and Provider enablement | **Not approved** |
 | One exact request authorization | **Not approved** |
 
 Required user/account materials for a future approval: the selected Google
 project and billing mode, the applicable paid/free tier and region, a current
-price-card capture or export, an account/project-scoped spend-cap or equivalent
-hard-stop record with scope and effective time, and confirmation that no other
-consumer shares the cap. These materials must not include the API key.
+price-card capture or export that explicitly covers **video input** for
+`gemini-3.8-flash`, an account/project-scoped spend-cap or equivalent hard-stop
+record with scope and effective time, and confirmation that no other consumer
+shares the cap. These materials must not include the API key.
 
 This checkpoint does not change DTOs, storage, providers, audio behavior or
 `preserve_source`, and it does not authorize UA-3 or a real request.

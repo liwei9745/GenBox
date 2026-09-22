@@ -10,15 +10,26 @@
   pricing categories. The candidate is `gemini-3.8-flash`; the documented path
   is Files upload -> explicit `ACTIVE` -> `v1beta/interactions` -> strict raw
   `steps[].model_output` text validation.
+- Official price evidence now confirms `gemini-3.8-flash` standard paid input
+  at `$0.75/1M tokens` and output **including thinking tokens** at
+  `$3.75/1M tokens` through 2026-12-31; both change to `$1.50/$7.50` on
+  2027-01-01. The official table does not publish a separate video-input price
+  for this model, so `video_input_price` remains unknown and the text price is
+  not reused.
+- `gemini-omni-1.1-flash` is tracked as a separate video generation/editing
+  Provider. Veo 3.1 is tracked as a separate per-second, audio-producing video
+  generation Provider. Neither budget is merged with the independent `$5`
+  understanding cap, and neither is used as the understanding interface.
 - Official documents do not establish GenBox's stricter complete silent H.264
   MP4, <=10 second, <=8 MiB boundary, nor guarantee codec/silence quality,
   account/region availability or model output quality. Those remain local
   guards or live evidence requirements. No long-video upload, clipping,
   transcoding, mixing or `preserve_source` change is allowed.
 - Cost evidence remains incomplete: price categories and thinking-token
-  treatment are documented, but account tier/region/project mode and a valid
-  account-side <=$5 hard stop are not supplied. Ordinary budget alerts are not
-  a technical invoice ceiling; `verified` remains a declaration.
+  treatment are documented, but the `gemini-3.8-flash` video-input price,
+  account tier/region/project mode and a valid account-side <=$5 hard stop are
+  not supplied. Ordinary budget alerts are not a technical invoice ceiling;
+  `verified` remains a declaration.
 - Final preflight checklist and required account materials are recorded in
   `docs/VIDEO-WORKBENCH-UA2-OFFLINE-EVIDENCE.md`. This does not authorize the
   first real understanding call; a new one-time user approval is still required.
@@ -51,8 +62,8 @@
   independent audit. W3-3 remains PARTIAL and W3-5 live acceptance remains
   blocked. No real Key was read and no request or fee occurred.
 - Resume: keep the offline flow frozen. The next separately authorized package
-  must define or approve real-understanding evidence and account-side cost
-  gates before any credential read or provider enablement.
+  must define or approve the missing video-input price evidence and account-side
+  cost gates before any credential read or provider enablement.
 
 ## UA-2 Credential Loader And Cost Gate Implemented / 2026-09-22
 
