@@ -1,5 +1,33 @@
 # Current Project Status
 
+## UA-2 Real-Call Preflight Evidence Closed / 2026-09-22
+
+- Resumed from `27ceed7`; this package is audit/documentation only. No real Key
+  was read, no Provider was enabled, no private media was uploaded and no HTTP
+  request or fee occurred.
+- Official Google documentation was checked for the first understanding
+  candidate, video input, Files lifecycle, Interactions statuses/text path and
+  pricing categories. The candidate is `gemini-3.8-flash`; the documented path
+  is Files upload -> explicit `ACTIVE` -> `v1beta/interactions` -> strict raw
+  `steps[].model_output` text validation.
+- Official documents do not establish GenBox's stricter complete silent H.264
+  MP4, <=10 second, <=8 MiB boundary, nor guarantee codec/silence quality,
+  account/region availability or model output quality. Those remain local
+  guards or live evidence requirements. No long-video upload, clipping,
+  transcoding, mixing or `preserve_source` change is allowed.
+- Cost evidence remains incomplete: price categories and thinking-token
+  treatment are documented, but account tier/region/project mode and a valid
+  account-side <=$5 hard stop are not supplied. Ordinary budget alerts are not
+  a technical invoice ceiling; `verified` remains a declaration.
+- Final preflight checklist and required account materials are recorded in
+  `docs/VIDEO-WORKBENCH-UA2-OFFLINE-EVIDENCE.md`. This does not authorize the
+  first real understanding call; a new one-time user approval is still required.
+- Recovery: keep the offline flow frozen. Before any live attempt, re-check the
+  exact model/endpoint, applicable price card, account hard stop, source
+  properties and `ACTIVE` file state, then obtain fresh approval for exactly one
+  bounded attempt. Unknown/failed/truncated outcomes remain terminal and are
+  never auto-retried.
+
 ## W3-4 AI-First Offline Closure Recheck / 2026-09-22
 
 - Resumed from local checkpoint `36896c0`. The offline AI-first flow was

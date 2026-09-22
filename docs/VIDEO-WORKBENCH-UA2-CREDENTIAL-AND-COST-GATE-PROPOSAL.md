@@ -200,10 +200,38 @@ UnderstandingController.consume(permit) -> 一次性失效
   只读对账，不自动重发。
 - 进程重启：不恢复许可、不复用旧授权；重新走门禁。
 
+## 4.1 官方资料核验（真实调用前，不等于线上验收）
+
+截至 2026-09-22，仅依据 Google 官方公开资料核定：首个理解候选为
+`gemini-3.8-flash`；视频理解使用 Files API 上传/轮询后，将 `ACTIVE` 文件
+URI 作为视频输入提交到 `v1beta/interactions`。官方 Interactions 状态包括
+`in_progress`、`requires_action`、`completed`、`failed`、`cancelled` 和
+`incomplete`；成功文本路径仍必须从原始 `steps` 中严格提取单一
+`model_output` 文本项。未知状态、拒绝、截断/不完整、多输出或歧义结构继续
+安全拒绝。官方资料没有证明所有 H.264 编码档、静音语义、GenBox 的十秒限制、
+账户/地区可用性或本地候选质量。
+
+官方资料给出的上传范围大于本地限制（Files API 20 GB paid/2 GB free、inline
+小于 100 MB、短视频建议小于 1 分钟）；GenBox 继续只允许完整静音 H.264 MP4、
+不超过 10 秒、8 MiB，不做整段长视频上传、裁剪、转码、混音或
+`preserve_source` 变化。官方价格页和思考文档提供适用价格类别与思考 token
+计费口径，但账户 tier、region、项目计费模式和有效期必须在调用前重新核验。
+
+Google 的普通预算告警不是硬停止；即使存在项目级 spend cap，官方也提示估算、
+传播延迟和在途请求可能产生超额。因此应用内 `verified` 字段和 `$5` 代码上限
+不能技术性保证最终账单不超过 `$5`。
+
+官方核验来源（访问日期 2026-09-22）：Google AI for Developers 的
+*Gemini 3.8 Flash model page*、*Video understanding*、*Files API*、
+*Interactions API reference*、*Gemini API pricing*、*Thinking*，以及
+Google Cloud Billing 的 *Budgets* 与 Gemini API spend-cap 说明。来源只用于
+协议/价格类别核验，不替代一次真实调用前的账户证据。
+
 ## 5. 恢复指引
 
-从本轮保存的本地检查点继续。第 3.2 节第 1-3 项仅完成离线接线；第 4 项
-真实理解调用仍需新的明确批准及账户侧费用证据，不能由本轮测试推导。
+从本轮保存的本地检查点继续。离线闭环、UA-2 门禁和官方资料核验均已记录；
+第 4 项真实理解调用仍需账户侧价格/硬停止证据、精确输入与模型确认以及新的
+一次性用户批准。未满足前不得读取真实 Key、启用 Provider 或发送请求。
 不重做 UA-1/U1-U3/W3-5/Omni 研究；保留四个 `tmp-debug-media*` 目录；
 不推送、不发布；不发送真实请求、不产生费用、不读真实 Key、不启用 Provider、
 不扩展音频、不改 `preserve_source`。

@@ -1,5 +1,100 @@
 # UA-2 Restricted Analysis Admission
 
+## Final Live-Call Preflight Evidence — 2026-09-22
+
+This is an audit and official-documentation checkpoint only. No credential was
+read, no provider was enabled, no private media was uploaded and no request was
+sent.
+
+### Officially qualified candidate
+
+The first understanding candidate is **`gemini-3.8-flash`**. Google's model
+page lists it as a stable model with text, image, video, audio and PDF inputs,
+text output, structured outputs and configurable thinking levels (`low`,
+`medium`, `high`). The model page also lists a 1,048,576-token input limit and
+65,536-token output limit. The model page does not establish GenBox's local
+H.264, silent-audio or ten-second policy; those remain stricter product-side
+guards. Source: Google AI for Developers, *Gemini 3.8 Flash*, accessed
+2026-09-22.
+
+### Interface and video protocol
+
+- Interface: `POST /v1beta/interactions` at the Gemini API endpoint, with the
+  model id above and input content containing a video plus text. The official
+  video-understanding guide demonstrates Files upload, file polling and an
+  Interactions request using the file URI and MIME type.
+- File path: upload through the Files API, poll `files.get`, and refuse to
+  submit until the file state is explicitly `ACTIVE`. `PROCESSING` is not
+  usable; `FAILED` is a terminal preparation failure. The official File API
+  resource defines these states.
+- Input limits from the official guide are broader than GenBox's boundary:
+  File API up to 20 GB paid/2 GB free, inline data under 100 MB, and short
+  inline videos under one minute. GenBox remains limited to a complete,
+  locally validated, silent H.264 MP4 of at most 10 seconds and 8 MiB. No
+  long-video upload, clipping, transcoding, audio mixing or
+  `preserve_source` change is allowed.
+- The official guide documents `video/mp4` MIME input but does not guarantee
+  every H.264 encoder/profile or verify silence. Codec and silent-output
+  compatibility therefore remain live evidence items, not claims of support.
+
+### Response and failure semantics
+
+The official Interactions resource defines `in_progress`, `requires_action`,
+`completed`, `failed`, `cancelled` and `incomplete` statuses. `incomplete` is
+the documented incomplete-result/truncation path (for example max-token
+exhaustion); the older `budget_exceeded` status is documented as deprecated in
+favor of `incomplete`. A non-streaming response is one interaction object with
+a `steps` array. The documented text success shape is a `model_output` step
+whose content contains a text item; the convenience `output_text` field is not
+used as a substitute for validating the raw REST envelope. Unknown status,
+missing steps, multiple/ambiguous model-output paths, refusal/error payloads,
+or truncated/incomplete results remain safe rejects. Agentic processing may add
+`processing_call`, `processing_result` and thought steps; the first bounded
+short-clip attempt therefore stays on the documented static path and retains
+the existing strict single-model-output parser.
+
+### Pricing and account evidence
+
+The current official pricing page lists `gemini-3.8-flash` standard paid
+pricing as $0.75 per 1M input tokens and $3.75 per 1M output tokens through
+December 31, 2026, changing to $1.50/$7.50 on January 1, 2027. Thinking tokens
+are included in output pricing, and Google's thinking guide states that billed
+response pricing is the sum of output and thinking tokens. These figures are
+price-card evidence only; the applicable account/tier, region and billing mode
+must still be verified immediately before any call.
+
+Google documents that ordinary alerts-only budgets do not automatically cap
+usage. Google also documents project/service spend caps for eligible Gemini API
+projects, but says enforcement is estimated, not instant, and in-flight
+requests may still accrue charges. Therefore the application cannot
+technically guarantee a hard `$5` invoice ceiling. A valid account-side spend
+cap or equivalent stop, project scope, propagation state and overage posture
+must be supplied and independently checked. `verified` fields remain
+declarations, not billing proof.
+
+### Final preflight checklist
+
+| Item | State before a real call |
+| --- | --- |
+| Code-enforced input ownership, complete silent MP4, <=10s, <=8MiB, no subrange | **Ready offline** |
+| No long-video upload, no transcode/clip/mix, preserve_source unchanged | **Ready offline** |
+| Fixed model id and Interactions/Files protocol | **Officially documented; live compatibility untested** |
+| File state ACTIVE before submit | **Code requirement; must be observed live** |
+| Raw response status/steps/text validation | **Code-enforced strict reject policy** |
+| Applicable price card and thinking-token treatment | **Official source found; account/tier still to verify** |
+| Account-side <=$5 hard stop | **Missing; ordinary budget alerts are insufficient** |
+| Real key read and Provider enablement | **Not approved** |
+| One exact request authorization | **Not approved** |
+
+Required user/account materials for a future approval: the selected Google
+project and billing mode, the applicable paid/free tier and region, a current
+price-card capture or export, an account/project-scoped spend-cap or equivalent
+hard-stop record with scope and effective time, and confirmation that no other
+consumer shares the cap. These materials must not include the API key.
+
+This checkpoint does not change DTOs, storage, providers, audio behavior or
+`preserve_source`, and it does not authorize UA-3 or a real request.
+
 ## Offline Credential/Cost Wiring Checkpoint — 2026-09-22
 
 The approved UA-2 section 3.2 items 1-3 are wired offline on top of `a9cbbfc`.
