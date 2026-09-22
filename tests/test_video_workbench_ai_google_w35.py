@@ -119,6 +119,10 @@ def test_preflight_is_fixture_bound_silent_and_does_not_authorize():
     assert result.files_upload_endpoint == FILES_UPLOAD_ENDPOINT
     assert result.interactions_endpoint == INTERACTIONS_ENDPOINT
     assert result.source_audio_streams == 0
+    assert (result.source_width, result.source_height) == (640, 360)
+    assert result.response_resolution == "360p"
+    assert result.response_aspect_ratio == "16:9"
+    assert result.response_delivery == "uri"
     assert result.output_audio_policy == "silent_required"
     assert result.real_request_approved is False
     assert result.submission_permit_available is True
@@ -173,10 +177,37 @@ def test_preflight_rejects_audio_and_private_paths(tmp_path):
         prepare_preflight(private, 0, 1_000_000, fixture_root=ROOT, probe=fake_probe)
 
 
+def test_preflight_rejects_canvas_without_exact_omni_output_mapping():
+    def unsupported(_path):
+        return {**fake_probe(_path), "width": 854, "height": 480}
+
+    with pytest.raises(W35Error):
+        prepare_preflight(SOURCE, 0, 2_000_000, fixture_root=ROOT, probe=unsupported)
+
+
+@pytest.mark.parametrize(("width", "height", "resolution", "ratio"), [
+    (640, 360, "360p", "16:9"), (360, 640, "360p", "9:16"),
+    (1280, 720, "720p", "16:9"), (720, 1280, "720p", "9:16"),
+    (1920, 1080, "1080p", "16:9"), (1080, 1920, "1080p", "9:16"),
+    (3840, 2160, "4k", "16:9"), (2160, 3840, "4k", "9:16"),
+])
+def test_preflight_maps_only_exact_supported_output_canvas(
+    width, height, resolution, ratio,
+):
+    def sized(_path):
+        return {**fake_probe(_path), "width": width, "height": height}
+
+    result = prepare_preflight(SOURCE, 0, 2_000_000, fixture_root=ROOT, probe=sized)
+    assert result.response_resolution == resolution
+    assert result.response_aspect_ratio == ratio
+    assert result.response_delivery == "uri"
+
+
 def test_payload_is_files_backed_video_edit_and_not_image_path():
     payload = build_interaction_payload(
         "https://generativelanguage.googleapis.com/v1beta/files/source1",
         "remove the red marker",
+        resolution="360p", aspect_ratio="16:9", delivery="uri",
     )
     assert payload["model"] == MODEL_ID
     assert payload["input"][0] == {
@@ -188,7 +219,10 @@ def test_payload_is_files_backed_video_edit_and_not_image_path():
         "text": "remove the red marker",
     }
     assert "generation_config" not in payload
-    assert "response_format" not in payload
+    assert payload["response_format"] == {
+        "type": "video", "resolution": "360p",
+        "aspect_ratio": "16:9", "delivery": "uri",
+    }
     assert "image" not in json.dumps(payload)
 
 
@@ -224,6 +258,7 @@ def test_transport_upload_submit_and_inline_receive_once(caplog, make_transport)
             assert body == build_interaction_payload(
                 "https://generativelanguage.googleapis.com/v1beta/files/source1",
                 "make the subject wave",
+                resolution="360p", aspect_ratio="16:9", delivery="uri",
             )
             return httpx.Response(200, content=inline_payload())
         raise AssertionError(request.url)

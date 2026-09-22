@@ -1,5 +1,35 @@
 # Current Project Status
 
+## UA-3 Live-Preflight Output Boundary Tightened / 2026-09-22
+
+- Continued from local checkpoint `2df3f75`; no real Key, request, upload,
+  Provider enablement, fee, push or release was performed.
+- Official Omni evidence shows named 360p/720p/1080p/4k outputs, 16:9 or 9:16,
+  a 720p default and default audio generation. The previous 640x360 trial plan
+  did not explicitly request a matching format and therefore could not support
+  a strict preserved-canvas claim.
+- W3-5 preflight now accepts only exact standard landscape/portrait canvases
+  for those four named resolutions. The request explicitly binds matching
+  resolution/aspect ratio plus URI delivery. Unsupported canvas is rejected
+  before credentials or a transport factory can exist.
+- Strict output qualification is unchanged: generated audio, changed canvas,
+  duration/codec mismatch or invalid bytes cannot be adopted. No audio removal,
+  mixing, resampling, fallback or `preserve_source` relaxation was added.
+- Focused W3-5/UA-3 tests: `84 passed in 31.87s`. This proves local request
+  construction and fail-closed behavior only, not Google output conformance.
+- Frozen-source full regression: `4202 passed, 1 warning, exit 0`; JUnit has
+  zero failures, errors and skips. Evidence and source hashes are under
+  `artifacts/ua3-preflight/`. Review is author static review plus automated
+  tests, not an independent reviewer audit.
+- Price-card information still does not prove a total <=5 USD invoice or an
+  effective account-side hard stop. The real-call gate remains closed pending
+  external account evidence and a fresh exact authorization.
+- Resume: retain this preflight checkpoint and the four untracked
+  `tmp-debug-media*` directories. Do not read a Key or send a request. After
+  frozen-source regression, the next external step is account/region/cost
+  evidence plus one nonsensitive source identity for a separately approved
+  single live attempt.
+
 ## UA-3a-c Offline Edit Handoff Implemented / 2026-09-22
 
 - USER-APPROVED: UA-3a-c offline-only implementation. No real Key was read, no

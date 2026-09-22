@@ -1,5 +1,51 @@
 # UA-3 Offline Edit Handoff Evidence
 
+## Live-preflight canvas and delivery tightening
+
+The official Omni guide documents named output resolutions (`360p`, `720p`,
+`1080p`, `4k`), `16:9`/`9:16` aspect ratios, a 720p default, and URI delivery
+for larger output. It also states that video output generates audio by default.
+Those facts do not prove exact output dimensions or silence for this product.
+
+The offline W3-5 preflight now accepts only source canvases that map to one
+standard named resolution and ratio: landscape or portrait 360p, 720p, 1080p
+or 4k. It explicitly requests the matching resolution/ratio and `delivery=uri`
+with `background=false`, `store=false` and `stream=false`. Any non-mappable
+canvas is rejected before credential access or transport construction.
+
+This is a request-boundary correctness improvement, not live compatibility
+evidence. The downloaded bytes still must fully decode and exactly satisfy the
+existing duration, canvas, codec and `audio_policy=silent` checks. An audio
+track, changed canvas or other policy mismatch remains private and cannot be
+adopted; no stripping, mixing, resampling or prompt-based exception exists.
+
+Focused preflight/handoff verification:
+
+```text
+py -m pytest -q tests/test_video_workbench_ai_google_w35.py \
+  tests/test_video_workbench_ai_ua3_handoff.py
+84 passed in 31.87s
+```
+
+Frozen-source full regression for this tightening:
+
+```text
+py -m pytest -q --junitxml=artifacts/ua3-preflight/full-regression.xml
+4202 passed, 1 warning in 1842.04s (0:30:42)
+exit 0
+JUnit: tests=4202, failures=0, errors=0, skipped=0
+```
+
+The local log, XML, exit code, run metadata and source hashes are retained in
+`artifacts/ua3-preflight/`. The warning remains the existing pytest JUnit
+xunit2 `record_property` compatibility warning in the full render envelope.
+
+Official evidence reviewed 2026-09-22: Google AI for Developers Omni guide,
+Gemini Omni Flash model page, Files API and Gemini API pricing. Price-card
+rates and maximum video duration still do not establish an enforceable total
+invoice ceiling or account hard stop. The live cost gate therefore remains
+closed.
+
 UA-3a-c were user-approved for isolated offline implementation only. This
 checkpoint does not authorize or perform a real Google request, credential
 read, private upload, Provider registration, charge, push or release.
@@ -84,8 +130,8 @@ not an independent reviewer audit.
 - No real edit credential, upload or model request is enabled. There is no
   normal UI or default dispatcher registration for the controlled adapter.
 - Exact account/region eligibility, current Files/Interactions compatibility,
-  generated output bounds, silence, edit quality, retention and remote cleanup
-  require a separately authorized live trial.
+  named-resolution output behavior, silence, edit quality, retention and
+  remote cleanup require a separately authorized live trial.
 - W3-5's application cap and `verified` declarations are not a billing hard
   stop. The price card, worst-case estimate and effective account-side control
   remain required; a <=5 USD invoice cannot currently be technically
@@ -95,7 +141,7 @@ not an independent reviewer audit.
 
 ## Recovery
 
-Resume from the local checkpoint recorded in `docs/STATUS.md`. Verify HEAD and
+Resume from the latest local checkpoint recorded in `docs/STATUS.md`. Verify HEAD and
 status, preserve the four `tmp-debug-media*` directories, and read this file
 with the UA-3 proposal. Do not repeat the accepted offline implementation or
 full regression. The next package must be a separate evidence/authorization

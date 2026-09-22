@@ -80,6 +80,11 @@ class W35Preflight:
     selected_out_us: int
     selected_duration_us: int
     source_audio_streams: int
+    source_width: int
+    source_height: int
+    response_resolution: str
+    response_aspect_ratio: str
+    response_delivery: str
     output_mime_types: tuple[str, ...]
     output_audio_policy: str
     cost_cap_usd: str
@@ -99,6 +104,11 @@ class W35Preflight:
             "selected_out_us": self.selected_out_us,
             "selected_duration_us": self.selected_duration_us,
             "source_audio_streams": self.source_audio_streams,
+            "source_width": self.source_width,
+            "source_height": self.source_height,
+            "response_resolution": self.response_resolution,
+            "response_aspect_ratio": self.response_aspect_ratio,
+            "response_delivery": self.response_delivery,
             "output_mime_types": list(self.output_mime_types),
             "output_audio_policy": self.output_audio_policy,
             "cost_cap_usd": self.cost_cap_usd,
@@ -290,16 +300,42 @@ def prepare_preflight(
     cap = _decimal(cost_cap_usd, field="cost_cap_usd")
     if cap > COST_CAP_USD:
         _reject("费用上限不得超过已批准的 5 USD。")
+    response = _response_format(facts.width, facts.height)
     return W35Preflight(
         MODEL_ID, FILES_UPLOAD_ENDPOINT, INTERACTIONS_ENDPOINT,
         facts.mime_type, facts.byte_length, facts.duration_us,
         selected_in_us, selected_out_us, selected_duration,
-        facts.audio_streams, ("video/mp4",), "silent_required",
+        facts.audio_streams, facts.width, facts.height,
+        response["resolution"], response["aspect_ratio"], response["delivery"],
+        ("video/mp4",), "silent_required",
         format(cap, "f"), False, True, True,
     )
 
 
-def build_interaction_payload(file_uri: str, instruction: str) -> dict[str, object]:
+def _response_format(width: int, height: int) -> dict[str, str]:
+    formats = {
+        (640, 360): ("360p", "16:9"), (360, 640): ("360p", "9:16"),
+        (1280, 720): ("720p", "16:9"), (720, 1280): ("720p", "9:16"),
+        (1920, 1080): ("1080p", "16:9"), (1080, 1920): ("1080p", "9:16"),
+        (3840, 2160): ("4k", "16:9"), (2160, 3840): ("4k", "9:16"),
+    }
+    selected = formats.get((width, height))
+    if selected is None:
+        _reject("源画布无法映射到 Omni 的精确输出规格；禁止提交。")
+    return {
+        "type": "video", "resolution": selected[0],
+        "aspect_ratio": selected[1], "delivery": "uri",
+    }
+
+
+def build_interaction_payload(
+    file_uri: str,
+    instruction: str,
+    *,
+    resolution: str,
+    aspect_ratio: str,
+    delivery: str,
+) -> dict[str, object]:
     """Build only the Files-backed video-edit request, never image input."""
     if not isinstance(file_uri, str) or not _FILE_NAME.fullmatch(file_uri.rsplit("/v1beta/", 1)[-1]):
         _reject("Files 视频引用无效。")
@@ -312,6 +348,10 @@ def build_interaction_payload(file_uri: str, instruction: str) -> dict[str, obje
         _reject("Files 视频引用未通过安全校验。")
     if not isinstance(instruction, str) or not instruction.strip() or len(instruction) > 32_768:
         _reject("审核后的编辑指令无效。")
+    if resolution not in {"360p", "720p", "1080p", "4k"} or (
+        aspect_ratio not in {"16:9", "9:16"} or delivery != "uri"
+    ):
+        _reject("Omni 输出规格无效。")
     return {
         "model": MODEL_ID,
         "input": [
@@ -321,6 +361,10 @@ def build_interaction_payload(file_uri: str, instruction: str) -> dict[str, obje
         "background": False,
         "store": False,
         "stream": False,
+        "response_format": {
+            "type": "video", "resolution": resolution,
+            "aspect_ratio": aspect_ratio, "delivery": delivery,
+        },
     }
 
 
@@ -652,7 +696,12 @@ class GoogleOmniW35Transport:
             self._submitted = True
         file_name = _file_name(file_name)
         file_uri = f"{GOOGLE_BASE}/{file_name}"
-        payload = build_interaction_payload(file_uri, instruction)
+        payload = build_interaction_payload(
+            file_uri, instruction,
+            resolution=self.preflight.response_resolution,
+            aspect_ratio=self.preflight.response_aspect_ratio,
+            delivery=self.preflight.response_delivery,
+        )
         self._record("submitting")
         try:
             with self._client(
