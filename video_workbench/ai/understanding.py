@@ -12,8 +12,10 @@ import os
 import stat
 import threading
 import time
+from types import MethodType
 
 from . import records as r
+from .admission import controlled_profile
 from .contracts import AIContractError
 from .presets import PROPERTIES, validate_edits, validate_preset_shape
 from .runner import AIRunner, FixtureCallbacks, FixtureReceipt
@@ -195,7 +197,7 @@ def build_request(context, source):
         or profile["adapter_id"] != ADAPTER or profile["model_id"] != MODEL
         or profile["endpoint_revision"] != REVISION
         or profile["capability_revision"] != REVISION
-        or profile["evidence"]["level"] != "fixture"
+        or (profile["evidence"]["level"] != "fixture" and not controlled_profile(profile))
         or PROTOCOL_REF not in profile["evidence"]["source_refs"]
         or binding["profile_digest"] != r.make_value("profile", profile)["digest"]
         or binding["references"] or binding["parameter_values"]
@@ -284,6 +286,8 @@ class OfflineUnderstanding:
         self.submit_count = 0
 
     def _check(self, context, *, submitted):
+        if type(self) is OfflineUnderstanding and context["profile"]["evidence"]["level"] != "fixture":
+            _reject()
         runner = AIRunner(self.workflow, FixtureCallbacks(submit=self.submit))
         snapshot, task, submit, plan = runner._task(self.owner, context["task_id"])
         expected = runner._context(task["task_id"], snapshot, submit, plan)
@@ -341,3 +345,164 @@ class OfflineUnderstanding:
 
     def callbacks(self):
         return FixtureCallbacks(submit=self.submit, prepare=self.prepare)
+
+
+class AnalysisAuthority:
+    """Explicit in-memory grants for one service/root and consent-bound task.
+
+    This internal issuer is not an HTTP API or proof of account/budget approval.
+    A future live runner must obtain separate external approval before issuing.
+    No permit, factory or remote handle is persisted.
+    """
+
+    def __init__(self, workflow, owner):
+        self.workflow, self.owner = workflow, owner
+        self._grants = {}
+        self._issued_consents = set()
+        self._lock = threading.RLock()
+        self._root()
+
+    def _root(self):
+        root = self.workflow.controlled_analysis_root
+        if root is None or root != self.workflow.service.media.root.resolve(strict=True):
+            _reject()
+        return root
+
+    def issue(self, task_id):
+        with self.workflow._locked(self.owner), self._lock:
+            runner = AIRunner(self.workflow, FixtureCallbacks(submit=lambda *_: None))
+            snapshot, task, submit, plan = runner._task(self.owner, task_id)
+            context = runner._context(task_id, snapshot, submit, plan)
+            if not controlled_profile(context["profile"]) or (
+                context["operation"] != "analysis" or task["state"] != "queued"
+                or task["post_boundary"] != "not_reached" or task["cancel_requested"]
+            ):
+                _reject()
+            return self._issue(submit["consent_id"], r.digest(plan), r.digest(context))
+
+    def _issue(self, consent_id, plan_digest, context_digest=None):
+        if consent_id in self._issued_consents:
+            _reject()
+        token = object()
+        self._grants[token] = {
+            "consent_id": consent_id, "plan_digest": plan_digest,
+            "context_digest": context_digest, "root": self._root(),
+            "issued": time.monotonic(),
+        }
+        self._issued_consents.add(consent_id)
+        return token
+
+    def issue_consent(self, consent_id):
+        """Arm one reviewed consent before dispatcher creates its durable task."""
+        from contextlib import ExitStack
+
+        with self.workflow._locked(self.owner), self._lock, ExitStack() as resources:
+            snapshot, consent = self.workflow._locate(
+                self.owner, "consents", "consent_id", consent_id,
+            )
+            _, plan = self.workflow._locate_plan(self.owner, consent["plan"])
+            profile = self.workflow._value(snapshot, plan["binding"]["profile_digest"], "profile")
+            if consent["plan"]["operation"] != "analysis" or not controlled_profile(profile) or any(
+                item["consent_id"] == consent_id for item in snapshot["submits"]
+            ):
+                _reject()
+            self.workflow._revalidate(self.owner, snapshot, plan, resources)
+            return self._issue(consent_id, r.digest(plan))
+
+    def check(self, context, token, *, consume=False):
+        with self._lock:
+            grant = self._grants.get(token)
+            if grant is None or grant["root"] != self._root() or (
+                time.monotonic() - grant["issued"] > MAX_SECONDS
+            ):
+                _reject()
+            runner = AIRunner(self.workflow, FixtureCallbacks(submit=lambda *_: None))
+            snapshot, task, submit, plan = runner._task(self.owner, context["task_id"])
+            if submit["consent_id"] != grant["consent_id"] or (
+                r.digest(plan) != grant["plan_digest"]
+                or context != runner._context(task["task_id"], snapshot, submit, plan)
+                or task["state"] not in {"queued", "submitted"}
+                or task["cancel_requested"]
+            ):
+                _reject()
+            digest = r.digest(context)
+            if grant["context_digest"] is not None and grant["context_digest"] != digest:
+                _reject()
+            grant["context_digest"] = digest
+            if consume:
+                del self._grants[token]
+
+
+class ControlledUnderstanding(OfflineUnderstanding):
+    """Allowlisted synchronous hook; no default client or credential reader.
+
+    A supplied factory is trusted server code. It is invoked only after the
+    durable task boundary and single-use grant, and returns a callable accepting
+    request bytes and returning (HTTP status, bounded REST bytes).
+    Offline tests supply synthetic callbacks and deny all socket connections.
+    """
+
+    def __init__(self, authority, permit, *, client_factory):
+        if type(authority) is not AnalysisAuthority or not callable(client_factory):
+            _reject()
+        super().__init__(authority.workflow, authority.owner, suggestion=b"{}")
+        self.authority, self.permit = authority, permit
+        self._client_factory = client_factory
+
+    def admit(self, workflow, owner, context):
+        if workflow is not self.workflow or owner != self.owner or (
+            not controlled_profile(context["profile"]) or context["operation"] != "analysis"
+        ):
+            _reject()
+        self.authority.check(context, self.permit)
+
+    @contextmanager
+    def prepare(self, context):
+        self.admit(self.workflow, self.owner, context)
+        with super().prepare(context):
+            yield
+
+    def submit(self, context, uploaded):
+        with self.workflow._locked(self.owner), self._lock:
+            snapshot, _, submit, plan = self._check(context, submitted=True)
+            from contextlib import ExitStack
+            with ExitStack() as resources:
+                AIRunner(self.workflow, self.callbacks())._check_boundary(
+                    self.owner, snapshot, submit, plan, resources,
+                )
+            prepared = self._prepared.pop(context["task_id"], None)
+            if uploaded is not None or prepared is None or prepared[0] != r.digest(context) or (
+                time.monotonic() - prepared[2] > MAX_SECONDS
+            ):
+                _reject()
+            self.authority.check(context, self.permit, consume=True)
+            self.submit_count += 1
+        # No injected code is invoked until both durable and in-memory checks pass.
+        client = self._client_factory()
+        status, raw = client(prepared[1])
+        # A late synchronous return cannot be accepted. Blocking I/O deadlines
+        # still belong to the separately qualified future transport.
+        if time.monotonic() - prepared[2] > MAX_SECONDS:
+            _reject()
+        preset = _json(context["compiled_instruction"].encode(), 256 * 1024)["preset_id"]
+        result = parse_remote_response(raw, http_status=status, preset_id=preset)
+        return FixtureReceipt("complete", result=result)
+
+
+def admit_callbacks(workflow, owner, context, callbacks):
+    """Prevent direct runner/dispatcher or fixture callback bypass."""
+    adapter = callbacks.submit.__self__ if type(callbacks.submit) is MethodType else None
+    controlled = context["profile"]["evidence"]["level"] != "fixture"
+    if not controlled:
+        if type(adapter) is ControlledUnderstanding:
+            _reject()
+        return
+    if type(adapter) is not ControlledUnderstanding or (
+        callbacks.submit.__func__ is not ControlledUnderstanding.submit
+        or type(callbacks.prepare) is not MethodType
+        or callbacks.prepare.__self__ is not adapter
+        or callbacks.prepare.__func__ is not ControlledUnderstanding.prepare
+        or any(hook is not None for hook in (callbacks.upload, callbacks.poll, callbacks.download))
+    ):
+        _reject()
+    ControlledUnderstanding.admit(adapter, workflow, owner, context)

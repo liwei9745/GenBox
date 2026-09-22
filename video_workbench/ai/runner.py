@@ -1,4 +1,4 @@
-"""Explicitly injected in-process fixtures, never a network/provider adapter."""
+"""Explicit trusted callbacks with durable, analysis-scoped UA-2 admission."""
 
 from contextlib import ExitStack
 from copy import deepcopy
@@ -14,7 +14,7 @@ from ..projects import schema
 
 @dataclass(frozen=True)
 class FixtureReceipt:
-    """Trusted simulated receipt; handles and raw results stay in memory."""
+    """Internal receipt shape; provenance comes from the bound profile, not this name."""
 
     status: str
     handle: object = None
@@ -33,7 +33,7 @@ class FixtureCallbacks:
 
 
 class AIRunner:
-    """One explicit local execution, bounded polling and no retry of dispatch."""
+    """One explicit execution, bounded polling and no retry of dispatch."""
 
     def __init__(self, workflow, callbacks, *, stop_event=None):
         if type(callbacks) is not FixtureCallbacks or not callable(callbacks.submit):
@@ -242,6 +242,16 @@ class AIRunner:
             self.service._ai_active[task_id] = token
         try:
             with ExitStack() as resources:
+                try:
+                    from .understanding import admit_callbacks
+                    with flow._locked(owner):
+                        snapshot, _, submit, plan = self._task(owner, task_id)
+                        admit_callbacks(
+                            flow, owner, self._context(task_id, snapshot, submit, plan),
+                            self.callbacks,
+                        )
+                except Exception:
+                    return self._finish_unknown(owner, task_id)
                 if self.callbacks.prepare is not None:
                     try:
                         with flow._locked(owner):

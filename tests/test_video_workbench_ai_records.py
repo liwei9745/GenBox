@@ -388,7 +388,7 @@ def test_transport_policy_is_fixture_only_and_preserves_delivery(delivery):
 @pytest.mark.parametrize("field,value", [
     ("policy_version", True), ("policy_version", 2), ("profile_digest", "a" * 64),
     ("media_delivery", "guess"), ("media_delivery", None),
-    ("evidence_level", "live_scoped"), ("extra", "vendor_option"),
+    ("evidence_level", "unqualified"), ("extra", "vendor_option"),
 ])
 def test_transport_policy_rejects_unapproved_fields(field, value):
     reject(records.make_value, "transport_policy", transport_policy(**{field: value}))

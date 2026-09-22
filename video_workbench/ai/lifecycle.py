@@ -6,10 +6,12 @@ from datetime import timedelta
 from functools import wraps
 import shutil
 import stat
+from pathlib import Path
 from types import MappingProxyType
 import uuid
 
 from . import records as r, validation as v
+from .admission import controlled_profile, transport_matches
 from .contracts import AIContractError, ClipFact, SourceFact, ValidationContext
 from .intents import _context, validate_intent
 from .presets import compile_review
@@ -57,12 +59,19 @@ class AIWorkflow:
     """Private lifecycle; only a separately injected offline runner dispatches."""
 
     def __init__(self, asset_service, *, profiles=None, output_policies=None,
-                 transport_policies=None, store=None):
+                 transport_policies=None, store=None, controlled_analysis_root=None):
         self.service = asset_service
         self.store = store or AIStore(asset_service)
         self.profiles = profiles if profiles is not None else MappingProxyType({})
         self.output_policies = output_policies if output_policies is not None else MappingProxyType({})
         self.transport_policies = transport_policies if transport_policies is not None else MappingProxyType({})
+        # Explicit server-side isolation opt-in; never derived from a browser DTO.
+        self.controlled_analysis_root = None
+        if controlled_analysis_root is not None:
+            root = Path(controlled_analysis_root)
+            if not root.is_absolute() or root.resolve(strict=True) != asset_service.media.root.resolve(strict=True):
+                raise ValueError("isolated analysis root mismatch")
+            self.controlled_analysis_root = root.resolve(strict=True)
         # An explicitly constructed workflow is the service's current private
         # AI coordinator. Tests inject fixture profiles this way; production
         # constructs exactly one default workflow. Keep the candidate service
@@ -121,7 +130,12 @@ class AIWorkflow:
             raise _fail("unsupported_capability", "lookup", field="profile")
         profile = v.validate_profile(raw)
         if profile.profile_id != profile_id or profile.operation != operation or (
-            profile.readiness == "unavailable" or profile.evidence.level != "fixture"
+            profile.readiness == "unavailable" or (
+                profile.evidence.level != "fixture" and not (
+                    controlled_profile(profile.as_dict())
+                    and self.controlled_analysis_root == self.service.media.root.resolve(strict=True)
+                )
+            )
         ):
             raise _fail("unsupported_capability", "preflight", field="profile")
         return profile
@@ -225,7 +239,9 @@ class AIWorkflow:
         if transport_raw is None:
             raise _fail("unsupported_capability", "preflight", field="transport")
         transport = r.make_value("transport_policy", transport_raw)
-        if transport_raw["profile_digest"] != profile_value["digest"]:
+        if transport_raw["profile_digest"] != profile_value["digest"] or not transport_matches(
+            profile.as_dict(), transport_raw,
+        ):
             raise _fail("conflict", "preflight", field="transport")
         output = None
         if profile.operation == "video_edit":

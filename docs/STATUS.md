@@ -7,8 +7,18 @@
 - Scope: exact understanding adapter analysis qualification, controlled_live
   disclosure, single-use permit/durable execution boundary, explicit analysis
   acceptance; reuse existing stores. UA-3/edit admission remains unchanged.
-- Work in progress: align approved contract amendments, implement and test
-  fail-closed isolated admission, then freeze source and run full regression.
+- Implemented: exact analysis eligibility, controlled_live disclosure, explicit
+  isolated-root opt-in, single-use consent/task grants and durable-before-factory
+  execution. Existing explicit acceptance and history reused; no edit grant.
+- Evidence: combined 552 passed (432.08s), final focused 50 passed (100.36s),
+  both exit 0. Includes four real child restart cases and desktop/narrow browser
+  synthetic review. Full frozen repository regression remains pending.
+- Review: author self-review, not independent audit. Real HTTP transport,
+  credential injection, external authorization/cost verification and UA-3
+  remain undelivered. Default users still cannot call a real model.
+- Next: freeze source and run full regression once, retain log/XML/exit/meta,
+  then final documentation checkpoint and stop. Details and exact future
+  one-call prerequisites: `VIDEO-WORKBENCH-UA2-OFFLINE-EVIDENCE.md`.
   UA-1/U1-U3 prior evidence is not being repeated as research.
 - No real request, fees, Key reads, private upload, Provider activation,
   retry/model switching, audio or preserve_source changes, push or release.

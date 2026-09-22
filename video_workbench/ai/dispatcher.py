@@ -1,4 +1,4 @@
-"""Service-owned offline AI execution for explicitly injected fixtures."""
+"""Service-owned explicit callbacks; runner enforces UA-2 analysis admission."""
 
 from copy import deepcopy
 import threading
@@ -10,7 +10,7 @@ from ..media.ingest import _fail
 
 
 class AIDispatcher:
-    """Bounded runner ownership; no default callbacks and no network transport."""
+    """Bounded runner ownership; no default callbacks or built-in transport."""
 
     def __init__(self, service, callbacks, *, max_workers=2):
         if type(callbacks) is not FixtureCallbacks:

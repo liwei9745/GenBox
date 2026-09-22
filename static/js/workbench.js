@@ -126,7 +126,8 @@
     byId('wbAIOrigin').textContent = ai.dirty ? '手工填写 · 未保存' :
       ai.instruction ? (ai.instruction.target_origin === 'manual' ? '手工填写 · 已保存' : '已审阅分析结果') : '手工填写';
     byId('wbAIAvailability').textContent = ai.mode === 'offline_fixture' ?
-      '隔离模拟测试 · 非真实 AI' : 'AI 理解/编辑不可用';
+      '隔离模拟测试 · 非真实 AI' : ai.mode === 'controlled_live' ?
+      '受控分析准入 · 真实调用仍需单独授权' : 'AI 理解/编辑不可用';
     byId('wbAISave').disabled = !clean || !clip || ai.busy || ai.loading;
     byId('wbAIRestore').disabled = !project || ai.busy || ai.loading;
     byId('wbAIRange').disabled = !clip || saving || editing || ai.busy;
@@ -225,9 +226,10 @@
       if (!active) return;
       ai.profiles = value.profiles; ai.mode = value.execution_mode;
       var select = byId('wbAIProfile'), previous = select.value;
-      select.replaceChildren(new Option('AI 理解/编辑不可用', ''));
+      select.replaceChildren(new Option(ai.profiles.length ? '选择分析或编辑能力' : 'AI 理解/编辑不可用', ''));
       ai.profiles.forEach(function (profile) {
-        select.add(new Option((profile.operation === 'video_understand' ? '理解' : '编辑') + ' · ' + profile.model_id + ' · 隔离模拟', profile.profile_id));
+        select.add(new Option((profile.operation === 'video_understand' ? '理解' : '编辑') + ' · ' + profile.model_id +
+          (profile.evidence_level === 'fixture' ? ' · 隔离模拟' : ' · 受控分析'), profile.profile_id));
       });
       select.value = ai.profiles.some(function (item) { return item.profile_id === previous; }) ? previous : '';
       aiParameters(false); aiRender();
@@ -312,7 +314,8 @@
   function aiShowPlan(plan, signature) {
     var host = byId('wbAIReview'); host.replaceChildren();
     var detail = element('dl', 'wb-ai-review');
-    aiDetail(detail, '执行环境', '隔离模拟测试，非真实 AI');
+    aiDetail(detail, '执行环境', plan.disclosure.execution_mode === 'offline_fixture' ?
+      '隔离模拟测试，非真实 AI' : '受控分析，真实调用需单独授权');
     aiDetail(detail, '指令', plan.instruction.user_instruction);
     aiDetail(detail, '目标描述', plan.instruction.target_description);
     aiDetail(detail, '来源', plan.instruction.target_origin === 'manual' ? '手工填写' : '已审阅分析结果');
@@ -391,7 +394,8 @@
         });
         cancel.disabled = task.cancel_requested; row.append(cancel);
       }
-      if (task.result && task.result.kind === 'analysis') row.append(button('审阅模拟分析', function () { aiReviewAnalysis(task); }));
+      if (task.result && task.result.kind === 'analysis') row.append(button(
+        ai.mode === 'offline_fixture' ? '审阅模拟分析' : '审阅分析建议', function () { aiReviewAnalysis(task); }));
       if (task.result && task.result.kind === 'candidate') row.append(button('比较私有候选', function () { aiCompare(task.result.candidate_id); }));
       host.append(row);
     });
@@ -405,15 +409,17 @@
       if (!active || epoch !== ai.epoch || pid !== ai.projectID) return;
       var host = byId('wbAIReview'); host.replaceChildren();
       var detail = element('dl', 'wb-ai-review');
-      aiDetail(detail, '来源', '隔离模拟分析，非真实 AI');
+      var simulated = bound.disclosure.execution_mode === 'offline_fixture';
+      aiDetail(detail, '来源', simulated ? '隔离模拟分析，非真实 AI' : '受控分析结果，须人工核对');
       ['target_description', 'changes', 'preserve', 'ambiguity', 'unresolved'].forEach(function (key) { aiDetail(detail, key, result[key]); });
-      var accept = button('明确接受此模拟目标', async function () {
+      var accept = button(simulated ? '明确接受此模拟目标' : '明确接受此分析目标', async function () {
         if (ai.busy || epoch !== ai.epoch || ai.dirty || !cleanExportProject()) return;
         ai.busy = true; accept.disabled = true; aiRender();
         try {
           var value = await json('/ai/analyses/' + result.analysis_id + '/accept', { method: 'POST',
             json: { expected_instruction_revision: result.input_instruction_revision } });
-          if (active && epoch === ai.epoch && pid === ai.projectID) { ai.clipID = value.clip_id; aiFill(value); aiNotice('模拟目标已明确接受，编辑仍需独立预检与确认。'); }
+          if (active && epoch === ai.epoch && pid === ai.projectID) { ai.clipID = value.clip_id; aiFill(value); aiNotice(
+            (simulated ? '模拟目标' : '分析目标') + '已明确接受，编辑仍需独立预检与确认。'); }
         } catch (error) { aiNotice(message(error)); }
         finally { ai.busy = false; aiRender(); }
       });

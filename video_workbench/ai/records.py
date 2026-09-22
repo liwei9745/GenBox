@@ -345,7 +345,7 @@ def _value(kind, value):
         number(value["policy_version"], 1, 1)
         hash_id(value["profile_digest"])
         enum(value["media_delivery"], "none inline_post separate_upload")
-        enum(value["evidence_level"], "fixture")
+        enum(value["evidence_level"], "fixture documented live_scoped")
 
 
 def make_value(kind, value):
@@ -531,7 +531,10 @@ def _closure(data, indexes):
         kind, raw = item["content"]["kind"], item["content"]["value"]
         if kind in {"transport_policy", "output_policy"}:
             profile = value(raw["profile_digest"], "profile")
-            if profile["evidence"]["level"] != "fixture":
+            from .admission import transport_matches
+            if (kind == "output_policy" and profile["evidence"]["level"] != "fixture") or (
+                kind == "transport_policy" and not transport_matches(profile, raw)
+            ):
                 invalid()
         elif kind == "intent":
             profiles = [entry["content"]["value"] for entry in data["values"]

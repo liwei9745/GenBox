@@ -6,6 +6,7 @@ from copy import deepcopy
 
 from . import records as r
 from . import validation as v
+from .admission import execution_mode
 from .lifecycle import _port
 from ..media import MediaIngestError
 from ..media.ingest import _fail
@@ -105,7 +106,10 @@ class AIViews:
             # but an injected fixture registry is truthfully disclosed.
             return {
                 "profiles": profiles,
-                "execution_mode": "offline_fixture" if profiles else "unavailable",
+                "execution_mode": (
+                    "controlled_live" if any(p["evidence_level"] != "fixture" for p in profiles)
+                    else "offline_fixture" if profiles else "unavailable"
+                ),
             }
 
     @_port
@@ -176,7 +180,7 @@ class AIViews:
                     **deepcopy(profile.as_dict()["disclosure"]),
                     "media_delivery": transport["media_delivery"],
                     "source_audio_may_be_uploaded": transport["media_delivery"] != "none",
-                    "execution_mode": "offline_fixture",
+                    "execution_mode": execution_mode(profile_raw),
                 },
                 "expected_output": expected_output_view(output),
                 "authorized_actions": actions,
