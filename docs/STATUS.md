@@ -24,7 +24,7 @@
   in 2132.34s**, exit **1**. XML: 4125 tests, 1 failure, 0 errors/skips.
   Same timeline action P95 failure: **114.7ms > 100ms** (first full run 118.2ms).
   Project-open maximum 63.1ms passes 2000ms. No threshold/source changes.
-- Bounded diagnosis from `3bb55a0` completed across three authorized rounds.
+- Bounded diagnosis from `3bb55a0` completed across four authorized rounds.
   All >100ms samples in the full failures were MoveRight (17 / 12); Undo/Redo
   had none. P95 calculation is correct. MoveRight awaits fresh
   metadata/owner/content validation before applying the draft; no check or
@@ -46,11 +46,17 @@
   had a 180.8ms first metadata request while click handling was 2.2ms. This
   localizes the wait to in-process `/assets/{id}` verification, not the click
   handler or browser rendering.
-- Still BLOCKED: the exact global-state mechanism that makes full collection
-  slow the asset verification path is unresolved. Candidate explanations are
-  imported module singletons, cached objects, background threads/locks or
-  memory footprint. No source change is justified and none was made.
-  Do not replace historical full failures with the smaller passing rounds.
+- Round 4 collection bisection (same probe, unchanged assertion, only the
+  exact performance test): 61/62-file halves pass (P95 66.9/71.0ms), while
+  68/75/90-file subsets and full collection fail (P95 117.2/138.8/124.4/124.5ms).
+  This rules out a single offending module and identifies a cumulative
+  collection-volume threshold between 62 and 68 test files. Failing runs keep
+  Undo/Redo maxima below 100ms; only MoveRight crosses the gate.
+- Root cause now localized: MoveRight awaits in-process asset verification
+  (`/assets/{id}` owner/reference/content checks), whose tail latency rises
+  with cumulative import footprint in this memory-constrained host. The asset
+  verification is correct and must not be weakened. No source change is
+  justified and none was made.
 - No production or existing test changes; source remains `7f2599b`.
   Added only opt-in `scripts/timeline_performance_probe.py` plus evidence docs.
   No justified fix, therefore no post-fix full regression. Actual default user
@@ -59,10 +65,11 @@
   fixture isolation and diagnostic data plus artifact reconciliation; NOT
   independent audit. Original full-suite failure artifacts remain intact.
 - STOP / RESUME: save this local diagnostic/document checkpoint. No test is
-  still running. Next minimum experiment, pending user direction: bisect the
-  collected test modules (still executing only the exact performance test) to
-  identify which import introduces the slowdown. Do not run it automatically or
-  launch another blind full regression.
+  still running. The next step is a user decision, not more bisection: keep
+  the gate and record the blocker as environment-sensitive; isolate the
+  performance test from full-suite collection; or re-evaluate the 100ms P95
+  criterion against in-process server verification plus real content hashing.
+  None is applied without approval. Do not launch another blind full regression.
   Minimal controlled understanding HTTP transport is outlined in the evidence
   doc only; no transport implementation, credentials or live call is authorized.
 - Details and exact future one-call prerequisites:

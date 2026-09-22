@@ -7,8 +7,9 @@ Status: final focused tests PASS; both frozen full-repository runs returned
 4124 passed/1 failed. The separate performance rerun passed, but the same
 performance gate failed again in the authorized full rerun. Closure BLOCKED.
 Two subsequently authorized targeted diagnostic rounds passed, and a third
-full-collection/execution-only round reproduced the failure. No production fix
-was made.
+full-collection/execution-only round reproduced the failure. A fourth authorized
+collection bisection localized it to cumulative import volume (threshold ~62-68
+test files), not a single module. No production fix was made.
 This is not live understanding acceptance, production enablement or UA-3.
 
 ## Implemented Boundary
@@ -335,10 +336,62 @@ uninstrumented frozen full acceptance run.
 - **Next minimum experiment, proposed only:** with the same probe and
   unchanged assertion, collect a bisected half of the test modules while
   executing only the exact performance test, to locate which module import
-  introduces the slowdown. This was NOT run; it requires fresh authorization.
+  introduces the slowdown. This was run under the following Round 4.
 - Round 3 artifacts: `artifacts/ua2-performance/collect-only.log`,
   `collect-only.xml`, `collect-only.exit.txt`, `collect-only-meta.txt`,
   `collect-only-probe.json`.
+
+### Round 4 Collection-Volume Bisection
+
+USER-AUTHORIZED continuation: bisect collected test modules, still executing
+only the exact performance test, to find which import introduces the slowdown.
+Same opt-in probe and unchanged 100ms assertion; no source/test change.
+
+- Result: there is no single offending module. Halved collections pass, while
+  larger collections reproducibly fail, identifying a collection-volume
+  threshold rather than one import. Every failing run keeps Undo/Redo maxima
+  below 100ms; only MoveRight crosses the gate.
+
+  | Collection | Exit | Overall P95 | MoveRight P95 | MoveRight max | Undo max | Redo max |
+  | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+  | 6 files (R2) | 0 | 69.6ms | 83.3ms | 99.7ms | 40.7ms | 39.4ms |
+  | 61 files (L1) | 0 | 66.9ms | 83.7ms | 102.8ms | 35.4ms | 35.5ms |
+  | 62 files (R1) | 0 | 71.0ms | 85.5ms | 97.8ms | 36.6ms | 35.0ms |
+  | 68 files | 1 | 117.2ms | 174.0ms | 179.9ms | 55.5ms | 66.0ms |
+  | 75 files | 1 | 138.8ms | 166.4ms | 172.1ms | 58.3ms | 50.5ms |
+  | 90 files | 1 | 124.4ms | 162.2ms | 169.8ms | 61.3ms | 63.7ms |
+  | Full collection (R3) | 1 | 120.2ms | 149.3ms | 229.0ms | 56.6ms | 53.0ms |
+  | Full collection (full2) | 1 | 124.5ms | 163.2ms | 200.2ms | 64.7ms | 56.1ms |
+
+- The threshold lies between 62 and 68 collected test files. R1 (62 files)
+  passes even though it contains the same boundary files that trigger when
+  added to L1, which rules out a specific module and points to cumulative
+  import footprint. Collection-phase peak process RSS was **151-163MB** for
+  full collection versus **111-116MB** for the halves; execution-phase peak
+  RSS was **218MB** versus **175-203MB**. Available RAM stayed low throughout
+  (~376MB-1.2GB) on a machine with long-lived Python/Chrome processes.
+- Proximate cause is unchanged: MoveRight awaits in-process asset verification
+  (`/assets/{id}` to owner/reference/content checks), and the failing runs show
+  server asset-read P95/max of 74.4/154.6ms (R3) versus 37.9/83.5ms or lower in
+  passing runs. The larger aggregate import state coincides with that tail
+  latency; the exact global mechanism (GC, memory/cache pressure, thread
+  scheduling) is not isolated to one line. No asset safety check was weakened.
+- **Eliminated:** P95 indexing, open-time, Undo/Redo, source/test drift,
+  predecessor execution, a single-module import, and a pure one-off flake.
+  Full collection failed 2/2 and 68/75/90-file subsets each failed, so the
+  failure is reproducible at sufficient collection volume, not random noise.
+- A mislabeled run `bisect-confirm-full-*` exists and must be disregarded:
+  a harness invocation bug made it collect only the single performance test
+  (it passed), so it is not full-collection evidence. It is retained with this
+  note rather than deleted.
+- **Next step is a decision, not more bisection.** The asset verification is
+  correct and must not be weakened. The gate is sensitive to test-collection
+  volume on this memory-constrained host. Candidate decisions for the user:
+  keep the gate and record UA-2 as environment-sensitive BLOCKED; isolate the
+  performance test from full-suite collection (test-infra change); or re-evaluate
+  the 100ms P95 criterion against in-process server verification plus real
+  content hashing (contract/test change). None of these is applied here.
+- Round 4 artifacts: `artifacts/ua2-performance/bisect-{L1,R1,L1-repeat,68,75,90,full2,confirm-full}-*`.
 
 Reproduction commands (historical, do not automatically rerun):
 
@@ -368,6 +421,33 @@ Round 3 SHA-256 under `artifacts/ua2-performance/`:
 | `collect-only.exit.txt` | `f1b2f662800122bed0ff255693df89c4487fbdcf453d3524a42d4ec20c3d9c04` |
 | `collect-only-meta.txt` | `5ce1bd5421c6ad54403ecc6236c89675130a96d7fb8fc5ea2d86ba67aee21b63` |
 | `collect-only-probe.json` | `03aad81ff1467b9cffed5a82efe73bbe7342fca77e321ae363dfad966eeb05fb` |
+
+Round 4 SHA-256 (probe/log/xml only; exit/meta retained locally):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `bisect-L1-probe.json` | `e4d1cd55ae895a369196793f08ab6715b9d2860136b3e28d67386a42680393cf` |
+| `bisect-L1.log` | `9a612f7a75562289f3a5f326b89f5683245dc232319d9dd307b90850b21e5720` |
+| `bisect-L1.xml` | `7406826837fdbbea4e450e5b9ec293352b800224c1fe6898dc349f0f998781c9` |
+| `bisect-R1-probe.json` | `1b332f22334861d98f2e616b8dcf85828fdd818f0307e93f6c8eb20a5ad8f4b9` |
+| `bisect-R1.log` | `3d142a9fc9f76f9d1c6c1e25811cd3d5019bf460b50ada96ea45184795afb1de` |
+| `bisect-R1.xml` | `40903aaf14cdf8a44676c1415dfee94ab1e8b20e6468be0ab82b06105db6ec96` |
+| `bisect-68-probe.json` | `d64de34c323ede2e164aac928f4fc6937c55b9cdf94ca705b19884ae416f23d7` |
+| `bisect-68.log` | `8fa86a49a56fbd14e22d98ae5ea13939e2e423f81fbfb3abd363e4140336d8a0` |
+| `bisect-68.xml` | `544b1307cbfe3784c0f6749b8601ab8bc31c3abe79cc52944ff8701720e12a58` |
+| `bisect-75-probe.json` | `5dfa6525e9c2afd8fde1744ff35a44874d41d54a6b01ce953a0dff30a0cd832a` |
+| `bisect-75.log` | `4519768728e2b36d05b7a27161c74da0a5bc07097b602de891508e34bc91c736` |
+| `bisect-75.xml` | `6258a268f6d7711aa7b76dc576cb0bcce6d98abd611029d035297383789fdd7b` |
+| `bisect-90-probe.json` | `169670ae9726c532fe0d881341d2a95cf2957915306763dc7234e030c0628862` |
+| `bisect-90.log` | `bad6360c4b96b1f2f33fc190319bf00fe6e8c85e22c3362af09908a2647b48a2` |
+| `bisect-90.xml` | `e008f8947a61a2a22e90790e1f6eff6ecd68150833146d8fae3be4fa55cfa837` |
+| `bisect-full2-probe.json` | `04910dbf6560314e9b6dd177290d2ca640e76f76a86edc7418f7f7359047d4d5` |
+| `bisect-full2.log` | `9adfd5cd7df9d010a689c2686a43dd6acd4331a6a296767b4ca81ccb514b9fbc` |
+| `bisect-full2.xml` | `0b1e89e399fa3ffe60bbc4e0e042d99e6cde0525cb26ee325dfccd8a4c965dca` |
+
+`bisect-confirm-full-*` is INVALID full-collection evidence (single-file
+collection due to a harness invocation bug); its pass is disregarded.
+`bisect-L1-repeat-*` corroborates the L1 pass and is retained without a table row.
 
 SHA-256 under `artifacts/ua2-performance/`:
 
@@ -457,17 +537,19 @@ Before one real understanding test, all of the following remain necessary:
 ## Recovery
 
 Continue only in the named worktree. Preserve four tmp-debug-media directories
-and unrelated files. Both full failures and all three diagnostic rounds are
+and unrelated files. Both full failures and all four diagnostic rounds are
 finished; no pytest session remains pending. Source/tests remain `7f2599b`;
 only the opt-in diagnostic harness and evidence docs were added/updated.
 Resume from this local diagnostic/document checkpoint, not from a new full run.
-UA-2 acceptance is still BLOCKED. Round 3 reproduced the failure under full
-collection with no predecessor execution; the slowdown localizes to the
-in-process asset verification path that MoveRight awaits, but the exact
-global-state mechanism is unresolved. Next specific action, only after user
-direction: a bounded collection bisection to identify which module import
-introduces the slowdown, writing a new artifact set without overwriting history.
-Do not repeat UA-1/U1-U3/Omni/W3-5 research or implement transport.
+UA-2 acceptance is still BLOCKED. The bisection established that the failure is
+reproducible at cumulative collection volume (~62-68 test files), not a single
+module, and the slowdown localizes to the in-process asset verification path
+that MoveRight awaits. The asset verification is correct and must not be
+weakened. The next step is a user decision among: keep the gate and record the
+blocker as environment-sensitive; isolate the performance test from full-suite
+collection; or re-evaluate the 100ms P95 criterion against in-process server
+verification. No further bisection or blind rerun is warranted without that
+decision. Do not repeat UA-1/U1-U3/Omni/W3-5 research or implement transport.
 The transport section is a separately approvable scope proposal, not authority
 to access credentials, send requests or enter UA-3.
 After this checkpoint STOP; no live request, fees, Key read,
