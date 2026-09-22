@@ -1,5 +1,49 @@
 # UA-2 Restricted Analysis Admission
 
+## Model-Independent Offline Capability Catalog — 2026-09-22
+
+This is a read-only capability directory, not a provider registry. The
+catalog is exposed by `video_workbench/ai/understanding_catalog.py` only to
+offline tests and documentation; the ordinary `AIWorkflow.profiles` mapping
+remains empty. A user-selected model is preflighted on its own entry. There is
+no automatic fallback or model switching.
+
+The local input boundary is unchanged for every candidate: a complete,
+server-owned silent H.264 MP4, at most 8 MiB and 10 seconds, full-source only,
+with `preserve_source` unchanged. No long-video packaging, clipping,
+transcoding, frame extraction, audio mixing or resampling is introduced here.
+
+| Layer | Provider/model | Input modes | Structured output / text path | Readiness | Pricing and retention evidence | Availability |
+| --- | --- | --- | --- | --- | --- | --- |
+| Gemini | `google/gemini-3.8-flash` | native video file, file ID | JSON schema documented; raw `steps[].model_output.content[].text` | Files must be explicitly `ACTIVE` | Video-input price is not published separately; account retention/region unverified | **blocked** |
+| Qwen | `qwen/qwen-vl-video-candidate` | native video/file or frame sequence candidate | Provider-specific path not sufficiently evidenced | Provider readiness not verified | Price, retention and regional evidence incomplete | **blocked** |
+| Doubao | `doubao/doubao-video-understanding-candidate` | `file_id`, `video_url` candidate | Structured response path not sufficiently evidenced | `ACTIVE` is retained as a verification target; not treated as proven | Price, retention and regional evidence incomplete | **blocked** |
+| OpenAI GPT | `openai/gpt-4o` | frame sequence only | Text/JSON response is documented for text/image workflows | No video-file readiness path | Video billing and account retention must be rechecked for a future frame contract | **blocked** |
+| GLM | `glm/glm-video-unknown` | none admitted | unknown | unknown | Official protocol/price/retention evidence missing | **unverified** |
+| MiniMax | `minimax/minimax-video-unknown` | none admitted | unknown | unknown | Official protocol/price/retention evidence missing | **unverified** |
+
+The strict rule is fail-closed: a missing key protocol, price category or
+retention/region fact keeps an entry blocked. The Gemini text-input price is
+not copied into a video-input field. `gemini-omni-1.1-flash` and Veo 3.1 are
+kept outside this directory's understanding layer because their documented
+roles are video generation/editing, not the understanding interface. OpenAI
+frame extraction is a separate input-contract proposal and is not implemented
+in this package.
+
+Official evidence ledger (accessed 2026-09-22): Google Gemini video
+understanding, Files API, Interactions API and pricing pages; Alibaba Cloud
+Model Studio Qwen multimodal/video documentation; Volcengine/BytePlus Doubao
+multimodal file/video documentation; OpenAI vision/image-input documentation.
+The Qwen and Doubao entries intentionally remain blocked where the public
+materials did not prove the complete protocol, price and retention chain for
+this product. GLM and MiniMax have no sufficient official chain recorded here.
+
+Offline evidence: `tests/test_video_workbench_understanding_catalog.py` covers
+all layers, Gemini's unknown video price, ACTIVE gating, OpenAI's frame-only
+classification, no-fallback preflight and defensive copies. These tests use
+no network, credentials or provider registry and do not establish live model
+compatibility or output quality.
+
 ## Final Live-Call Preflight Evidence — 2026-09-22
 
 This is an audit and official-documentation checkpoint only. No credential was
@@ -743,14 +787,21 @@ Before one real understanding test, all of the following remain necessary:
 Continue only in the named worktree. Preserve four tmp-debug-media directories
 and unrelated files. The environment-sensitive blocker is RESOLVED by the final
 full regression after memory release (4125 passed, 0 failed). UA-2 offline
-performance acceptance is no longer blocked. Source/tests remain `7f2599b`;
-only the opt-in diagnostic harness and evidence docs were added/updated.
+performance acceptance is no longer blocked. The model-independent catalog is
+offline-only; prior UA-2 source checkpoints remain unchanged and this package
+is saved at local checkpoint `03e318e`, containing only the catalog module,
+focused tests and evidence updates.
 The original failures are retained as historical evidence; they do not need
-further investigation. The next step is the separately authorized minimal
-controlled understanding HTTP transport package. Do not repeat
+further investigation. On resume, first run
+`PYTHONPATH=. python -m pytest -q
+tests/test_video_workbench_understanding_catalog.py`, then re-check the
+selected model's official protocol, price category and retention/region
+evidence. The next step is still a separately authorized minimal controlled
+understanding HTTP transport package. Do not repeat
 UA-1/U1-U3/Omni/W3-5 research or implement transport without fresh approval.
-The transport section is a separately approvable scope proposal, not authority
-to access credentials, send requests or enter UA-3.
+OpenAI frame extraction also requires a separate input-contract proposal. The
+transport section is a separately approvable scope proposal, not authority to
+access credentials, send requests or enter UA-3.
 After this checkpoint STOP; no live request, fees, Key read,
 private upload, Provider activation, retry/model switching, audio/preserve_source
 change, push or release.

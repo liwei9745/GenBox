@@ -1,5 +1,35 @@
 # Current Project Status
 
+## UA-2 Model-Independent Offline Catalog / 2026-09-22
+
+- Starting from local checkpoint `364abda`; no tracked source changes existed
+  before this package and the four `tmp-debug-media*` directories remain
+  untouched. No real Key was read, no Provider was enabled, no model request
+  was sent and no fee was created.
+- Added the read-only `video_workbench/ai/understanding_catalog.py` projection
+  and isolated tests. It reuses profile-shaped fields for Gemini, Qwen,
+  Doubao, OpenAI GPT, GLM and MiniMax without mutating the default profile
+  registry or adding DTO/storage/transport contracts.
+- Every entry carries input modes, structured-output status, raw response path,
+  readiness/ACTIVE requirement, limits, pricing status, retention/region
+  status, evidence references and `availability`. Missing price, protocol or
+  retention evidence is fail-closed. There is no fallback or automatic model
+  switching.
+- Gemini remains the only fully documented native-video protocol candidate but
+  is still **blocked** because the official video-input price and account-side
+  retention/region evidence are incomplete. Qwen and Doubao remain **blocked**;
+  OpenAI GPT is **blocked** and listed only as a future frame-sequence
+  candidate; GLM and MiniMax remain **unverified**. Omni/Veo are not
+  understanding entries.
+- Focused catalog test: `PYTHONPATH=. python -m pytest -q
+  tests/test_video_workbench_understanding_catalog.py` — **6 passed**, exit 0.
+  This is offline synthetic evidence only; no full regression was rerun.
+- Recovery: keep the catalog offline and default profiles empty. Before any
+  candidate can become callable, re-check official protocol, applicable price
+  category, retention/region evidence and the independent account-side $5
+  hard-stop; obtain a fresh explicit approval for one exact model. Do not add
+  frame extraction, provider registration or transport in this package.
+
 ## UA-2 Real-Call Preflight Evidence Closed / 2026-09-22
 
 - Resumed from `27ceed7`; this package is audit/documentation only. No real Key

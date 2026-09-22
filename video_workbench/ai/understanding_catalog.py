@@ -1,0 +1,240 @@
+"""Offline video-understanding capability catalog.
+
+This module is a read-only evidence projection, not a provider registry or a
+transport.  Entries deliberately use the same profile-shaped vocabulary as
+the existing AI capability records while keeping model-specific evidence out
+of the production ``profiles`` mapping.
+"""
+
+from copy import deepcopy
+import hashlib
+
+
+CATALOG_REVISION = 1
+
+# These are GenBox input guards, not claims about any vendor's maximums.
+LOCAL_INPUT_BOUNDARY = {
+    "container": "mp4",
+    "video_codec": "h264",
+    "audio": "silent_only",
+    "max_bytes": 8 * 1024 * 1024,
+    "max_duration_seconds": 10,
+    "source_interval": "full_source_only",
+    "preserve_source": True,
+}
+
+
+def _entry(
+    *,
+    provider_id,
+    model_id,
+    availability,
+    input_modes,
+    structured_output,
+    response_text_path,
+    file_readiness,
+    limits,
+    pricing,
+    retention,
+    source_refs,
+    notes,
+):
+    profile_id = "cap_" + hashlib.sha256(
+        f"catalog:{provider_id}:{model_id}".encode("utf-8")
+    ).hexdigest()[:32]
+    return {
+        "contract_version": 1,
+        "catalog_revision": CATALOG_REVISION,
+        "profile_id": profile_id,
+        "adapter_id": "offline_understanding_catalog",
+        "provider_id": provider_id,
+        "model_id": model_id,
+        "endpoint_revision": 0,
+        "operation": "video_understand",
+        "capability_revision": CATALOG_REVISION,
+        "availability": availability,
+        "readiness": "unavailable" if availability != "available" else "experimental",
+        "unavailable_reason": "missing_evidence" if availability != "available" else None,
+        "input_modes": tuple(input_modes),
+        "structured_output": structured_output,
+        "response_text_path": response_text_path,
+        "file_readiness": dict(file_readiness),
+        "limits": dict(limits),
+        "pricing": dict(pricing),
+        "retention": dict(retention),
+        "automatic_fallback": False,
+        "local_input_boundary": dict(LOCAL_INPUT_BOUNDARY),
+        "evidence": {
+            "level": "documented" if availability == "available" else "unverified",
+            "source_refs": tuple(source_refs),
+        },
+        "notes": tuple(notes),
+    }
+
+
+_CATALOG = (
+    _entry(
+        provider_id="google",
+        model_id="gemini-3.8-flash",
+        availability="blocked",
+        input_modes=("native_video_file", "file_id"),
+        structured_output="documented_json_schema",
+        response_text_path="steps[].model_output.content[].text",
+        file_readiness={"required": True, "states": ("ACTIVE",), "submit_before_active": False},
+        limits={
+            "duration_seconds": "vendor_limit_not_reused",
+            "size_bytes": "vendor_limit_not_reused",
+            "formats": ("video/mp4",),
+            "frame_sampling": "provider_managed",
+        },
+        pricing={
+            "status": "blocked_unknown_video_input_price",
+            "input_text_usd_per_1m": 0.75,
+            "input_video_usd_per_1m": None,
+            "output_usd_per_1m_including_thinking": 3.75,
+            "effective_through": "2026-12-31",
+        },
+        retention={"status": "account_scope_unverified", "region": "unverified"},
+        source_refs=(
+            "google_gemini_video_understanding_2026-09-22",
+            "google_gemini_files_api_2026-09-22",
+            "google_gemini_interactions_api_2026-09-22",
+            "google_gemini_pricing_2026-09-22",
+        ),
+        notes=(
+            "Native video protocol is documented, but video-input pricing and retention evidence are missing.",
+            "Omni and Veo are separate generation/editing providers, not this understanding entry.",
+        ),
+    ),
+    _entry(
+        provider_id="qwen",
+        model_id="qwen-vl-video-candidate",
+        availability="blocked",
+        input_modes=("native_video_file", "frame_sequence"),
+        structured_output="documented_or_model_specific",
+        response_text_path="unknown_provider_response_path",
+        file_readiness={"required": "provider_specific", "states": ("unknown",), "submit_before_active": False},
+        limits={
+            "duration_seconds": "not_verified",
+            "size_bytes": "not_verified",
+            "formats": ("video/mp4", "provider_specific"),
+            "frame_sampling": "provider_specific",
+        },
+        pricing={"status": "not_verified", "input_video_usd_per_1m": None, "output_usd_per_1m": None},
+        retention={"status": "not_verified", "region": "not_verified"},
+        source_refs=("aliyun_model_studio_qwen_video_2026-09-22",),
+        notes=(
+            "Candidate layer only; official evidence is insufficient to authorize a callable profile.",
+            "No Qwen client, upload path or frame extraction is introduced here.",
+        ),
+    ),
+    _entry(
+        provider_id="doubao",
+        model_id="doubao-video-understanding-candidate",
+        availability="blocked",
+        input_modes=("file_id", "video_url"),
+        structured_output="not_verified",
+        response_text_path="unknown_provider_response_path",
+        file_readiness={"required": True, "states": ("ACTIVE",), "submit_before_active": False},
+        limits={
+            "duration_seconds": "not_verified",
+            "size_bytes": "not_verified",
+            "formats": ("video/mp4", "provider_specific"),
+            "frame_sampling": "provider_specific",
+        },
+        pricing={"status": "not_verified", "input_video_usd_per_1m": None, "output_usd_per_1m": None},
+        retention={"status": "not_verified", "region": "not_verified"},
+        source_refs=("volcengine_doubao_video_protocol_2026-09-22",),
+        notes=(
+            "file_id/video_url and ACTIVE are retained as verification targets, not as proven GenBox protocol.",
+            "No automatic polling, fallback or provider registration is allowed.",
+        ),
+    ),
+    _entry(
+        provider_id="openai",
+        model_id="gpt-4o",
+        availability="blocked",
+        input_modes=("frame_sequence",),
+        structured_output="documented_json_schema_for_text_outputs",
+        response_text_path="response_output_text_or_content_text_not_video_native",
+        file_readiness={"required": False, "states": (), "submit_before_active": True},
+        limits={
+            "duration_seconds": "not_applicable_without_frame_contract",
+            "size_bytes": "per_image_limits",
+            "formats": ("image/jpeg", "image/png", "image/webp"),
+            "frame_sampling": "not_implemented",
+        },
+        pricing={"status": "model_and_image_token_pricing_requires_recheck", "input_video_usd_per_1m": None, "output_usd_per_1m": None},
+        retention={"status": "account_policy_must_be_rechecked", "region": "account_scope_unverified"},
+        source_refs=("openai_vision_image_input_2026-09-22",),
+        notes=(
+            "OpenAI is listed only as a frame-sequence candidate; native video-file understanding is not claimed.",
+            "Any extraction, sampling and upload contract requires a separate approved proposal.",
+        ),
+    ),
+    _entry(
+        provider_id="glm",
+        model_id="glm-video-unknown",
+        availability="unverified",
+        input_modes=(),
+        structured_output="unknown",
+        response_text_path=None,
+        file_readiness={"required": "unknown", "states": (), "submit_before_active": False},
+        limits={"duration_seconds": "unknown", "size_bytes": "unknown", "formats": (), "frame_sampling": "unknown"},
+        pricing={"status": "unknown", "input_video_usd_per_1m": None, "output_usd_per_1m": None},
+        retention={"status": "unknown", "region": "unknown"},
+        source_refs=("glm_video_official_evidence_missing_2026-09-22",),
+        notes=("Kept outside the callable catalog until official protocol, price and retention evidence exists.",),
+    ),
+    _entry(
+        provider_id="minimax",
+        model_id="minimax-video-unknown",
+        availability="unverified",
+        input_modes=(),
+        structured_output="unknown",
+        response_text_path=None,
+        file_readiness={"required": "unknown", "states": (), "submit_before_active": False},
+        limits={"duration_seconds": "unknown", "size_bytes": "unknown", "formats": (), "frame_sampling": "unknown"},
+        pricing={"status": "unknown", "input_video_usd_per_1m": None, "output_usd_per_1m": None},
+        retention={"status": "unknown", "region": "unknown"},
+        source_refs=("minimax_video_official_evidence_missing_2026-09-22",),
+        notes=("Kept outside the callable catalog until official protocol, price and retention evidence exists.",),
+    ),
+)
+
+
+def capability_catalog():
+    """Return a defensive copy; this function never mutates runtime profiles."""
+    return deepcopy(_CATALOG)
+
+
+def catalog_preflight(provider_id, model_id):
+    """Evaluate one user-selected entry without selecting a fallback model."""
+    matches = [
+        item for item in _CATALOG
+        if item["provider_id"] == provider_id and item["model_id"] == model_id
+    ]
+    if len(matches) != 1:
+        return {
+            "provider_id": provider_id,
+            "model_id": model_id,
+            "allowed": False,
+            "availability": "blocked",
+            "reason": "model_not_in_catalog",
+            "automatic_fallback": False,
+        }
+    entry = matches[0]
+    allowed = entry["availability"] == "available"
+    return {
+        "provider_id": provider_id,
+        "model_id": model_id,
+        "allowed": allowed,
+        "availability": entry["availability"],
+        "reason": None if allowed else "missing_or_unverified_evidence",
+        "automatic_fallback": False,
+    }
+
+
+def default_profiles_unchanged(flow):
+    """Explicitly document the non-registration boundary for callers/tests."""
+    return not getattr(flow, "profiles", None)

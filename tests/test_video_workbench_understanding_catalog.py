@@ -1,0 +1,64 @@
+"""Offline, evidence-gated model catalogue tests; no provider/network access."""
+
+from video_workbench.ai.understanding_catalog import (
+    capability_catalog,
+    catalog_preflight,
+)
+
+
+def test_catalog_contains_requested_layers_without_default_fallback():
+    entries = capability_catalog()
+    assert {entry["provider_id"] for entry in entries} == {
+        "google", "qwen", "doubao", "openai", "glm", "minimax",
+    }
+    assert all(entry["automatic_fallback"] is False for entry in entries)
+    assert all(entry["operation"] == "video_understand" for entry in entries)
+
+
+def test_gemini_protocol_is_recorded_but_video_price_is_not_inferred_from_text():
+    entry = next(item for item in capability_catalog() if item["provider_id"] == "google")
+    assert entry["input_modes"] == ("native_video_file", "file_id")
+    assert entry["file_readiness"]["states"] == ("ACTIVE",)
+    assert entry["response_text_path"] == "steps[].model_output.content[].text"
+    assert entry["pricing"]["input_text_usd_per_1m"] == 0.75
+    assert entry["pricing"]["input_video_usd_per_1m"] is None
+    assert entry["availability"] == "blocked"
+
+
+def test_openai_is_frame_sequence_only_and_not_native_video():
+    entry = next(item for item in capability_catalog() if item["provider_id"] == "openai")
+    assert entry["input_modes"] == ("frame_sequence",)
+    assert entry["limits"]["frame_sampling"] == "not_implemented"
+    assert entry["availability"] == "blocked"
+
+
+def test_qwen_and_doubao_require_separate_evidence_and_glm_minimax_stay_unverified():
+    entries = {item["provider_id"]: item for item in capability_catalog()}
+    assert entries["qwen"]["availability"] == "blocked"
+    assert entries["doubao"]["file_readiness"]["states"] == ("ACTIVE",)
+    assert entries["doubao"]["availability"] == "blocked"
+    assert entries["glm"]["availability"] == "unverified"
+    assert entries["minimax"]["availability"] == "unverified"
+
+
+def test_preflight_never_switches_model_and_rejects_unavailable_entries():
+    result = catalog_preflight("google", "gemini-3.8-flash")
+    assert result == {
+        "provider_id": "google",
+        "model_id": "gemini-3.8-flash",
+        "allowed": False,
+        "availability": "blocked",
+        "reason": "missing_or_unverified_evidence",
+        "automatic_fallback": False,
+    }
+    unknown = catalog_preflight("missing", "model")
+    assert unknown["allowed"] is False
+    assert unknown["automatic_fallback"] is False
+
+
+def test_catalog_copy_cannot_mutate_static_evidence():
+    entries = capability_catalog()
+    entries[0]["pricing"]["input_video_usd_per_1m"] = 1.0
+    fresh = capability_catalog()
+    assert next(item for item in fresh if item["provider_id"] == "google")["pricing"]["input_video_usd_per_1m"] is None
+
