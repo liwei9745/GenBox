@@ -1,5 +1,46 @@
 # Current Project Status
 
+## UA-2 Credential Loader And Cost Gate Implemented / 2026-09-22
+
+- USER-APPROVED: proposal section 3.1 offline items. Path A continues: no real
+  request, credential read, Provider activation or fee. Parent checkpoint
+  `663b906` (design), source baseline `7f2599b`.
+- Implemented `video_workbench/ai/credentials.py`: `ServerCredentialLoader`
+  reads exactly one fixed source once per attempt (fixed env name
+  `GENBOX_UA2_UNDERSTANDING_KEY`, or an explicit absolute regular file);
+  `CredentialHandle` is repr-redacted, refuses serialization and exposes
+  plaintext only through `header_value()`; `transport_for_handle()` is the
+  single place plaintext reaches a transport. Unset credentials raise
+  `CredentialUnavailable`, so understanding stays explicitly unavailable.
+  Blank values, mask placeholders and disallowed characters are rejected.
+- Implemented `video_workbench/ai/cost_gate.py`: `output_bound_chars()` derives
+  the output character bound from `understanding.output_schema()` (57,478 + 4096
+  structural = 61,574, below the 256KB transport limit); `worst_case_cost_usd()`
+  over-estimates input at one token per request byte and scales output by an
+  explicit `thinking_multiple >= 1` to cover billed thinking tokens whose
+  responses this code rejects; `UnderstandingCostEvidence` requires all three
+  external declarations and rejects worst-case/hard-stop above the 5 USD cap;
+  `UnderstandingController` defaults to rejection and issues one in-memory,
+  non-serializable, single-use permit. `UnderstandingAttemptJournal` is an
+  `O_EXCL`+`fsync` durable marker that rejects replay and is NOT attached to the
+  default controller, so no new persistent state enters default configuration.
+- Tests: `tests/test_video_workbench_ai_credential_cost_gate.py` 34 passed.
+  Related suite (credential/cost + transport + REST + controlled admission +
+  isolation) 182 passed, exit 0.
+- Frozen full regression at HEAD `663b906`: 2026-09-22 15:04:10 to 15:38:31
+  +08:00, **4171 passed, 1 warning in 2057.46s**, exit **0**; XML 4171/0/0/0.
+  Timeline performance case 13.089s, within the P95 <= 100ms gate. Log SHA-256
+  `AFF581D403C63C8F6D981DBD4C9ED536FB1F28F0D59756B12CC780197D640AF4`;
+  artifacts in `artifacts/ua2-cost-gate/`.
+- Review: author self-review of credential bounds, redaction, bound derivation
+  and gate rejection paths against `google_w35.py`; NOT independent audit.
+- Still undelivered: real credential read, real transport wiring, production
+  activation, UA-3 and any billing reconciliation. `verified` fields remain
+  declarations; this code cannot guarantee a provider invoice or dollar ceiling.
+- STOP / RESUME: awaiting approval of proposal section 3.2 items (credential
+  source choice, enabling the durable attempt marker, cost cap, real-call
+  authorization) before any real request or production wiring.
+
 ## UA-2 Credential And Cost Gate Design / 2026-09-22
 
 - USER-APPROVED: design-only package (path A). No real request, credential read,

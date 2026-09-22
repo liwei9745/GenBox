@@ -1,8 +1,10 @@
 # UA-2 理解通道凭据注入与费用门禁方案
 
-修订：0.1。日期：2026-09-22。
-状态：**设计交付，未实施**。本包不读真实 Key、不发真实请求、不启用 Provider、
-不产生费用、不改 DTO/存储/默认配置/生产注册。
+修订：0.2。日期：2026-09-22。
+状态：**设计已批准；第 3.1 节离线件已实施并通过隔离测试**。
+未读真实 Key、未发真实请求、未启用 Provider、未产生费用、
+未改 DTO/存储/默认配置/生产注册。
+实施记录见文末"实施记录（修订 0.2）"。
 唯一工作树：`E:\AI\GenBox-worktrees\p4planux\GenBox-wb1-20260918`。
 源码基线 `7f2599b`；文档检查点 `4d22175`（最小受控理解 HTTP 传输）。
 参照实现：`video_workbench/ai/google_w35.py`（`W35Controller`、`W35CostEvidence`、
@@ -207,3 +209,46 @@ UnderstandingController.consume(permit) -> 一次性失效
 不重做 UA-1/U1-U3/W3-5/Omni 研究；保留四个 `tmp-debug-media*` 目录；
 不推送、不发布；不发送真实请求、不产生费用、不读真实 Key、不启用 Provider、
 不扩展音频、不改 `preserve_source`。
+
+## 6. 实施记录（修订 0.2）
+
+用户批准本方案后，已实施第 3.1 节的离线件，全部使用合成值：
+
+- `video_workbench/ai/credentials.py`
+  - `ServerCredentialLoader`：单一来源（固定变量名 `GENBOX_UA2_UNDERSTANDING_KEY`
+    或被显式指定的文件），每次尝试**只读一次**，第二次读取被拒绝；
+    不读模块级缓存、不派生副本；文件来源要求绝对路径、普通文件、非重解析点，
+    读取上限 4096 字节。
+  - `CredentialHandle`：`repr`/`str` 固定脱敏，`__reduce__` 抛错拒绝序列化，
+    明文只经 `header_value()` 暴露。
+  - `transport_for_handle()`：明文进入传输的唯一入口。
+  - 未配置时抛 `CredentialUnavailable`，即"理解能力不可用"。
+  - 明确排除带空白的值、含 `/` 或空格的值，以及形如 `AIza****` 的掩码占位符。
+- `video_workbench/ai/cost_gate.py`
+  - `output_bound_chars()`：从 `understanding.output_schema()` 递归推导字符上界，
+    实测 **57,478 字符 + 4096 结构余量 = 61,574**，低于 256KB 传输上限，
+    与第 2.3 节的手工核算一致；派生而非硬编码，避免漂移。
+  - `UnderstandingPriceCard` / `worst_case_cost_usd()`：输入按"每请求字节 1 token"
+    保守放大（真实分词不会超过该上界），输出用 schema 字符上界，
+    并以 `thinking_multiple >= 1` 覆盖被拒绝但仍可能计费的思考 token。
+  - `UnderstandingCostEvidence.validate()`：三项外核验声明缺一即拒；
+    最坏费用与账户硬停止都必须 ≤ 5 USD 上限；畸形证据在该路径统一收敛为
+    "未授权"这一有界面。
+  - `UnderstandingController`：默认拒绝；重复授权、重复消费、低估、
+    上限超 5 USD 全部拒绝；许可为内存态、单次、不可序列化。
+  - `UnderstandingAttemptJournal`：显式路径的独占持久标记（`O_EXCL` + `fsync`），
+    已存在即拒绝重放。**默认控制器不挂载它**（`journal=None`），
+    即第 3.2 节的"新增持久状态"仍是可选、需显式启用的，没有进入默认配置。
+- 测试：`tests/test_video_workbench_ai_credential_cost_gate.py`，34 passed。
+  覆盖缺省不可用、单次读取、脱敏与不可序列化、掩码/非法值拒绝、
+  文件来源约束、上界推导与 schema 联动、价格卡非法值、门禁默认拒绝、
+  越界/低估拒绝、单次许可语义、检查点独占与未挂载默认。
+- 相关回归：凭据/门禁 + 传输 + REST + 受控准入 + 隔离共 **182 passed**。
+- 冻结源码全仓回归：HEAD `663b906`（源码含本轮新增），
+  2026-09-22 15:04:10 至 15:38:31 +08:00，**4171 passed, 1 warning in 2057.46s**，
+  exit **0**；XML 4171 tests / 0 failures / 0 errors / 0 skips。
+  时间线性能用例 13.089s，满足 P95 ≤ 100ms 门槛（内存已按其要求释放，
+  可用内存充足）。日志 SHA-256 `AFF581D403C63C8F6D981DBD4C9ED536FB1F28F0D59756B12CC780197D640AF4`。
+  证据目录：`artifacts/ua2-cost-gate/`。
+
+仍未交付：真实凭据读取、真实传输接线、生产启用、UA-3、以及任何账单对账能力。
