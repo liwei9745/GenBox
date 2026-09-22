@@ -3,6 +3,7 @@
 from decimal import Decimal
 import os
 from pathlib import Path
+import socket
 
 import pytest
 
@@ -59,10 +60,12 @@ def test_second_read_on_same_loader_is_rejected():
 def test_fixed_name_only_and_source_exclusivity():
     with pytest.raises(cred.CredentialError, match="固定"):
         cred.ServerCredentialLoader(env_name="OTHER_KEY", environ=_Environ({}))
-    with pytest.raises(cred.CredentialError, match="不能同时"):
+    with pytest.raises(cred.CredentialError, match="仅支持固定环境变量"):
         cred.ServerCredentialLoader(source="env", path="x")
-    with pytest.raises(cred.CredentialError, match="缺少路径"):
+    with pytest.raises(cred.CredentialError, match="仅支持固定环境变量"):
         cred.ServerCredentialLoader(source="file")
+    with pytest.raises(cred.CredentialError, match="仅支持固定环境变量"):
+        cred.ServerCredentialLoader(source="custom", environ=_Environ({cred.ENV_NAME: KEY}))
 
 
 @pytest.mark.parametrize("secret", ["has space", "has/slash", "AIza****mask"])
@@ -72,19 +75,11 @@ def test_placeholder_or_invalid_values_are_rejected(secret):
         cred.ServerCredentialLoader(environ=environ).load()
 
 
-def test_file_source_requires_absolute_regular_file(tmp_path):
-    relative = cred.ServerCredentialLoader(source="file", path="key.txt")
-    with pytest.raises(cred.CredentialError, match="绝对路径"):
-        relative.load()
+def test_file_source_is_not_an_available_fallback(tmp_path):
     target = tmp_path / "understanding-key"
     target.write_text(KEY + "\n", encoding="utf-8")
-    handle = cred.ServerCredentialLoader(source="file", path=target).load()
-    assert handle.header_value() == KEY
-    assert KEY not in repr(handle)
-    with pytest.raises(cred.CredentialUnavailable):
-        cred.ServerCredentialLoader(source="file", path=tmp_path / "absent").load()
-    with pytest.raises(cred.CredentialError, match="类型"):
-        cred.ServerCredentialLoader(source="file", path=tmp_path).load()
+    with pytest.raises(cred.CredentialError, match="仅支持固定环境变量"):
+        cred.ServerCredentialLoader(source="file", path=target)
 
 
 def test_transport_from_handle_uses_single_accessor():
@@ -239,23 +234,128 @@ def test_attempt_journal_is_exclusive_and_bounded(tmp_path):
 
 def test_journal_is_not_wired_into_default_controller(tmp_path):
     controller = cg.UnderstandingController()
-    assert controller._journal is None
-    with pytest.raises(cg.CostNotAuthorized, match="类型无效"):
-        cg.UnderstandingController(journal=Path(tmp_path))
+    assert controller.journal is None
+    assert controller._isolated_root is None
+    # Markers are never created on a default path, even after arming.
+    controller.arm(real_request_approved=True, estimated_cost_usd="1.00",
+                   cost_evidence=evidence())
+    assert controller.journal is None
+    assert not (Path(tmp_path) / cg.ATTEMPT_DIR).exists()
 
 
-def test_journal_required_before_permit_when_configured(tmp_path):
-    journal = cg.UnderstandingAttemptJournal(tmp_path / "attempt.jsonl")
-    controller = cg.UnderstandingController(journal=journal)
+def test_root_and_attempt_id_must_be_provided_together(tmp_path):
+    with pytest.raises(cg.CostNotAuthorized, match="必须同时提供"):
+        cg.UnderstandingController(isolated_root=tmp_path)
+    with pytest.raises(cg.CostNotAuthorized, match="必须同时提供"):
+        cg.UnderstandingController(attempt_id="attempt-1")
+    for bad in ["", "has space", "a" * 65, "sub/dir", "../escape", 7]:
+        with pytest.raises(cg.CostGateError, match="尝试标识无效"):
+            cg.UnderstandingController(isolated_root=tmp_path, attempt_id=bad)
+
+
+def test_durable_marker_created_only_after_offline_checks_pass(tmp_path):
+    controller = cg.UnderstandingController(isolated_root=tmp_path, attempt_id="attempt-1")
     with pytest.raises(cg.CostNotAuthorized):
         controller.arm(real_request_approved=True, estimated_cost_usd="0.10",
                        cost_evidence=evidence())
+    # Evidence failed, so no durable marker and no directory were created.
+    assert controller.journal is None and not (tmp_path / cg.ATTEMPT_DIR).exists()
     permit = controller.arm(real_request_approved=True, estimated_cost_usd="1.00",
                             cost_evidence=evidence())
-    with pytest.raises(cg.CostNotAuthorized, match="已使用"):
-        journal.claim()
+    marker = tmp_path / cg.ATTEMPT_DIR / "attempt-1.jsonl"
+    assert marker.exists() and b"prepared" in marker.read_bytes()
+    assert controller.journal is not None and controller.journal.claimed is True
     controller.consume(permit)
-    journal.close()
+    controller.journal.close()
+
+
+def test_existing_marker_rejects_replay_before_any_external_call(tmp_path):
+    connect = socket.socket.connect
+    attempts = []
+
+    def counted_client(**_kwargs):
+        attempts.append("client")
+        raise AssertionError("replay must not construct an HTTP client")
+
+    def local_only(sock, address):
+        if not isinstance(address, tuple) or address[0] not in {"127.0.0.1", "::1"}:
+            raise AssertionError("UA-2 cost gate test forbids external network")
+        return connect(sock, address)
+
+    first = cg.UnderstandingController(isolated_root=tmp_path, attempt_id="attempt-2")
+    first.arm(real_request_approved=True, estimated_cost_usd="1.00", cost_evidence=evidence())
+    first.journal.close()
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(socket.socket, "connect", local_only)
+        replay = cg.UnderstandingController(isolated_root=tmp_path, attempt_id="attempt-2")
+        with pytest.raises(cg.CostNotAuthorized, match="已存在"):
+            replay.arm(real_request_approved=True, estimated_cost_usd="1.00",
+                       cost_evidence=evidence())
+        assert replay._permit is None
+        # No credential read and no client construction happen on a replay.
+        with pytest.raises(cred.CredentialUnavailable):
+            cred.transport_for_handle(
+                cred.ServerCredentialLoader(environ=_Environ({})).load(),
+            )
+        transport = cred.transport_for_handle(loader().load(), client_factory=counted_client)
+        # The durable marker check runs before the in-memory single-use check,
+        # so a replay is rejected for the stronger reason first.
+        with pytest.raises(cg.CostNotAuthorized, match="已存在"):
+            replay.arm(real_request_approved=True, estimated_cost_usd="1.00",
+                       cost_evidence=evidence())
+        assert replay.journal is None and transport.submit_calls == 0
+    assert attempts == []
+
+
+def test_failed_marker_write_blocks_execution(tmp_path, monkeypatch):
+    controller = cg.UnderstandingController(isolated_root=tmp_path, attempt_id="attempt-3")
+
+    def fail_write(self, *, stage, cleanup, failure):
+        raise cg.CostGateError("尝试检查点写入失败；禁止继续执行。")
+
+    monkeypatch.setattr(cg.UnderstandingAttemptJournal, "write", fail_write)
+    with pytest.raises(cg.CostGateError, match="写入失败"):
+        controller.arm(real_request_approved=True, estimated_cost_usd="1.00",
+                       cost_evidence=evidence())
+    # No permit is issued and the closed marker is not handed back.
+    assert controller._permit is None and controller.journal is None
+
+
+def test_unwritable_marker_directory_blocks_execution(tmp_path):
+    # A plain file where the marker directory must go makes creation fail.
+    (tmp_path / cg.ATTEMPT_DIR).write_text("not a directory", encoding="utf-8")
+    controller = cg.UnderstandingController(isolated_root=tmp_path, attempt_id="attempt-3b")
+    with pytest.raises(cg.CostNotAuthorized, match="不可用"):
+        controller.arm(real_request_approved=True, estimated_cost_usd="1.00",
+                       cost_evidence=evidence())
+    assert controller._permit is None and controller.journal is None
+
+
+def test_marker_records_carry_no_secret_or_remote_identity(tmp_path):
+    handle = loader().load()
+    controller = cg.UnderstandingController(isolated_root=tmp_path, attempt_id="attempt-4")
+    controller.arm(real_request_approved=True, estimated_cost_usd="1.00",
+                   cost_evidence=evidence())
+    controller.journal.write(stage="submitting", cleanup="not_needed", failure="none")
+    controller.journal.write(stage="failed", cleanup="not_needed", failure="submission_unknown")
+    raw = (tmp_path / cg.ATTEMPT_DIR / "attempt-4.jsonl").read_text(encoding="ascii")
+    assert KEY not in raw and handle.header_value() not in raw
+    for token in ("files/", "interactions", "http", "://", "key"):
+        assert token not in raw
+    assert '"stage":"prepared"' in raw.splitlines()[0]
+    assert '"failure":"submission_unknown"' in raw
+    controller.journal.close()
+
+
+def test_marker_root_must_be_absolute_existing_directory(tmp_path):
+    with pytest.raises(cg.CostNotAuthorized, match="绝对路径"):
+        cg.UnderstandingController(isolated_root="relative/dir", attempt_id="attempt-5")
+    with pytest.raises(cg.CostNotAuthorized, match="不可用"):
+        cg.UnderstandingController(isolated_root=tmp_path / "absent", attempt_id="attempt-5")
+    target = tmp_path / "some-file"
+    target.write_text("x", encoding="utf-8")
+    with pytest.raises(cg.CostNotAuthorized, match="无效"):
+        cg.UnderstandingController(isolated_root=target, attempt_id="attempt-5")
 
 
 def test_no_import_time_environment_read(monkeypatch):

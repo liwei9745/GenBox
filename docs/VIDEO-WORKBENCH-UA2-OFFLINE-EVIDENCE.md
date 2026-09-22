@@ -1,5 +1,40 @@
 # UA-2 Restricted Analysis Admission
 
+## Offline Credential/Cost Wiring Checkpoint — 2026-09-22
+
+The approved UA-2 section 3.2 items 1-3 are wired offline on top of `a9cbbfc`.
+This checkpoint uses synthetic credentials and isolated tests only. It did not
+read a real key, contact a provider, enable a profile, or create a charge.
+
+- `ServerCredentialLoader` accepts only the fixed server environment variable
+  `GENBOX_UA2_UNDERSTANDING_KEY`. File paths, alternate names, import-time reads
+  and default-path reads are rejected. Each loader permits one read only; an
+  unset value raises the explicit unavailable state.
+- An explicit isolated root and validated attempt id enable the durable
+  `O_EXCL`/`fsync` marker. Existing markers, marker-directory/write failures and
+  repeat consumption reject before any external factory/client path. The default
+  controller remains unmounted and ordinary UI paths cannot opt in.
+- The understanding channel keeps an independent 5 USD code cap. This is an
+  admission bound, not a billing guarantee. Application counts and `verified`
+  declarations do not prove an invoice or an account-side hard stop.
+
+Evidence for this checkpoint:
+
+- `tests/test_video_workbench_ai_credential_cost_gate.py`: **40 passed in 1.24s**.
+- Related offline suite (credential/cost, understanding flow, REST, transport,
+  process/browser isolation and provider credential contract): **201 passed in
+  63.17s**, exit 0.
+- Covered missing credentials, one-read/fixed-source enforcement, marker replay
+  with zero client construction, marker-write failure, redacted marker fields,
+  repeated permit consumption, missing/over-limit cost evidence and default
+  unavailable behavior.
+
+Review method: author self-review of implementation diff, tests and retained
+evidence; not an independent audit. Full regression was not repeated in this
+checkpoint. Real credential reading, real transport activation, billing
+reconciliation, production enablement and first-call authorization remain
+blocked.
+
 Date: 2026-09-22. Only `GenBox-wb1-20260918`.
 Parent `3c83430`; original source `af70747`; approval/contract checkpoint `c0d0da9`.
 USER-APPROVED UA-2a-d, isolated offline implementation and acceptance ONLY.

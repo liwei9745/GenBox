@@ -9,8 +9,6 @@ plaintext through exactly one accessor used to build the request header.
 from __future__ import annotations
 
 import os
-from pathlib import Path
-import stat
 import string
 import threading
 
@@ -82,26 +80,13 @@ class ServerCredentialLoader:
     the same read; nothing is cached across attempts.
     """
 
-    def __init__(
-        self,
-        *,
-        source: str = "env",
-        env_name: str = ENV_NAME,
-        environ=None,
-        path: object = None,
-    ):
-        if source not in {"env", "file"}:
-            raise CredentialError("凭据来源无效。")
-        if source == "env" and path is not None:
-            raise CredentialError("env 与文件来源不能同时使用。")
-        if source == "file" and path is None:
-            raise CredentialError("文件来源缺少路径。")
-        if source == "env" and env_name != ENV_NAME:
+    def __init__(self, *, source: str = "env", env_name: str = ENV_NAME, environ=None, path=None):
+        if source != "env" or path is not None:
+            raise CredentialError("UA-2 仅支持固定环境变量来源。")
+        if env_name != ENV_NAME:
             raise CredentialError("只允许固定的服务端变量名。")
-        self._source = source
         self._env_name = env_name
         self._environ = environ
-        self._path = Path(path) if path is not None else None
         self._lock = threading.Lock()
         self._used = False
 
@@ -110,9 +95,7 @@ class ServerCredentialLoader:
             if self._used:
                 raise CredentialError("凭据读取许可已使用；禁止重放。")
             self._used = True
-        if self._source == "env":
-            return self._from_environment()
-        return self._from_file()
+        return self._from_environment()
 
     def _from_environment(self) -> CredentialHandle:
         environ = os.environ if self._environ is None else self._environ
@@ -120,33 +103,6 @@ class ServerCredentialLoader:
         if raw is None or not str(raw).strip():
             raise CredentialUnavailable("服务端理解凭据未配置；理解能力不可用。")
         return _validate(str(raw).strip(), f"env:{self._env_name}")
-
-    def _from_file(self) -> CredentialHandle:
-        path = self._path
-        if path is None or not path.is_absolute():
-            raise CredentialError("凭据文件必须是绝对路径。")
-        try:
-            info = os.stat(path, follow_symlinks=False)
-        except OSError:
-            raise CredentialUnavailable("服务端理解凭据未配置；理解能力不可用。") from None
-        if not stat.S_ISREG(info.st_mode) or (
-            getattr(info, "st_file_attributes", 0)
-            & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 1024)
-        ):
-            raise CredentialError("凭据文件类型不允许。")
-        try:
-            with open(path, "rb") as handle:
-                raw = handle.read(MAX_SECRET_BYTES + 1)
-        except OSError:
-            raise CredentialError("凭据文件不可读。") from None
-        if len(raw) > MAX_SECRET_BYTES:
-            raise CredentialError("凭据值超出长度限制。")
-        try:
-            text = raw.decode("utf-8").rstrip("\r\n")
-        except UnicodeError:
-            raise CredentialError("凭据文件编码无效。") from None
-        return _validate(text, "file")
-
 
 def transport_for_handle(handle, *, client_factory=None):
     """Build one transport from a handle; the only place plaintext is used."""

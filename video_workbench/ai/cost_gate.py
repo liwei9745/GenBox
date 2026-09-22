@@ -15,6 +15,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
+import stat
 import threading
 import time
 
@@ -24,6 +26,56 @@ MAX_REQUEST_BYTES = 12 * 1024 * 1024
 # Structural allowance for JSON keys, quotes, separators and nesting when
 # converting field maxima into a character bound.
 STRUCTURAL_ALLOWANCE_CHARS = 4096
+ATTEMPT_DIR = "ua2-understanding-attempts"
+_ATTEMPT_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def attempt_root(root: object) -> Path:
+    """Resolve and validate the explicit isolated root for attempt markers."""
+    if not isinstance(root, (str, os.PathLike)):
+        raise CostNotAuthorized("缺少隔离数据根；禁止启用持久尝试标记。")
+    base = Path(root)
+    if not base.is_absolute():
+        raise CostNotAuthorized("隔离数据根必须是绝对路径。")
+    try:
+        resolved_root = base.resolve(strict=True)
+    except OSError:
+        raise CostNotAuthorized("隔离数据根不可用。") from None
+    if not resolved_root.is_dir():
+        raise CostNotAuthorized("隔离数据根无效。")
+    return resolved_root
+
+
+def open_attempt(root: object, attempt_id: object) -> "UnderstandingAttemptJournal":
+    """Create one durable marker inside the validated isolated root.
+
+    Confinement is by construction: the marker directory is derived inside the
+    resolved root and the attempt id is a validated token, so no caller-supplied
+    path or traversal can escape.  Callers must run all offline preflight first;
+    creating the marker is itself the durable claim that the attempt has begun.
+    Never called from a default or UI path.
+    """
+    if not isinstance(attempt_id, str) or not _ATTEMPT_ID.fullmatch(attempt_id):
+        raise CostGateError("尝试标识无效。")
+    resolved_root = attempt_root(root)
+    directory = resolved_root / ATTEMPT_DIR
+    try:
+        directory.mkdir(mode=0o700, exist_ok=True)
+        info = os.stat(directory, follow_symlinks=False)
+    except OSError:
+        raise CostNotAuthorized("尝试标记目录不可用。") from None
+    if not stat.S_ISDIR(info.st_mode) or (
+        getattr(info, "st_file_attributes", 0)
+        & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 1024)
+    ):
+        raise CostNotAuthorized("尝试标记目录类型不允许。")
+    try:
+        (directory / f"{attempt_id}.jsonl").resolve(strict=False).relative_to(resolved_root)
+    except (OSError, ValueError):
+        raise CostNotAuthorized("尝试标记必须位于隔离数据根内。") from None
+    journal = UnderstandingAttemptJournal(directory / f"{attempt_id}.jsonl")
+    journal.claim()
+    return journal
 
 
 class CostGateError(RuntimeError):
@@ -211,6 +263,11 @@ class UnderstandingAttemptJournal:
                 raise CostNotAuthorized("单次理解尝试检查点已使用；禁止重放。")
             self._claimed = True
 
+    @property
+    def claimed(self) -> bool:
+        with self._lock:
+            return self._claimed
+
     def write(self, *, stage: str, cleanup: str, failure: str) -> None:
         if stage not in self._STAGES or cleanup not in self._CLEANUP or failure not in self._FAILURES:
             raise CostGateError("尝试状态字段无效。")
@@ -236,16 +293,36 @@ class UnderstandingAttemptJournal:
 
 
 class UnderstandingController:
-    """Single-use permit gate; defaults to rejection."""
+    """Single-use permit gate; defaults to rejection.
 
-    def __init__(self, *, cost_cap_usd: object = COST_CAP_USD, journal=None):
+    When ``isolated_root`` and ``attempt_id`` are supplied, ``arm()`` first
+    completes every offline check and then creates one exclusive durable marker
+    before issuing the permit.  An existing marker rejects the attempt before
+    any external call, which is the replay boundary for controlled attempts.
+    Neither argument has a default value: a caller must opt in explicitly and
+    no ordinary UI or default configuration path constructs this way.
+    """
+
+    def __init__(
+        self,
+        *,
+        cost_cap_usd: object = COST_CAP_USD,
+        isolated_root: object = None,
+        attempt_id: object = None,
+    ):
         cap = _decimal(cost_cap_usd, field="cost_cap_usd")
         if cap > COST_CAP_USD:
             raise CostNotAuthorized("费用上限不得超过已批准的 5 USD。")
-        if journal is not None and type(journal) is not UnderstandingAttemptJournal:
-            raise CostNotAuthorized("尝试检查点类型无效。")
+        if (isolated_root is None) != (attempt_id is None):
+            raise CostNotAuthorized("持久尝试标记与隔离数据根必须同时提供。")
+        if attempt_id is not None and (
+            not isinstance(attempt_id, str) or not _ATTEMPT_ID.fullmatch(attempt_id)
+        ):
+            raise CostGateError("尝试标识无效。")
+        self._isolated_root = None if isolated_root is None else attempt_root(isolated_root)
+        self._attempt_id = attempt_id
         self.cost_cap_usd = cap
-        self._journal = journal
+        self.journal: UnderstandingAttemptJournal | None = None
         self._permit: UnderstandingExecutionPermit | None = None
         self._lock = threading.Lock()
 
@@ -270,8 +347,9 @@ class UnderstandingController:
         with self._lock:
             if self._permit is not None:
                 raise CostGateError("单次许可已创建；禁止再次授权。")
-            if self._journal is not None:
-                self._journal.claim()
+            if self._isolated_root is not None:
+                # Durable claim before any factory, client or socket can exist.
+                self.journal = open_attempt(self._isolated_root, self._attempt_id)
             nonce = hashlib.sha256(f"{time.time_ns()}".encode()).hexdigest()[:24]
             self._permit = UnderstandingExecutionPermit(nonce, format(estimate, "f"))
             return self._permit
