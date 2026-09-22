@@ -3,7 +3,8 @@
 Date: 2026-09-22. Only `GenBox-wb1-20260918`.
 Parent `3c83430`; original source `af70747`; approval/contract checkpoint `c0d0da9`.
 USER-APPROVED UA-2a-d, isolated offline implementation and acceptance ONLY.
-Status: final focused tests PASS; frozen repository regression pending.
+Status: final focused tests PASS; frozen regression 4124 passed/1 failed;
+the single failure passed on separate rerun. Full rerun decision pending.
 This is not live understanding acceptance, production enablement or UA-3.
 
 ## Implemented Boundary
@@ -72,7 +73,27 @@ loopback lab and block remote routes/connections. No actual Key or model call.
   immediately before the durable post boundary. No production state relaxation.
 - `focused-final-2`: 50 passed in 100.36s, exit 0, final source-specific unit,
   process and desktop/narrow browser coverage; XML failures/errors/skipped 0.
-- Frozen full-repository regression: pending.
+- Frozen full-repository regression (`7f2599b`, 2026-09-22 09:05:54 to
+  09:43:06 +08:00, 2228.66s): **4124 passed, 1 warning, 1 failed**, exit **1**.
+  The only failure was
+  `test_video_workbench_timeline_performance.py::test_warm_twenty_clip_open_and_one_hundred_visible_timeline_actions`.
+  XML/log/exit/meta retained under `artifacts/ua2-offline/`.
+- USER-REQUESTED SEPARATE RERUN (no source change): same test file only,
+  2026-09-22 09:56:20 +08:00: **1 passed in 14.46s (XML 14.267s)**, exit **0**,
+  XML failures/errors/skipped 0. This supports a load-related intermittent
+  failure during the full run, but does NOT convert the failed frozen run into
+  a full-repository PASS. Frozen source remained unchanged; failure and rerun
+  artifacts are retained.
+
+  | Artifact | SHA-256 |
+  | --- | --- |
+  | `full-regression.log` | `7a852ed1205940eacd6720ac676c8261ad0ad469b623da69a8d569b26b3c22f8` |
+  | `full-regression.xml` | `0b6c296428da877e798967b567be0e3289a89099c4d384235b99631788c8c12a` |
+  | `full-run-meta.txt` | `2d9c5fc964f7bc72bd6a79c4c075c3b8d7f793e0bd80fa95af35173afa474aa7` |
+  | `full-regression.exit.txt` | `4fa76b808b0441857562232acabf29490555d9e389f4509f2b240b0a5b5e3812` |
+  | `timeline-performance-rerun.log` | `78dcdcb50033c272b7b53dc265900fd075974e2bf232e93678514327b7781626` |
+  | `timeline-performance-rerun.xml` | `d0c0e7268e1a6408d3afdebeae4d7389aecb71bd20591c971120b8e50a094e6c` |
+  | `timeline-performance-rerun.exit.txt` | `a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627` |
 
 Retain log/XML/exit files under `artifacts/ua2-offline/`. Browser evidence:
 `ua2-review-1440.png`, `ua2-review-390.png`, explicitly marked synthetic in the

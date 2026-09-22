@@ -16,9 +16,13 @@
 - Review: author self-review, not independent audit. Real HTTP transport,
   credential injection, external authorization/cost verification and UA-3
   remain undelivered. Default users still cannot call a real model.
-- Next: freeze source and run full regression once, retain log/XML/exit/meta,
-  then final documentation checkpoint and stop. Details and exact future
-  one-call prerequisites: `VIDEO-WORKBENCH-UA2-OFFLINE-EVIDENCE.md`.
+- Frozen regression `7f2599b`: 4124 passed, 1 warning, 1 failed (timeline
+  performance), exit 1. USER-REQUESTED separate rerun of only that test
+  passed (1 passed, 14.46s, exit 0); source unchanged. This is evidence of a
+  load-related intermittent failure, not a full-repository PASS; a fresh full
+  rerun decision remains pending. Log/XML/exit/meta and hashes retained.
+- Details and exact future one-call prerequisites:
+  `VIDEO-WORKBENCH-UA2-OFFLINE-EVIDENCE.md`.
   UA-1/U1-U3 prior evidence is not being repeated as research.
 - No real request, fees, Key reads, private upload, Provider activation,
   retry/model switching, audio or preserve_source changes, push or release.
