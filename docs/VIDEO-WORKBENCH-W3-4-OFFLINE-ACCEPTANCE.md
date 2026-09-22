@@ -1,5 +1,53 @@
 # W3-4 Offline UI Evidence
 
+## AI-First Closure Recheck — 2026-09-22
+
+Resumed from local checkpoint `36896c0` without redoing the approved UA-2
+credential/cost work. The W3-4 offline AI-first surface was rechecked against
+the existing contracts and APIs; no new DTO, storage, provider, dependency,
+audio or `preserve_source` change was made.
+
+The user-visible offline flow remains:
+
+```text
+素材/源区间 -> 七个 preset 或自由提示词 -> 目标描述/修改清单/保留清单
+-> 能力预检与明确确认 -> 任务状态/刷新对账 -> 原片与私有候选比较
+-> 明确接受（新工程）或放弃
+```
+
+Focused AI-first/browser/API recheck:
+
+```text
+python -m pytest -q tests/test_video_workbench_ai_browser.py tests/test_video_workbench_ai_api.py tests/test_video_workbench_ai_candidate_api.py tests/test_video_workbench_ai_p4_http.py -W error::pytest.PytestUnhandledThreadExceptionWarning
+47 passed in 179.32s
+```
+
+The frozen-source full regression on the current checkpoint completed with
+`4177 passed, 1 warning, exit 0` in `1872.13s`. The warning is the existing
+`record_property`/JUnit `xunit2` compatibility warning. Local artifacts are
+under `artifacts/w3-4-ai-first-20260922/`; they are evidence only and are not
+published. The run did not read a real key or contact a provider.
+
+Audit classification for this checkpoint:
+
+- **Required and closed offline:** material/source-range selection, seven
+  preset IDs plus free instruction, manual intent save/restore with
+  `target_origin=manual`, dirty-project protection, stale confirmation
+  invalidation, explicit unavailable state when profiles are empty, isolated
+  synthetic analysis/task/candidate flow, original/private comparison,
+  accept-as-new-project, discard, refresh/reconnect reconciliation, and no
+  automatic resubmission or adoption.
+- **Current contract:** existing material, interval, analysis, consent,
+  history, task, candidate and accept APIs are reused; simulated results remain
+  explicitly synthetic and never become online success.
+- **Deferred or externally blocked:** real understanding transport, real model
+  quality, exact provider protocol/retention/cleanup evidence, account-side
+  cost evidence, real credential read, provider activation and UA-3 editing.
+
+Review method is author static review plus focused/full regression evidence, not
+an independent audit. This recheck closes no W3-3 or W3-5 live gate and does not
+authorize a real AI request.
+
 Date: 2026-09-21. G1 approval `5c82016`, source baseline `eda96ea`.
 U1 `3c84b4a`, U2 `2fe655e`, U3 `ddeaef9`; prompt source button correction
 `ad710a8`, pre-mount cleanup correction/frozen source `7cabae1`.

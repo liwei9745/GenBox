@@ -1,5 +1,31 @@
 # Current Project Status
 
+## W3-4 AI-First Offline Closure Recheck / 2026-09-22
+
+- Resumed from local checkpoint `36896c0`. The offline AI-first flow was
+  re-audited without redoing approved UA-2 credential/cost work or changing
+  DTOs, storage, providers, dependencies, audio scope or `preserve_source`.
+- User can select existing media and a source interval, choose any of the seven
+  existing presets or free instruction, save/restore a manual intent, review
+  target/change/preserve information, see the explicit unavailable state when
+  profiles are empty, inspect isolated synthetic task/candidate results, compare
+  original/private candidate media, then explicitly accept as a new project or
+  discard. Refresh/断连 only reconciles existing records; it never resubmits.
+- Focused AI-first/browser/API recheck: **47 passed in 179.32s**, exit 0.
+- Frozen-source full regression on this checkpoint: **4177 passed, 1 warning in
+  1872.13s**, exit 0. The warning is the existing JUnit `record_property`
+  compatibility warning. Artifacts: `artifacts/w3-4-ai-first-20260922/`.
+- Simulation and fixture callbacks are explicitly synthetic; hand-authored
+  target descriptions remain `manual` and are not AI understanding results.
+  Real understanding, real transport, provider activation, billing evidence,
+  model quality and UA-3 remain undelivered.
+- Review is author self-review plus test/artifact reconciliation, not an
+  independent audit. W3-3 remains PARTIAL and W3-5 live acceptance remains
+  blocked. No real Key was read and no request or fee occurred.
+- Resume: keep the offline flow frozen. The next separately authorized package
+  must define or approve real-understanding evidence and account-side cost
+  gates before any credential read or provider enablement.
+
 ## UA-2 Credential Loader And Cost Gate Implemented / 2026-09-22
 
 - USER-APPROVED: proposal section 3.2 items 1-3, offline wiring only. No real
