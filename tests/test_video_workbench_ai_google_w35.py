@@ -3,6 +3,7 @@
 import base64
 from copy import deepcopy
 from dataclasses import replace
+from decimal import Decimal
 import json
 import logging
 from pathlib import Path
@@ -12,6 +13,7 @@ import pytest
 
 from video_workbench.ai.contracts import AIContractError
 from video_workbench.ai import records
+from video_workbench.ai.cost_gate import BoundedBillingRiskApproval
 from video_workbench.ai.google_w35 import (
     COST_CAP_USD,
     FILES_UPLOAD_ENDPOINT,
@@ -345,6 +347,99 @@ def test_controller_requires_separate_approval_and_consumes_single_permit():
     with pytest.raises(W35Error):
         controller.arm(real_request_approved=True, estimated_cost_usd=5,
                        cost_evidence=evidence)
+
+
+def editing_bounded_risk(**changes):
+    values = {
+        "channel": "editing",
+        "application_estimate_cap_usd": Decimal("5.00"),
+        "user_approved": True,
+        "no_hard_stop_acknowledged": True,
+        "decision_revision": 1,
+    }
+    values.update(changes)
+    return BoundedBillingRiskApproval(**values)
+
+
+def test_controller_accepts_channel_specific_bounded_risk_without_hard_stop():
+    preflight = prepare_preflight(
+        SOURCE, 0, 2_000_000, fixture_root=ROOT, probe=fake_probe,
+    )
+    controller = W35Controller(preflight)
+    evidence = W35CostEvidence(True, 5, None, False, True)
+    with pytest.raises(W35NotAuthorized, match="风险确认"):
+        controller.arm(
+            real_request_approved=True,
+            estimated_cost_usd=5,
+            cost_evidence=evidence,
+        )
+    permit = controller.arm(
+        real_request_approved=True,
+        estimated_cost_usd=5,
+        cost_evidence=evidence,
+        bounded_risk_approval=editing_bounded_risk(),
+    )
+    controller.consume(permit)
+    with pytest.raises(W35NotAuthorized, match="已使用"):
+        controller.consume(permit)
+
+
+@pytest.mark.parametrize("changes", [
+    {"channel": "understanding"},
+    {"application_estimate_cap_usd": Decimal("5.01")},
+    {"decision_revision": 0},
+    {"user_approved": False},
+    {"no_hard_stop_acknowledged": False},
+])
+def test_controller_rejects_wrong_or_incomplete_editing_risk_approval(changes):
+    preflight = prepare_preflight(
+        SOURCE, 0, 2_000_000, fixture_root=ROOT, probe=fake_probe,
+    )
+    with pytest.raises(W35NotAuthorized):
+        W35Controller(preflight).arm(
+            real_request_approved=True,
+            estimated_cost_usd=5,
+            cost_evidence=W35CostEvidence(True, 5, None, False, True),
+            bounded_risk_approval=editing_bounded_risk(**changes),
+        )
+
+
+def test_controller_rejects_unverified_numeric_hard_stop_despite_risk_approval():
+    preflight = prepare_preflight(
+        SOURCE, 0, 2_000_000, fixture_root=ROOT, probe=fake_probe,
+    )
+    with pytest.raises(W35NotAuthorized, match="未核验"):
+        W35Controller(preflight).arm(
+            real_request_approved=True,
+            estimated_cost_usd=5,
+            cost_evidence=W35CostEvidence(True, 5, 5, False, True),
+            bounded_risk_approval=editing_bounded_risk(),
+        )
+
+
+@pytest.mark.parametrize("evidence", [
+    W35CostEvidence(False, 5, None, False, True),
+    W35CostEvidence(True, 5, None, False, False),
+    W35CostEvidence(True, Decimal("5.01"), None, False, True),
+])
+def test_editing_risk_never_replaces_price_or_worst_case_evidence(evidence):
+    preflight = prepare_preflight(
+        SOURCE, 0, 2_000_000, fixture_root=ROOT, probe=fake_probe,
+    )
+    with pytest.raises(W35NotAuthorized):
+        W35Controller(preflight).arm(
+            real_request_approved=True,
+            estimated_cost_usd=5,
+            cost_evidence=evidence,
+            bounded_risk_approval=editing_bounded_risk(),
+        )
+
+
+def test_editing_risk_record_has_no_credential_or_remote_identity():
+    text = repr(editing_bounded_risk())
+    assert KEY not in text
+    for token in ("files/", "interactions/", "http://", "https://"):
+        assert token not in text
 
 
 def test_controller_rejects_estimate_over_cap():

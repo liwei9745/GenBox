@@ -1,12 +1,12 @@
 # UA-2 理解通道凭据注入与费用门禁方案
 
-修订：0.2。日期：2026-09-22。
-状态：**设计已批准；第 3.1 节离线件及第 3.2 节第 1-3 项离线接线已实施并通过隔离测试**。
+修订：0.3。日期：2026-09-22。
+状态：**设计已批准；第 3.1 节、第 3.2 节第 1-3 项及有限计费风险许可离线接线已实施并通过隔离测试**。
 未读真实 Key、未发真实请求、未启用 Provider、未产生费用、
 未改 DTO/存储/默认配置/生产注册。
 实施记录见文末"实施记录（修订 0.2）"。
 唯一工作树：`E:\AI\GenBox-worktrees\p4planux\GenBox-wb1-20260918`。
-源码基线 `a9cbbfc`；本地接线检查点待本轮保存。
+源码基线 `80ae348`；本轮本地接线检查点见 `docs/STATUS.md`。
 参照实现：`video_workbench/ai/google_w35.py`（`W35Controller`、`W35CostEvidence`、
 `W35AttemptJournal`）与 [W3-5 预检](VIDEO-WORKBENCH-W3-5-LIVE-PREFLIGHT.md)。
 不重做 UA-1/U1-U3/W3-5/Omni 调研；不改 `preserve_source` 语义，不扩展音频。
@@ -141,7 +141,7 @@ W3-5 的 `W35Controller.arm()` 默认拒绝，除非类型化证据声明以下*
 TLS/超时/重试策略不改变费用结论：无论请求成功、超时还是被拒，
 只要供应商可能已接收并计费，就必须按费用证据处置。
 
-### 2.5 门禁形状（建议实现，需批准）
+### 2.5 门禁形状（已批准的离线接线）
 
 ```text
 UnderstandingCostEvidence(price_card_verified, worst_case_cost_usd,
@@ -152,8 +152,12 @@ UnderstandingController(preflight).arm(real_request_approved, estimated_cost_usd
 UnderstandingController.consume(permit) -> 一次性失效
 ```
 
-- 默认拒绝；缺少任一证据、数值非有限、最坏 > 上限、硬停止 > 上限、
-  估价 < 最坏 一律拒绝。
+- 默认拒绝；缺少价格卡或最坏估算、数值非有限、最坏 > 上限、估价 < 最坏
+  一律拒绝。
+- 有账户硬停止时，仍要求硬停止已核验、且最坏费用与硬停止均不超过上限。
+- 没有账户硬停止时，只有在用户对**对应通道**明确接受有限计费风险、确认
+  没有硬停止、并把同一通道的应用估算上限精确绑定为 `$5.00` 时，才允许
+  创建离线许可对象。该对象不是账单保证，不会填充或伪造账户硬停止证据。
 - 许可为内存态、单次、不持久化；重复授权与重复消费拒绝。
 - **与 W3-5 的差异点（须批准）**：W3-5 在调用任何工厂之前要求
   `W35AttemptJournal` 持久标记 + 许可双闸。理解通道当前已有
@@ -241,7 +245,7 @@ Google Cloud Billing 的 *Budgets* 与 Gemini API spend-cap 说明。来源只�
 不推送、不发布；不发送真实请求、不产生费用、不读真实 Key、不启用 Provider、
 不扩展音频、不改 `preserve_source`。
 
-## 6. 实施记录（修订 0.2）
+## 6. 实施记录（修订 0.3）
 
 用户批准本方案后，已实施第 3.1 节离线件及第 3.2 节第 1-3 项离线接线，
 全部使用合成值：
@@ -263,9 +267,9 @@ Google Cloud Billing 的 *Budgets* 与 Gemini API spend-cap 说明。来源只�
   - `UnderstandingPriceCard` / `worst_case_cost_usd()`：输入按"每请求字节 1 token"
     保守放大（真实分词不会超过该上界），输出用 schema 字符上界，
     并以 `thinking_multiple >= 1` 覆盖被拒绝但仍可能计费的思考 token。
-  - `UnderstandingCostEvidence.validate()`：三项外核验声明缺一即拒；
-    最坏费用与账户硬停止都必须 ≤ 5 USD 上限；畸形证据在该路径统一收敛为
-    "未授权"这一有界面。
+  - `UnderstandingCostEvidence.validate()`：价格卡与最坏估算外核验声明缺一即拒；
+    有硬停止时要求其已核验且不超过 `$5.00`，无硬停止时只接受通道专属的
+    `BoundedBillingRiskApproval`；畸形证据在该路径统一收敛为"未授权"这一有界面。
   - `UnderstandingController`：默认拒绝；重复授权、重复消费、低估、
     上限超 5 USD 全部拒绝；许可为内存态、单次、不可序列化。
   - `UnderstandingAttemptJournal`：仅在显式隔离根和尝试标识同时提供时启用的
@@ -284,3 +288,20 @@ Google Cloud Billing 的 *Budgets* 与 Gemini API spend-cap 说明。来源只�
 仍未交付：真实凭据读取、真实传输启用、生产 Provider 注册、UA-3、以及任何账单
 对账能力。第 4 项首次真实理解调用仍未批准；`verified` 仅是外部声明，不能保证
 账单或硬美元上限。
+
+### 6.1 有限计费风险许可离线接线（2026-09-22）
+
+- 新增共享值 `BoundedBillingRiskApproval`，只包含通道、应用估算上限、用户
+  明确确认、无账户硬停止确认和修订号；不包含 Key、远端句柄、请求 ID 或原始响应。
+- `UnderstandingCostEvidence` 和 `W35CostEvidence` 保留原有硬停止路径；没有
+  硬停止时，必须提供通道专属、修订 1、两个确认值为字面 `true`、且上限精确为
+  `$5.00` 的有限风险确认。理解与编辑确认不能互换。
+- 未核验的数值型 `account_hard_stop_usd` 不能冒充硬停止证据；价格卡缺失、最坏
+  估算缺失或超过 `$5.00` 仍然拒绝。
+- 本轮仅使用合成对象和隔离测试；没有读取真实 Key、启用 Provider、发送请求或
+  产生费用。用户接受的是可略微超过 `$5` 的已知计费风险，不是账单上限，也不是
+  第 4 项真实理解调用授权。
+- 专项门禁与 W3-5 测试：`136 passed in 10.95s`；受影响理解/传输/隔离/UA-3
+  回归：`353 passed in 154.05s`；冻结源码全仓回归：`4224 passed, 1 warning,
+  exit 0`，JUnit failures/errors/skipped 均为 0，证据目录为
+  `artifacts/bounded-billing-risk-20260922/`。

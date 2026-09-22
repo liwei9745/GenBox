@@ -123,6 +123,24 @@ def evidence(**changes):
     return cg.UnderstandingCostEvidence(**values)
 
 
+def bounded_risk(**changes):
+    values = {
+        "channel": "understanding",
+        "application_estimate_cap_usd": Decimal("5.00"),
+        "user_approved": True,
+        "no_hard_stop_acknowledged": True,
+        "decision_revision": 1,
+    }
+    values.update(changes)
+    return cg.BoundedBillingRiskApproval(**values)
+
+
+def bounded_evidence(**changes):
+    changes.setdefault("account_hard_stop_verified", False)
+    changes.setdefault("account_hard_stop_usd", None)
+    return evidence(**changes)
+
+
 def test_worst_case_is_minimum_one_token_per_byte_and_scales():
     card = price_card()
     small = cg.worst_case_cost_usd(card, request_bytes=1000, thinking_multiple=1)
@@ -161,6 +179,75 @@ def test_controller_defaults_to_rejection():
     with pytest.raises(cg.CostNotAuthorized, match="未核验"):
         controller.arm(real_request_approved=True, estimated_cost_usd="1.00",
                        cost_evidence=evidence(account_hard_stop_verified=False))
+
+
+def test_bounded_risk_path_requires_explicit_channel_specific_approval():
+    controller = cg.UnderstandingController()
+    with pytest.raises(cg.CostNotAuthorized, match="风险确认"):
+        controller.arm(
+            real_request_approved=True,
+            estimated_cost_usd="1.00",
+            cost_evidence=bounded_evidence(),
+        )
+    permit = controller.arm(
+        real_request_approved=True,
+        estimated_cost_usd="1.00",
+        cost_evidence=bounded_evidence(),
+        bounded_risk_approval=bounded_risk(),
+    )
+    controller.consume(permit)
+    with pytest.raises(cg.CostNotAuthorized, match="已使用"):
+        controller.consume(permit)
+
+
+@pytest.mark.parametrize("changes", [
+    {"channel": "editing"},
+    {"application_estimate_cap_usd": Decimal("4.99")},
+    {"decision_revision": 2},
+    {"user_approved": False},
+    {"no_hard_stop_acknowledged": False},
+])
+def test_bounded_risk_path_rejects_wrong_scope_or_incomplete_acknowledgement(changes):
+    with pytest.raises(cg.CostNotAuthorized):
+        cg.UnderstandingController().arm(
+            real_request_approved=True,
+            estimated_cost_usd="1.00",
+            cost_evidence=bounded_evidence(),
+            bounded_risk_approval=bounded_risk(**changes),
+        )
+
+
+def test_unverified_numeric_hard_stop_cannot_masquerade_as_evidence():
+    with pytest.raises(cg.CostNotAuthorized, match="未核验"):
+        cg.UnderstandingController().arm(
+            real_request_approved=True,
+            estimated_cost_usd="1.00",
+            cost_evidence=bounded_evidence(account_hard_stop_usd=Decimal("5.00")),
+            bounded_risk_approval=bounded_risk(),
+        )
+
+
+@pytest.mark.parametrize("changes", [
+    {"price_card_verified": False},
+    {"worst_case_verified": False},
+    {"worst_case_cost_usd": Decimal("5.01")},
+])
+def test_bounded_risk_never_replaces_price_or_worst_case_evidence(changes):
+    with pytest.raises(cg.CostNotAuthorized):
+        cg.UnderstandingController().arm(
+            real_request_approved=True,
+            estimated_cost_usd="5.00",
+            cost_evidence=bounded_evidence(**changes),
+            bounded_risk_approval=bounded_risk(),
+        )
+
+
+def test_bounded_risk_record_has_no_secret_or_remote_identity():
+    approval = bounded_risk()
+    text = repr(approval)
+    assert KEY not in text
+    for token in ("files/", "interactions/", "http://", "https://"):
+        assert token not in text
 
 
 @pytest.mark.parametrize("kwargs", [

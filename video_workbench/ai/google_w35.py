@@ -33,6 +33,7 @@ import httpx
 
 from . import records
 from .contracts import AIContractError
+from .cost_gate import BoundedBillingRiskApproval, CostNotAuthorized
 from .omni_wire import MAX_INLINE_VIDEO_BYTES, parse_inline_response
 from .runner import FixtureCallbacks, FixtureReceipt
 
@@ -149,24 +150,43 @@ class W35CostEvidence:
 
     price_card_verified: bool
     worst_case_cost_usd: Decimal
-    account_hard_stop_usd: Decimal
+    account_hard_stop_usd: object
     account_hard_stop_verified: bool
     worst_case_verified: bool = False
 
-    def validate(self, cap: Decimal) -> None:
+    def validate(
+        self,
+        cap: Decimal,
+        *,
+        bounded_risk_approval: BoundedBillingRiskApproval | None = None,
+    ) -> None:
         if (
             type(self.price_card_verified) is not bool
             or type(self.account_hard_stop_verified) is not bool
             or type(self.worst_case_verified) is not bool
             or not self.price_card_verified
-            or not self.account_hard_stop_verified
             or not self.worst_case_verified
         ):
             raise W35NotAuthorized("费用证据未核验；禁止发放真实调用许可。")
         worst = _decimal(self.worst_case_cost_usd, field="worst_case_cost_usd")
-        hard_stop = _decimal(self.account_hard_stop_usd, field="account_hard_stop_usd")
-        if worst > cap or worst > hard_stop or hard_stop > cap:
-            raise W35NotAuthorized("最坏费用或账户硬停止超过本次费用上限。")
+        if worst > cap:
+            raise W35NotAuthorized("最坏费用超过本次费用上限。")
+        if self.account_hard_stop_verified:
+            hard_stop = _decimal(self.account_hard_stop_usd, field="account_hard_stop_usd")
+            if worst > hard_stop or hard_stop > cap:
+                raise W35NotAuthorized("最坏费用或账户硬停止超过本次费用上限。")
+            return
+        if self.account_hard_stop_usd is not None:
+            raise W35NotAuthorized("未核验的账户硬停止数值不能作为费用证据。")
+        if type(bounded_risk_approval) is not BoundedBillingRiskApproval:
+            raise W35NotAuthorized("缺少账户硬停止或已批准的有限计费风险确认。")
+        try:
+            bounded_risk_approval.validate(
+                expected_channel="editing",
+                expected_cap=COST_CAP_USD,
+            )
+        except CostNotAuthorized as error:
+            raise W35NotAuthorized(str(error)) from None
 
 
 @dataclass(frozen=True, repr=False)
@@ -844,6 +864,7 @@ class W35Controller:
         real_request_approved: bool,
         estimated_cost_usd: object,
         cost_evidence: W35CostEvidence | None = None,
+        bounded_risk_approval: BoundedBillingRiskApproval | None = None,
     ) -> W35ExecutionPermit:
         if real_request_approved is not True:
             raise W35NotAuthorized("尚未单独批准发送真实请求。")
@@ -855,7 +876,7 @@ class W35Controller:
             raise W35NotAuthorized("预计费用超过本次 W3-5 费用上限。")
         if type(cost_evidence) is not W35CostEvidence:
             raise W35NotAuthorized("缺少价格卡、最坏费用和账户硬停止证据；禁止发放许可。")
-        cost_evidence.validate(cap)
+        cost_evidence.validate(cap, bounded_risk_approval=bounded_risk_approval)
         worst = _decimal(cost_evidence.worst_case_cost_usd, field="worst_case_cost_usd")
         if estimate < worst:
             raise W35NotAuthorized("调用方估价低于已核验的最坏费用；禁止发放许可。")

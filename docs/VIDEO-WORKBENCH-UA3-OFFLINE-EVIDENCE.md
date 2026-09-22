@@ -1,5 +1,22 @@
 # UA-3 Offline Edit Handoff Evidence
 
+## Bounded Billing-Risk Permit Path — 2026-09-22
+
+The user-confirmed bounded billing-risk decision is wired for the editing
+channel only as an offline admission path. `W35CostEvidence` still accepts the
+original verified account-hard-stop route. Without that evidence it requires a
+channel-specific `BoundedBillingRiskApproval(channel="editing")` tied exactly
+to the independent `$5.00` editing estimate cap, while retaining verified price
+card and worst-case evidence. No account-side cap is fabricated, and the
+understanding approval cannot be reused for editing.
+
+The path was exercised only with synthetic values. It did not read a Key,
+construct a live Provider, upload media, send an Interactions request or create
+a fee. The `$5` value remains an application estimate cap and the accepted
+risk is not a strict invoice ceiling. Real editing remains blocked until a
+real accepted understanding result, fresh exact authorization and external
+protocol/output/retention/cleanup evidence exist.
+
 ## Live-preflight canvas and delivery tightening
 
 The official Omni guide documents named output resolutions (`360p`, `720p`,

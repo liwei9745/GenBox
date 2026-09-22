@@ -86,6 +86,40 @@ class CostNotAuthorized(CostGateError):
     """Cost evidence is missing, unverified or inconsistent with the cap."""
 
 
+@dataclass(frozen=True)
+class BoundedBillingRiskApproval:
+    """Explicit acceptance of bounded billing risk, never a billing guarantee.
+
+    This value is channel-specific and contains no credential, provider handle,
+    request identity or remote resource.  It only records that the user accepts
+    the absence of a technically enforced account-side hard stop while the
+    application estimate remains capped at the independently approved 5 USD.
+    """
+
+    channel: str
+    application_estimate_cap_usd: object
+    user_approved: bool = False
+    no_hard_stop_acknowledged: bool = False
+    decision_revision: int = 1
+
+    def validate(self, *, expected_channel: str, expected_cap: Decimal) -> None:
+        if self.channel != expected_channel:
+            raise CostNotAuthorized("有限计费风险确认不适用于本调用通道。")
+        if type(self.decision_revision) is not int or self.decision_revision != 1:
+            raise CostNotAuthorized("有限计费风险确认版本无效。")
+        if self.user_approved is not True or self.no_hard_stop_acknowledged is not True:
+            raise CostNotAuthorized("尚未明确接受缺少账户硬停止的有限计费风险。")
+        try:
+            approved_cap = _decimal(
+                self.application_estimate_cap_usd,
+                field="application_estimate_cap_usd",
+            )
+        except CostGateError as error:
+            raise CostNotAuthorized(str(error)) from None
+        if approved_cap != expected_cap:
+            raise CostNotAuthorized("有限计费风险确认必须精确绑定独立的 5 USD 应用估算上限。")
+
+
 def _decimal(value: object, *, field: str) -> Decimal:
     if isinstance(value, bool):
         raise CostGateError(f"{field} 无效。")
@@ -198,28 +232,47 @@ class UnderstandingCostEvidence:
     worst_case_cost_usd: object = None
     account_hard_stop_usd: object = None
 
-    def validate(self, cap: Decimal) -> None:
+    def validate(
+        self,
+        cap: Decimal,
+        *,
+        bounded_risk_approval: BoundedBillingRiskApproval | None = None,
+    ) -> None:
         if (
             type(self.price_card_verified) is not bool
             or type(self.worst_case_verified) is not bool
             or type(self.account_hard_stop_verified) is not bool
             or not self.price_card_verified
             or not self.worst_case_verified
-            or not self.account_hard_stop_verified
         ):
             raise CostNotAuthorized("费用证据未核验；禁止发放真实调用许可。")
         if type(self.price_card) is not UnderstandingPriceCard:
             raise CostNotAuthorized("缺少适用价格卡；禁止发放许可。")
         try:
             worst = _decimal(self.worst_case_cost_usd, field="worst_case_cost_usd")
-            hard_stop = _decimal(self.account_hard_stop_usd, field="account_hard_stop_usd")
             self.price_card.rates()
         except CostGateError as error:
             # Malformed evidence is an admission failure on this path, so the
             # caller sees one bounded "not authorized" surface.
             raise CostNotAuthorized(str(error)) from None
-        if worst > cap or worst > hard_stop or hard_stop > cap:
-            raise CostNotAuthorized("最坏费用或账户硬停止超过本次费用上限。")
+        if worst > cap:
+            raise CostNotAuthorized("最坏费用超过本次费用上限。")
+        if self.account_hard_stop_verified:
+            try:
+                hard_stop = _decimal(self.account_hard_stop_usd, field="account_hard_stop_usd")
+            except CostGateError as error:
+                raise CostNotAuthorized(str(error)) from None
+            if worst > hard_stop or hard_stop > cap:
+                raise CostNotAuthorized("最坏费用或账户硬停止超过本次费用上限。")
+            return
+        if self.account_hard_stop_usd is not None:
+            raise CostNotAuthorized("未核验的账户硬停止数值不能作为费用证据。")
+        if type(bounded_risk_approval) is not BoundedBillingRiskApproval:
+            raise CostNotAuthorized("缺少账户硬停止或已批准的有限计费风险确认。")
+        bounded_risk_approval.validate(
+            expected_channel="understanding",
+            expected_cap=COST_CAP_USD,
+        )
 
 
 @dataclass(frozen=True)
@@ -332,6 +385,7 @@ class UnderstandingController:
         real_request_approved: bool,
         estimated_cost_usd: object,
         cost_evidence: UnderstandingCostEvidence | None = None,
+        bounded_risk_approval: BoundedBillingRiskApproval | None = None,
     ) -> UnderstandingExecutionPermit:
         if real_request_approved is not True:
             raise CostNotAuthorized("尚未单独批准发送真实请求。")
@@ -340,7 +394,10 @@ class UnderstandingController:
             raise CostNotAuthorized("预计费用超过本次费用上限。")
         if type(cost_evidence) is not UnderstandingCostEvidence:
             raise CostNotAuthorized("缺少价格卡、最坏费用和账户硬停止证据；禁止发放许可。")
-        cost_evidence.validate(self.cost_cap_usd)
+        cost_evidence.validate(
+            self.cost_cap_usd,
+            bounded_risk_approval=bounded_risk_approval,
+        )
         worst = _decimal(cost_evidence.worst_case_cost_usd, field="worst_case_cost_usd")
         if estimate < worst:
             raise CostNotAuthorized("调用方估价低于已核验的最坏费用；禁止发放许可。")

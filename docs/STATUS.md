@@ -1,5 +1,37 @@
 # Current Project Status
 
+## Bounded Billing-Risk Permit Path / 2026-09-22
+
+- Continued from `80ae348` with a clean tracked worktree; four untracked
+  `tmp-debug-media*` directories remain preserved. No real Key was read, no
+  Provider was enabled, no request or upload was sent, and no fee was created.
+- Implemented offline-only `BoundedBillingRiskApproval` in the shared cost gate.
+  The existing verified account-hard-stop route is unchanged. If no hard stop
+  exists, a permit requires verified price-card and worst-case evidence plus a
+  channel-specific revision-1 acknowledgement bound exactly to the independent
+  `$5.00` application estimate cap. Understanding and editing approvals cannot
+  be exchanged; unverified numeric hard-stop values are rejected.
+- This records the user's accepted bounded billing risk only. It is **not** a
+  billing guarantee, invoice limit, account-side spend cap, credential access
+  grant or real-call authorization. The $5 understanding and editing budgets
+  remain independent and are not combined.
+- Tests: focused credential/W3-5 cost gates `136 passed in 10.95s`; affected
+  understanding/transport/controlled/UA-3 suite `353 passed in 154.05s`;
+  frozen-source full regression `4224 passed, 1 warning, exit 0`. JUnit has
+  `failures=0`, `errors=0`, `skipped=0`. Evidence is under
+  `artifacts/bounded-billing-risk-20260922/`.
+- Review method: author static review and artifact reconciliation, not an
+  independent audit. Existing DTO/storage, Provider registration, audio scope
+  and `preserve_source` semantics are unchanged.
+- Remaining blockers: real server-side Key access, exact account/region and
+  protocol evidence, actual billing/usage reconciliation, and a fresh exact
+  approval for one bounded real request. UA-3 editing also remains blocked by
+  the lack of an accepted real understanding result.
+- Resume: do not read a Key or send a request. The next package may prepare a
+  fresh preflight checklist, but any live attempt must separately name the
+  model, source identity, interval, prompt, endpoint, one-time permit and
+  rollback/cleanup limits, then receive explicit authorization.
+
 ## UA-3 Live-Preflight Output Boundary Tightened / 2026-09-22
 
 - Continued from local checkpoint `2df3f75`; no real Key, request, upload,

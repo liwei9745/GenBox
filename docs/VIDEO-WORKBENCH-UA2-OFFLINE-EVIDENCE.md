@@ -1,5 +1,45 @@
 # UA-2 Restricted Analysis Admission
 
+## Bounded Billing-Risk Permit Path — 2026-09-22
+
+The user accepted the documented risk that Google may not provide a strict
+account-side `$5` hard stop and that one controlled request could slightly
+exceed `$5`. This was implemented **offline only**. It is not a billing
+guarantee, not an invoice, and not authorization to read a real key or send a
+request.
+
+`video_workbench/ai/cost_gate.py` now exposes the channel-specific
+`BoundedBillingRiskApproval`. The existing verified hard-stop route remains
+valid. When a hard stop is absent, a permit still requires a verified price
+card, a verified worst-case estimate at or below the independent `$5`
+understanding cap, and a revision-1 approval whose channel is exactly
+`understanding`, whose acknowledgement flags are literally true, and whose
+application cap is exactly `$5.00`. An unverified numeric hard-stop value is
+rejected rather than treated as evidence. The editing path uses the same
+shape with channel `editing`; the approvals are not interchangeable.
+
+Offline evidence only:
+
+```text
+py -m pytest -q tests/test_video_workbench_ai_credential_cost_gate.py tests/test_video_workbench_ai_google_w35.py --tb=short
+136 passed in 10.95s
+py -m pytest -q [affected understanding/transport/controlled/UA-3 suite]
+353 passed in 154.05s
+py -m pytest -q --junitxml=artifacts/bounded-billing-risk-20260922/full-regression.xml
+4224 passed, 1 warning, exit 0
+```
+
+The full-regression XML reports `failures=0`, `errors=0`, `skipped=0`; log,
+XML, exit code and metadata are retained under
+`artifacts/bounded-billing-risk-20260922/`. The warning is the existing pytest
+JUnit `record_property` compatibility warning. Review was author static review
+plus test/artifact reconciliation, not an independent audit.
+
+This checkpoint does not deliver account-side billing controls, invoice
+reconciliation, live credential access, provider activation or real model
+compatibility. A fresh exact approval is still required before any real
+understanding attempt.
+
 ## Model-Independent Offline Capability Catalog — 2026-09-22
 
 This is a read-only capability directory, not a provider registry. The
@@ -785,19 +825,20 @@ Before one real understanding test, all of the following remain necessary:
 ## Recovery
 
 Continue only in the named worktree. Preserve four tmp-debug-media directories
-and unrelated files. The environment-sensitive blocker is RESOLVED by the final
-full regression after memory release (4125 passed, 0 failed). UA-2 offline
-performance acceptance is no longer blocked. The model-independent catalog is
-offline-only; prior UA-2 source checkpoints remain unchanged and this package
-is saved at local checkpoint `03e318e`, containing only the catalog module,
-focused tests and evidence updates.
+and unrelated files. The bounded billing-risk permit path is offline-complete;
+the latest frozen-source evidence is `4224 passed, 1 warning, exit 0` under
+`artifacts/bounded-billing-risk-20260922/`. The risk acceptance does not remove
+the requirement for a fresh exact live-call authorization, server-side Key
+access, external protocol/account evidence or billing reconciliation.
+The model-independent catalog remains offline-only; prior UA-1/U1-U3/Omni/
+W3-5 checkpoints remain unchanged.
 The original failures are retained as historical evidence; they do not need
 further investigation. On resume, first run
 `PYTHONPATH=. python -m pytest -q
 tests/test_video_workbench_understanding_catalog.py`, then re-check the
 selected model's official protocol, price category and retention/region
-evidence. The next step is still a separately authorized minimal controlled
-understanding HTTP transport package. Do not repeat
+evidence. The next step is a separately authorized real-call preflight
+decision, not an automatic live request. Do not repeat
 UA-1/U1-U3/Omni/W3-5 research or implement transport without fresh approval.
 OpenAI frame extraction also requires a separate input-contract proposal. The
 transport section is a separately approvable scope proposal, not authority to
