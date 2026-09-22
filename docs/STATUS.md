@@ -24,18 +24,36 @@
   in 2132.34s**, exit **1**. XML: 4125 tests, 1 failure, 0 errors/skips.
   Same timeline action P95 failure: **114.7ms > 100ms** (first full run 118.2ms).
   Project-open maximum 63.1ms passes 2000ms. No threshold/source changes.
-- Classification: repeated full-suite-context interaction latency failure;
-  resource load/order effects versus a performance regression are unresolved.
-  The isolated pass does not prove a one-off flake or a load-related root cause.
-  Logs/XML/exit/meta and hashes retained as `full-regression-rerun.*` and
-  `full-rerun-meta.txt` under `artifacts/ua2-offline/`.
-- Closure review: author static re-review and evidence reconciliation, NOT
-  independent audit. Analysis allowlist, durable/permit admission and UA-3
-  rejection rechecked; source/test/static diff remains empty.
-- STOP / RESUME: this run finished and failed; no blind reruns. Save this
-  documentation checkpoint, preserve original evidence. Next proposed task is
-  bounded performance diagnosis after user direction, without weakening the
-  threshold. Real transport/request preparation remains separately unapproved.
+- Bounded diagnosis from `3bb55a0` completed (two-round limit). All >100ms
+  samples in the full failures were MoveRight (17 / 12); Undo/Redo had none.
+  P95 calculation is correct. MoveRight awaits fresh metadata/owner/content
+  validation before applying the draft; no check or threshold was weakened.
+- Round 1: immediate timeline-browser predecessor + performance test,
+  **34 passed, 197.45s, exit 0**, overall P95 **67.8ms**.
+  Round 2: preceding render/restart/storage/timeline suffix,
+  **81 passed, 1 warning, 362.58s, exit 0**, P95 **69.6ms**.
+  Both XMLs have 0 failures/errors/skips. Finished 2026-09-22 11:23:48 +08:00.
+  Local logs/XML/exit/meta/request and resource traces:
+  `artifacts/ua2-performance/round1*` and `round2*`; hashes in UA-2 evidence.
+- Still BLOCKED: targeted runs did not reproduce the full-context failure.
+  Earlier collection/global state, accumulated resources and actual
+  metadata/preview-path contention remain unproven hypotheses. Low available
+  memory was observed during passing runs, not established as the cause.
+  Do not replace historical full failures with these smaller passing results.
+- No production or existing test changes; source remains `7f2599b`.
+  Added only opt-in `scripts/timeline_performance_probe.py` plus evidence docs.
+  No justified fix, therefore no post-fix full regression and no third round.
+  Actual default user capability is unchanged; real AI remains unavailable.
+- Review: author static review of sample semantics, operation/validation paths,
+  fixture isolation and diagnostic data plus artifact reconciliation; NOT
+  independent audit. Original full-suite failure artifacts remain intact.
+- STOP / RESUME: save this local diagnostic/document checkpoint. No test is
+  still running. Next minimum experiment, pending user direction: full-suite
+  collection with only the exact performance test executed, using the same
+  probe, to separate collection/import effects from executed predecessors.
+  Do not run it automatically or launch another blind full regression.
+  Minimal controlled understanding HTTP transport is outlined in the evidence
+  doc only; no transport implementation, credentials or live call is authorized.
 - Details and exact future one-call prerequisites:
   `VIDEO-WORKBENCH-UA2-OFFLINE-EVIDENCE.md`.
   UA-1/U1-U3 prior evidence is not being repeated as research.

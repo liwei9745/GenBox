@@ -6,6 +6,8 @@ USER-APPROVED UA-2a-d, isolated offline implementation and acceptance ONLY.
 Status: final focused tests PASS; both frozen full-repository runs returned
 4124 passed/1 failed. The separate performance rerun passed, but the same
 performance gate failed again in the authorized full rerun. Closure BLOCKED.
+Two subsequently authorized targeted diagnostic rounds passed, without
+reproducing or resolving the full-suite failure. No production fix was made.
 This is not live understanding acceptance, production enablement or UA-3.
 
 ## Implemented Boundary
@@ -165,6 +167,162 @@ No new blocking finding in those inspected admission paths; the measured
 performance failure remains open. This is author self-review, NOT an independent
 audit or proof of live safety, billing control, model compatibility or quality.
 
+## Bounded Timeline Diagnosis / 2026-09-22
+
+USER-APPROVED: at most two targeted diagnostic rounds from `3bb55a0`;
+production source/tests stay at `7f2599b`. No threshold relaxation, skipped
+assertion, repeated full-suite run or unrelated optimization is authorized.
+The preceding full failures remain acceptance evidence, not superseded by
+a smaller passing run.
+
+### Measurement And Static Review
+
+- P95 is the nearest-rank sample at `ceil(n * .95) - 1`, index 94 for the
+  100 actions. The test times actual clicks through the expected visible
+  state and an additional animation frame. Opens, warmup and media import
+  are outside the action sample. This is not a zero-network JS benchmark.
+- Both historical reports contain 25 MoveRight, 50 Undo and 25 Redo samples.
+  All samples above 100ms are MoveRight: 17 in the first full run, 12 in the
+  second. There are no Undo/Redo samples above 100ms. Per-operation P95 below
+  is diagnostic only; the acceptance gate still uses all 100 actions.
+
+  | Run | Overall P95 | MoveRight P95 | Undo P95 | Redo P95 |
+  | --- | ---: | ---: | ---: | ---: |
+  | Original full failure | 118.2ms | 132.0ms | 59.0ms | 49.6ms |
+  | Authorized full failure | 114.7ms | 142.2ms | 60.9ms | 66.9ms |
+  | Diagnostic round 1 | 67.8ms | 81.1ms | 35.3ms | 35.3ms |
+  | Diagnostic round 2 | 69.6ms | 83.3ms | 36.6ms | 35.7ms |
+
+- Author traced `commitTimeline -> verifiedAsset -> GET /assets/{id} ->
+  AssetService.asset -> _asset_authorized/_read_record`. MoveRight waits
+  for fresh owner/reference/content verification before applying the draft;
+  Undo/Redo restores history synchronously. Preview refresh then requests
+  metadata/media again. `_read_record` verifies the actual content digest.
+  None of these safety checks was bypassed, cached away or weakened.
+- The test creates a new temporary root, service and browser. Its loopback
+  lab joins the server thread and closes the service on exit. This reduces
+  direct shared-project/browser-state explanations; it does not exclude
+  process-global imports, native resources or machine-wide contention.
+
+### Diagnostic Harness And Round 1
+
+`scripts/timeline_performance_probe.py` is an opt-in local diagnostic harness,
+not an application client or default pytest plugin. It executes the original
+test expression/assertions unchanged. It records only synthetic test values,
+request categories (no URLs/headers/body), initial click-handler timing,
+animation-frame gaps, service asset-read duration and sampled resource counts.
+Instrumentation can perturb timing; these runs are not replacements for an
+uninstrumented frozen full acceptance run.
+
+- Round 1: the entire immediately preceding timeline browser module, then
+  the original performance test: **34 passed in 197.45s**, exit **0**.
+  XML: 34 tests, 0 failures/errors/skips (XML timer 189.419s).
+  Started 11:12:21, ended 11:15:41 +08:00. Overall P95 **67.8ms**,
+  maximum **82.2ms**, maximum project-open time **49.2ms**.
+- Each MoveRight had its initial metadata verification plus a subsequent
+  preview metadata request. First-request header latency ranged **28.4-58.6ms**;
+  initial synchronous click handling ranged **1.0-2.1ms**. The latter is
+  NOT total JS time after async continuations. Fetch timing ends at response
+  headers, not after body parsing/decoding. The trace localizes a material
+  wait on the passing path; it does not prove the cause of historical failures.
+- Across the whole round, available RAM was **555,827,200-1,533,440,000 bytes**,
+  sampled system CPU averaged **28.8%**, maximum **56.9%**. These are
+  half-second samples, not attribution to a particular action or evidence
+  of a peak-free machine. Low available RAM coexisted with a pass; it is
+  not by itself a sufficient explanation. No unrelated process was stopped.
+- Round 1 artifacts: `artifacts/ua2-performance/round1.log`, `round1.xml`,
+  `round1.exit.txt`, `round1-meta.txt`, `round1-probe.json`.
+  Round 2 adds test start/end markers to the diagnostic harness only.
+
+### Round 2 And Bounded Conclusion
+
+- Round 2 adds the preceding render, render-acceptance, restart-browser and
+  storage-fault modules before timeline-browser/performance. This covers an
+  81-test contiguous execution suffix from the prior full XML, not all earlier
+  imports or executed predecessors. **81 passed, 1 warning in 362.58s**,
+  exit **0**; XML 81 tests, 0 failures/errors/skips. The warning is the existing
+  `record_property`/xunit2 compatibility warning.
+  Started 11:17:43, ended 11:23:48 +08:00.
+- Overall P95 **69.6ms**, maximum **99.7ms**, maximum open time **76.9ms**.
+  First MoveRight metadata header latency **29.1-71.4ms**; initial synchronous
+  handler **1.1-2.6ms**. Again, these do not establish historical causality.
+- Whole-round available RAM **521,953,280-2,157,723,648 bytes**; sampled
+  system CPU mean **31.6%**, maximum **60.8%**. The performance test's own
+  22 resource samples show RAM **1,214,005,248-1,781,207,040 bytes** and CPU
+  mean **39.1%**, maximum **51.4%**. The final sample reports zero pytest
+  descendants; that is not proof of no earlier leak or no external contention.
+- Both rounds use Python **3.14.3**, and captured browser measurements identify
+  Windows 10 / HeadlessChrome **145.0.7632.6**, 16 logical CPUs, matching the
+  historical reports. Same `workbench.js` hash as both full failures.
+  Browser `deviceMemory=8` is a browser hint, not measured physical RAM.
+  No environment standard, affinity, priority, cache, running service or
+  unrelated process was changed for these experiments.
+- **Excluded within these observations:** incorrect P95 indexing, an open-time
+  failure, Undo/Redo being the >100ms samples, a source/test change between the
+  full failures and diagnostics. The immediate predecessor and expanded
+  81-test suffix did not reproduce the failure under sampled conditions;
+  this does NOT prove they are harmless under full-suite accumulated state.
+- **Unresolved:** full-collection import/global state, older executed-test
+  resource accumulation, scheduler/disk/memory contention and repeated
+  integrity/preview work on the actual hot path. Historical failures have no
+  synchronized resource or request trace. No evidence supports removing
+  revalidation, changing preview semantics or claiming a regression fixed.
+- **Decision:** stop after two rounds. No production/test/threshold change,
+  no third experiment and no full rerun. The conditional post-fix full
+  regression was not invoked because no justified fix/source freeze occurred.
+  UA-2 full acceptance remains BLOCKED. Smaller passing runs do not erase the
+  two full failures; no feature completion is inferred from their counts.
+- **Next minimum experiment, proposed only:** collect the whole suite but
+  execute only the exact performance test, with the same opt-in probe and
+  unchanged assertion (`-k` exact test name, without positional test files).
+  Compare with these limited-collection runs to isolate collection/import
+  effects from preceding test execution. If that fails, inspect collection
+  state; if it passes, the next decision is a bounded predecessor bisection,
+  not another blind full rerun. Neither experiment has been run or authorized
+  beyond the exhausted two-round budget.
+
+Reproduction commands (historical, do not automatically rerun):
+
+```text
+python -u scripts/timeline_performance_probe.py artifacts/ua2-performance/round1-probe.json -q tests/test_video_workbench_timeline_browser.py tests/test_video_workbench_timeline_performance.py --tb=short -r f --junitxml=artifacts/ua2-performance/round1.xml
+python -u scripts/timeline_performance_probe.py artifacts/ua2-performance/round2-probe.json -q tests/test_video_workbench_render.py tests/test_video_workbench_render_acceptance.py tests/test_video_workbench_restart_browser.py tests/test_video_workbench_storage_faults.py tests/test_video_workbench_timeline_browser.py tests/test_video_workbench_timeline_performance.py --tb=short -r f --junitxml=artifacts/ua2-performance/round2.xml
+```
+
+PowerShell wrappers retained stdout/stderr, start/end, HEAD and final exit code.
+Both final XMLs are complete. `round1.exit.txt` uses `exit_code=0`;
+`round2.exit.txt` contains `0`. Artifacts are local ignored files, not uploaded
+or committed media. Round-1 harness lacks only the later test-span markers.
+Frozen application/test identity is `7f2599b`; execution HEAD is `3bb55a0`.
+Performance test SHA-256:
+`34310cb551a37e15c1379cfe62c0ef875cc4b4346be4aec1d1e27b020988d8a3`.
+Final diagnostic harness SHA-256:
+`760a22ca962418e2c69735879f18bb4918ffb639749df42644281b89b24522ee`.
+
+SHA-256 under `artifacts/ua2-performance/`:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `round1.log` | `65dc4699ca5d14ac4bf591ed807c8e8512cef59edf0814fb6c1744ea4f6c60bc` |
+| `round1.xml` | `cd955c45807991da41429b34557042d089590b7ac62fbb27deaad425a9072ab4` |
+| `round1.exit.txt` | `a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627` |
+| `round1-meta.txt` | `ef324ca2fce374b688091404324a0a8a902a6b37de56927608c4de1bd202fe69` |
+| `round1-probe.json` | `3fcd952356d80beb601bdc2813ccd329aff254a6bc938743b65655efcf82631f` |
+| `round2.log` | `0a590891973e14210d3e5e1ea509c0e6f21fb320ac36a6c7e353a5adfa1a8f07` |
+| `round2.xml` | `ce6f20b37799caf78a22a8c398e714c79754fe76cb42a56b94f5dc6b72a5bbed` |
+| `round2.exit.txt` | `13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354` |
+| `round2-meta.txt` | `8f17573eae45284770a9619f2400ae572ebb5ef756ead82bb1295a7499af064c` |
+| `round2-probe.json` | `941f6ad5564a26304d435b2c769996b91e19433af3a77df5f952cfd52d052640` |
+
+Review method: **author static review and artifact reconciliation, not an
+independent audit**. Reviewed sample definition, operation handlers, asset
+authorization/content verification, synthetic fixture isolation/teardown,
+diagnostic redaction and unchanged production/test diff. No real Key or model
+request was used. Existing synthetic audio fixtures test unchanged auxiliary
+timeline behavior; this is not new audio capability or a preserve_source change.
+Actual user capability is unchanged: isolated simulated suggestion review/
+accept/manual/recovery and restricted analysis admission exist; default AI
+profiles remain empty and real understanding/editing remain unavailable.
+
 ## Data Roots And Rollback
 
 Legacy fixture values keep their original schema/digests/bytes. New evidence
@@ -181,6 +339,27 @@ This does not claim a migration facility or successful opening by old code.
 No HTTP client, credentials loader, live response capture, production registry
 or budget enforcement was delivered. The factory hook/permit issuer is neither
 an external authorization verifier nor a billing guarantee.
+
+### Proposed Next Package: Minimal Controlled Understanding HTTP Transport
+
+Proposal only, NOT implemented or authorized by this diagnosis:
+
+- One explicit server-side transport for the already qualified analysis
+  model/protocol/endpoint; reuse the existing authority, durable task,
+  parser and history boundaries. No new DTO, store, default client,
+  public permission endpoint or Provider registration.
+- Fixed TLS destination, no redirects, retries, model fallback or ambiguous
+  resubmission; bounded request/response and actual I/O deadlines. Persist
+  the existing possible-submission boundary before constructing the client.
+- Complete synthetic silent short-clip envelope only. No subrange packaging,
+  audio work, remote Files path or real edit/UA-3 extension.
+- First implementation/testing would use a local fake transport with external
+  egress denied; no actual Key read. Server-only credential injection needs
+  a separately approved source/lifetime/redaction design before any real use.
+- One real call still requires all six prerequisites below, including
+  independently checked cost/account evidence and fresh exact-request
+  authorization. Application permits and `verified` statements do not
+  guarantee invoices or a hard billing ceiling. Unknown cost blocks sending.
 
 Before one real understanding test, all of the following remain necessary:
 
@@ -207,13 +386,16 @@ Before one real understanding test, all of the following remain necessary:
 ## Recovery
 
 Continue only in the named worktree. Preserve four tmp-debug-media directories
-and unrelated files. This authorized full rerun is finished; do not restart it,
-repeat UA-1 research or describe UA-2 as fully accepted. Source remains
-`7f2599b`; resume from this document checkpoint and inspect the retained evidence.
-The next proposed task is bounded performance diagnosis (resource/order evidence
-without threshold relaxation), requiring user direction, not another blind
-full rerun or live transport implementation. No diagnosis beyond classification
-was authorized in this pass.
-After this documentation checkpoint STOP; no live request, fees, Key read,
+and unrelated files. Both full failures and both diagnostic rounds are finished;
+no pytest session remains pending. Source/tests remain `7f2599b`; only the
+opt-in diagnostic harness and evidence docs were added/updated in this packet.
+Resume from this local diagnostic/document checkpoint, not from a new full run.
+UA-2 acceptance is still BLOCKED, with root cause unresolved after the two-round
+budget. Next specific action, only after user direction: the collection-only
+comparison described above, writing a new artifact set without overwriting
+history. Do not repeat UA-1/U1-U3/Omni/W3-5 research or implement transport.
+The transport section is a separately approvable scope proposal, not authority
+to access credentials, send requests or enter UA-3.
+After this checkpoint STOP; no live request, fees, Key read,
 private upload, Provider activation, retry/model switching, audio/preserve_source
 change, push or release.
