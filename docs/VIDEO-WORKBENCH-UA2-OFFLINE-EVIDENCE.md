@@ -524,6 +524,28 @@ No HTTP client, credentials loader, live response capture, production registry
 or budget enforcement was delivered. The factory hook/permit issuer is neither
 an external authorization verifier nor a billing guarantee.
 
+### Implemented Minimal Transport (offline acceptance only)
+
+Status update 2026-09-22, after the user-approved minimal transport package:
+`video_workbench/ai/understanding_transport.py` now provides
+`ControlledUnderstandingHTTPTransport` matching the boundary above, minus
+real-call authorization: one bounded POST to the qualified endpoint,
+caller-supplied server-side key, injected `httpx` client factory,
+`trust_env=False`, `follow_redirects=False`, `Timeout(60, connect=15)`,
+streaming bounded reads (64KB chunks, 256KB response cap), 12MB request cap,
+no retry/poll/fallback and a thread-scoped httpx/httpcore log filter.
+`submit` returns `(status_code, raw_bytes)`; any I/O failure or oversized
+response raises a bounded unknown error and never retries; non-200 statuses
+are handed to the existing parser which rejects them. Integration is limited
+to the existing `ControlledUnderstanding` zero-arg factory contract
+(`lambda: transport.submit`); no default client, endpoint, profile, DTO,
+storage or registry wiring exists and no credential is read anywhere.
+Tests: `tests/test_video_workbench_ai_understanding_transport.py`, 12 passed
+including a full isolated lifecycle through admission with a fake client;
+related REST/controlled/transport suite 142 passed, exit 0 (see STATUS).
+This remains an offline capability: real requests still require separately
+approved credential injection plus external cost/account evidence.
+
 ### Proposed Next Package: Minimal Controlled Understanding HTTP Transport
 
 Proposal only, NOT implemented or authorized by this diagnosis:

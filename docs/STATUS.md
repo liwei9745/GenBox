@@ -1,5 +1,41 @@
 # Current Project Status
 
+## UA-2 Minimal Understanding HTTP Transport / 2026-09-22
+
+- USER-APPROVED: minimal controlled understanding HTTP transport package
+  (offline/fake-transport implementation only). Source baseline `7f2599b`,
+  regression checkpoint `a1f9693`. No real request, credential read, Provider
+  activation or production wiring was authorized or performed.
+- Implemented `video_workbench/ai/understanding_transport.py`:
+  `ControlledUnderstandingHTTPTransport` with one bounded POST to the
+  already-qualified understanding endpoint, server-side key passed explicitly
+  by the caller, `httpx` `client_factory` injection, `trust_env=False`,
+  `follow_redirects=False`, `Timeout(60, connect=15)`, 64KB streaming reads
+  with the existing 256KB response limit and 12MB request limit, no retry,
+  no polling, no model fallback and no default registry. A thread-scoped log
+  filter suppresses httpx/httpcore URL/header logs on the submitting thread.
+  I/O failures map to a bounded "unknown; never retried" error; oversized or
+  mid-stream-failing responses also fail unknown. Non-200 statuses are
+  returned unchanged for the existing parser to reject.
+- Integration: `client_factory` now also accepts `transport.submit` via the
+  existing `ControlledUnderstanding` boundary (zero-arg factory returning the
+  send callable). No production endpoint, profile, DTO or storage change;
+  default profiles remain empty and users still cannot trigger a real call.
+- Tests: new `tests/test_video_workbench_ai_understanding_transport.py`
+  (12 passed): success bounded streaming, request size rejection, network and
+  mid-stream failures map to unknown, oversized response fails unknown,
+  non-200 passthrough, key absent from error/repr/log, loopback-only egress
+  guard, and one full isolated lifecycle through the existing admission with
+  a fake HTTP client. Related focused suite (REST/controlled/transport) 142
+  passed in 77.77s; transport+controlled-browser 14 passed. All exit 0.
+- Review: author self-review of transport bounds, error mapping, key
+  redaction and factory wiring; NOT independent audit.
+- Real-call preconditions unchanged: UA-2a-d admission exists offline only;
+  credential injection design, external cost/account evidence and fresh
+  authorization remain required. No billing system was added.
+- Artifacts: none for this focused packet (log-based results above); source
+  checkpoint commit records the exact diff.
+
 ## UA-2a-d Restricted Admission / 2026-09-22
 
 - USER-APPROVED: UA-2a-d of proposal revision 0.2, implementation and isolated
