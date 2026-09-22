@@ -10,6 +10,8 @@ Two subsequently authorized targeted diagnostic rounds passed, and a third
 full-collection/execution-only round reproduced the failure. A fourth authorized
 collection bisection localized it to cumulative import volume (threshold ~62-68
 test files), not a single module. No production fix was made.
+After user-authorized memory release, the final full-repository regression
+PASSED (4125 passed, 0 failed). The environment-sensitive blocker is RESOLVED.
 This is not live understanding acceptance, production enablement or UA-3.
 
 ## Implemented Boundary
@@ -395,6 +397,35 @@ Same opt-in probe and unchanged 100ms assertion; no source/test change.
   or contract changes.
 - Round 4 artifacts: `artifacts/ua2-performance/bisect-{L1,R1,L1-repeat,68,75,90,full2,confirm-full}-*`.
 
+### Final Regression After Memory Release
+
+- USER-AUTHORIZED: release host memory, ensure >=3-4GB available, then rerun
+  the full-repository regression once. User approved stopping Chrome (about
+  1.7GB), Hermes CLI (343MB) and Word MCP (86MB). After closure, available RAM
+  was **4.19GB**; before test start it was **4.04GB**.
+- Full-repository regression, HEAD `7771671` (source/tests identical to frozen
+  `7f2599b`), 2026-09-22 13:01:46 to 13:32:55 +08:00, **4125 passed,
+  1 warning in 1866.76s**, exit **0**. XML: 4125 tests, 0 failures, 0 errors,
+  0 skips. The warning is the existing `record_property`/xunit2 compatibility.
+  The timeline performance test passed (XML time 10.797s); its assertion
+  `action_p95_ms <= 100` was satisfied. The exact P95 value is not in the
+  retained log/XML because this run did not use the diagnostic probe plugin;
+  only pass/fail and duration are available. The gate is met.
+- Artifacts: `artifacts/ua2-performance/final-regression.log`, `.xml`,
+  `.exit.txt`, `.meta.txt`. SHA-256:
+
+  | Artifact | SHA-256 |
+  | --- | --- |
+  | `final-regression.log` | `ee03d066a272d68d0a13a231959de9948349fa74042f47a9ac30f4aa17b0a08f` |
+  | `final-regression.xml` | `4bf21ccb52d4033e5928dab512fd0f2d3dc8bd6e4d23df1ef066804898bba0d2` |
+  | `final-regression.exit.txt` | `13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354` |
+  | `final-regression-meta.txt` | `838a421d97ea577c3c0f30332254af8699590a038cbd9b210f1c4873f8192a13` |
+
+- Conclusion: the environment-sensitive blocker is resolved. The original
+  failures were caused by cumulative import footprint on a memory-constrained
+  host; with adequate available memory (>=4GB), the unchanged source, tests and
+  100ms gate pass. UA-2 offline acceptance is no longer performance-blocked.
+
 Reproduction commands (historical, do not automatically rerun):
 
 ```text
@@ -539,18 +570,14 @@ Before one real understanding test, all of the following remain necessary:
 ## Recovery
 
 Continue only in the named worktree. Preserve four tmp-debug-media directories
-and unrelated files. Both full failures and all four diagnostic rounds are
-finished; no pytest session remains pending. Source/tests remain `7f2599b`;
+and unrelated files. The environment-sensitive blocker is RESOLVED by the final
+full regression after memory release (4125 passed, 0 failed). UA-2 offline
+performance acceptance is no longer blocked. Source/tests remain `7f2599b`;
 only the opt-in diagnostic harness and evidence docs were added/updated.
-Resume from this local diagnostic/document checkpoint, not from a new full run.
-UA-2 acceptance remains BLOCKED by the user-decided option 1 above. The
-bisection established that the failure is
-reproducible at cumulative collection volume (~62-68 test files), not a single
-module, and the slowdown localizes to the in-process asset verification path
-that MoveRight awaits. The asset verification is correct and must not be
-weakened; option 1 keeps the gate and records the environment-sensitive blocker.
-No further bisection, test isolation or criterion change is authorized. Do not
-repeat UA-1/U1-U3/Omni/W3-5 research or implement transport.
+The original failures are retained as historical evidence; they do not need
+further investigation. The next step is the separately authorized minimal
+controlled understanding HTTP transport package. Do not repeat
+UA-1/U1-U3/Omni/W3-5 research or implement transport without fresh approval.
 The transport section is a separately approvable scope proposal, not authority
 to access credentials, send requests or enter UA-3.
 After this checkpoint STOP; no live request, fees, Key read,

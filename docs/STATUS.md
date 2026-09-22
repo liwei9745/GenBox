@@ -12,7 +12,8 @@
   execution. Existing explicit acceptance and history reused; no edit grant.
 - Evidence: combined 552 passed (432.08s), final focused 50 passed (100.36s),
   both exit 0. Includes four real child restart cases and desktop/narrow browser
-  synthetic review. Full frozen repository acceptance remains BLOCKED.
+  synthetic review. Full frozen repository acceptance is now UNBLOCKED (see
+  final regression below).
 - Review: author self-review, not independent audit. Real HTTP transport,
   credential injection, external authorization/cost verification and UA-3
   remain undelivered. Default users still cannot call a real model.
@@ -66,14 +67,21 @@
   UA-2 full acceptance is now recorded as an environment-sensitive BLOCKER.
   Both original full-repository failures remain valid; limited-collection
   passes do not close them. No source, test, threshold or verification change.
+- Final full regression after user-authorized memory release: HEAD `7771671`
+  (source/tests identical to frozen `7f2599b`), 2026-09-22 13:01:46 to
+  13:32:55 +08:00, **4125 passed, 1 warning in 1866.76s**, exit **0**.
+  XML: 4125 tests, 0 failures, 0 errors, 0 skips. Available RAM before run:
+  **4.04GB** (Chrome/Hermes/MCP released per user approval). Timeline
+  performance test passed (XML time 10.797s; P95 <= 100ms gate satisfied).
+  The environment-sensitive blocker is RESOLVED; UA-2 offline acceptance is
+  no longer performance-blocked. Artifacts and hashes:
+  `artifacts/ua2-performance/final-regression.*`; details in evidence doc.
 - Review: author static review of sample semantics, operation/validation paths,
   fixture isolation and diagnostic data plus artifact reconciliation; NOT
   independent audit. Original full-suite failure artifacts remain intact.
-- STOP / RESUME: save this local diagnostic/document checkpoint. No test is
-  still running and no further performance experiment is authorized. Any future
-  test-infrastructure isolation or 100ms criterion change requires a separate
-  minimal proposal and fresh approval. Do not launch another blind full
-  regression.
+- STOP / RESUME: UA-2 offline performance acceptance is complete. Next step is
+  the separately approved minimal controlled understanding HTTP transport
+  package. Do not launch another blind full regression.
   Minimal controlled understanding HTTP transport is outlined in the evidence
   doc only; no transport implementation, credentials or live call is authorized.
 - Details and exact future one-call prerequisites:
