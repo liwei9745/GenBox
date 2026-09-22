@@ -64,7 +64,7 @@ the W3-3 production qualification and W3-5 live gates remain unchanged.
 | Q4 / U3 | Private source/candidate comparison, explicit accept-as-new-project or discard, refresh/unknown-submit recovery | Implemented `ddeaef9`; targeted browser tests passed |
 | Q5 | Freeze U1-U3 code, separate review, full-repository regression and browser acceptance record | Offline PASS: frozen `7cabae1`, 3920 passed, 1 metadata warning, exit 0; author self-review, NOT second-reviewer audit; see offline acceptance |
 | Separate W3-3 gap | Source bytes/reviewed text to authorized context binding; exact profile/wire/output evidence | C1 offline checks added; subranges fail closed until media packaging is qualified; external protocol/output qualification still blocks eligibility |
-| Separate understanding gap | Real video_understand adapter and capability/evidence qualification | UA-1 source `f3ad4f6` offline subset verified; strict single-text REST parser now documented/implemented in the follow-up packet, final regression pending; NOT live compatibility or real understanding acceptance; UA-2/UA-3 NOT approved |
+| Separate understanding gap | Real video_understand adapter and capability/evidence qualification | UA-1 source `f3ad4f6` offline subset verified; strict single-text REST follow-up frozen at `af70747`, 4075 passed, 1 warning, exit 0; NOT live compatibility or real understanding acceptance; UA-2/UA-3 NOT approved |
 | W3-5 live gate | Verified cost evidence and fresh explicit request authorization, exact live checklist | BLOCKED; no real/paid request, no billing-system scope |
 
 G1 was approved and Q2-Q5 are complete for offline UI only.
@@ -122,7 +122,9 @@ official model identity and documented Files/Interactions shape, while
 undocumented lifecycle, account/region, output, pricing and retention behavior
 remains blocked. UA-1's approved
 [REST protocol follow-up](VIDEO-WORKBENCH-UA1-REST-PROTOCOL-EVIDENCE.md) now has
-official evidence and a narrow parser; finish its frozen regression then stop.
+official evidence and a narrow parser; its frozen `af70747` regression passed.
+The offline packet is closed; stop for restricted UA-2 proposal review and
+separate approval, not real execution. Do not rerun the completed regression.
 This does not repeat the offline UI or earlier source's regression. External W3-3
 qualification remains separately blocked and is not bypassed by that approval.
 

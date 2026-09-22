@@ -15,10 +15,20 @@
   Protocol revision 2 prevents old revision-1 plans using changed behavior.
 - Tests: focused 139 passed; combined 155 passed, both exit 0.
   Positive envelopes are explicitly
-  hand-authored, NOT official examples or live model results. Frozen full
-  regression for this increment is pending; the prior pass below is historical.
-- Next: complete related tests, freeze this increment, retain final regression
-  artifacts under `artifacts/ua1-protocol/`, then docs checkpoint and stop.
+  hand-authored, NOT official examples or live model results.
+- Frozen source/tests `af70747`: **4075 passed, 1 warning in 1909.44s**,
+  exit **0**, 2026-09-22 07:50:56 to 08:22:48 +08:00.
+  Final XML failures/errors/skipped all 0; warning is existing JUnit metadata
+  compatibility. Log/XML/exit/source/start/end and hashes retained under
+  `artifacts/ua1-protocol/` and in the protocol evidence ledger. Tracked and
+  source/test diffs were empty at completion; four debug directories preserved.
+- Review: author source/test/static evidence reconciliation, NOT independent
+  audit. No blocking finding in this narrow offline packet. Default profiles
+  remain empty: no newly available real AI understanding/editing for users.
+- STOP / RESUME: offline packet complete; use this docs closure with source
+  `af70747`. Do not repeat completed regressions or prior protocol research.
+  Next minimal task is reviewing the restricted UA-2a-d proposal, only after
+  user direction; implementation and real sending still need separate approval.
   Only restricted UA-2 contract discussion is supportable; live compatibility,
   quality, account/privacy/cost evidence and fresh approval remain external.
   No real/paid request, Key read, private upload, Provider enablement, retry or

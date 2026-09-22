@@ -2,8 +2,11 @@
 
 Historical source `f3ad4f6` acceptance record. The subsequent
 [REST protocol packet](VIDEO-WORKBENCH-UA1-REST-PROTOCOL-EVIDENCE.md) qualifies
-the strict single-text response subset. Its own tests/freeze govern that new
-parser; the no-success-parser statements below describe this earlier source.
+the strict single-text response subset. Its source `af70747` passed the frozen
+repository regression (4075 passed, 1 warning, exit 0) on 2026-09-22; its own
+evidence governs that new parser. The no-success-parser statements below
+describe this earlier source, not the current parser. Neither record establishes
+real model compatibility or understanding quality.
 
 Implemented/tested: 2026-09-21. Closure review: 2026-09-22.
 Parent: `46de5c4`. Frozen source/tests: `f3ad4f6`.

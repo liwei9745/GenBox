@@ -3,7 +3,9 @@
 Scope: continuation from documentation `61367a9`, source `f3ad4f6`.
 Access/review date: 2026-09-22, local Asia/Shanghai clock.
 Only `GenBox-wb1-20260918`; no UA-2/UA-3, client, registration or real calls.
-Status: documented narrow parser implemented; final regression PENDING.
+Status: documented narrow parser VERIFIED OFFLINE; frozen regression PASS.
+Frozen source/tests: `af70747bc57ed309220533b09defc2cb311df546`.
+No live compatibility, understanding quality or UA-2/UA-3 acceptance is claimed.
 
 ## Bounded Official Evidence
 
@@ -111,8 +113,14 @@ classification requires an explicit official specification, not guessed codes.
   errors/refusal text; multi-output/thought/tool/non-text; outer/inner bounds;
   duplicate/nonfinite/deep/invalid JSON; unknown/sensitive fields; private error
   redaction; preset/conflict checks; reviewed provenance; revision-1 rejection.
-- Full-repository regression: PENDING until frozen source and final log/XML/exit
-  are recorded. The prior `f3ad4f6` 3993-test pass is historical, not this run.
+- Full-repository regression: **4075 passed, 1 warning in 1909.44s**, exit **0**.
+  Frozen source `af70747`; 2026-09-22 07:50:56.5871992 to
+  08:22:48.4416097 +08:00. Final XML: 4075 tests, zero failures/errors/skips.
+  The warning is the existing JUnit `record_property` / `xunit2` compatibility
+  warning, not a thread failure. Command:
+  `python -u -m pytest -q --tb=short -r f --junitxml=artifacts/ua1-protocol/full-regression.xml -W error::pytest.PytestUnhandledThreadExceptionWarning`.
+  Final log/XML/exit and source/start/end metadata are retained locally.
+  The prior `f3ad4f6` 3993-test pass is historical, not this run.
 - Review method: author source/test/static evidence review, not independent
   audit. No true model result, HTTP integration or semantic quality accepted.
   Checked field allowlists against the saved schema, strict rejection of
@@ -120,6 +128,28 @@ classification requires an explicit official specification, not guessed codes.
   redaction, no returned metadata and revision binding. No blocking code
   finding within this narrow offline scope; unrelated/source preparation and
   default registration behavior were not changed.
+- Final reconciliation: recorded source hash matches HEAD at test completion;
+  tracked diff was empty and source/test diff against `af70747` was empty.
+  Focused/combined XML and exits were also checked: 139/155 tests respectively,
+  zero failures/errors/skips, both exit 0. Closure changes documentation only.
+  Four untracked debug directories were preserved. No independent reviewer
+  audit or additional browser run is claimed; browser evidence is the isolated
+  simulated journey in the combined and frozen repository runs.
+
+### Frozen Artifact Hashes
+
+SHA-256, local directory `artifacts/ua1-protocol/`:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `full-regression.log` | `f7671d06c3339ade09a0d601e0714fdfafeddf1e872d8b786a3a5552caadc23e` |
+| `full-regression.xml` | `2caa621f8b69cba94e0f00daf7bcb5cb183827b7291843fed18c187b42ec4146` |
+| `full-regression.exit.txt` | `a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627` |
+| `full-run-meta.txt` | `8c2002d6b18fd7b88385c229e00c01041028efad7ab44879deb797f4ffc2c592` |
+
+The metadata preserves the initial `state=running` entry as history; its appended
+`ended` and `exit_code=0`, final XML and separate exit file establish completion.
+Do not mistake the initial entry for a still-running test or rerun this suite.
 
 ## UA-2 Readiness And Recovery
 
@@ -135,10 +165,13 @@ analysis provenance. A real call also needs account/privacy/price/worst-case
 evidence and fresh input/budget/request approval. UA-3 and production enablement
 remain unapproved. Documented parsing is neither a new permission nor a bill cap.
 
-Resume only in the named worktree; preserve four debug directories. Finish this
-packet's relevant tests, freeze source, then run full regression with final XML
-under `artifacts/ua1-protocol/` and retain source/start/end/exit metadata. If
-interrupted, inspect the process and final evidence before considering a rerun.
-After evidence/document checkpoint stop. No real request, fee, key read,
+This offline packet is complete. Resume only in the named worktree from the
+documentation closure checkpoint with source `af70747`; preserve four debug
+directories. Inspect these final artifacts and hashes, not rerun completed
+tests or repeat protocol research. The next minimal task is review of the
+restricted UA-2a-d proposal and explicit approval boundaries, not implementation
+or sending. Broader response branches need specific official evidence before
+admission; none are guessed or silently enabled.
+Stop after this evidence/document checkpoint. No real request, fee, key read,
 private upload, Provider activation, retry/switch, audio/`preserve_source`
 change, push or release.
