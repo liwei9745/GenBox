@@ -1,5 +1,42 @@
 # Current Project Status
 
+## UA-3 Shortest-Path Proposal / 2026-09-22
+
+- Resumed from `8e16162` in `GenBox-wb1-20260918`. Read-only code/contract
+  audit and official Google documentation review only; the sole new artifact
+  is `VIDEO-WORKBENCH-UA3-MINIMAL-PROPOSAL.md`. No UA-3 source change, Key
+  access, Provider enablement, upload, request, charge, push or release.
+- Existing W3-4 prompt/target/manual/save, separate edit plan and consent,
+  durable task and private compare/accept/discard path is locally implemented
+  and synthetic-tested. The original project is preserved on candidate
+  acceptance. W3-3 remains PARTIAL, W3-5 has not been accepted live, and no
+  real understanding-to-edit outcome is claimed.
+- The narrow blocker is non-fixture `analysis_reviewed` edit admission plus
+  model/output qualification. Proposed UA-3a-c keeps analysis acceptance
+  separate from edit authorization and preserves existing DTO/storage, stale
+  plan checks, one-attempt uncertainty, private output and strict audio policy.
+  It requests approval for an isolated **offline-only semantic contract/test
+  package**, not a real call or production profile.
+- One edit candidate only: `gemini-omni-1.1-flash` Files -> ACTIVE ->
+  Interactions -> bounded private result; official output does not guarantee
+  exact duration, canvas, frame rate or silence and may generate audio. A
+  policy-mismatched candidate is not adoptable. `preserve_source` is not
+  relaxed and no mixing/resampling is proposed.
+- The independent W3-5 $5 application cap, `verified` declarations and an
+  account spend cap do not technically guarantee a <=$5 invoice. Missing
+  account/worst-case evidence leaves the existing live gate closed. Proposal
+  recommends retaining fail-closed behavior; any bounded-risk alternative
+  requires a separate explicit contract decision.
+- Static document references and `git diff --check` passed; no test command
+  was run for this proposal-only packet. Completed W3-4, UA-1/UA-2 and full
+  regression are not repeated. Review method: author code/
+  contract/document comparison, not independent audit.
+- Resume: verify HEAD/status, read the UA-3 proposal and wait for the user's
+  decision on UA-3a-c. If approved, implement narrow isolated tests first;
+  the real model trial, Key read, private upload, paid call and production
+  activation each retain separate gates. Preserve the four untracked
+  `tmp-debug-media*` directories.
+
 ## UA-2 Model-Independent Offline Catalog / 2026-09-22
 
 - Starting from local checkpoint `364abda`; no tracked source changes existed
