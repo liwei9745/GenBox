@@ -3,6 +3,17 @@
 Revision: 0.2. Date: 2026-09-20. Status: APPROVED LOCAL CONTRACT; A1 P1/P2/P3
 IMPLEMENTED LOCALLY.
 
+UA-2a-d amendment approved 2026-09-22, restricted offline implementation only:
+`execution_mode` additionally admits `controlled_live` for the allowlisted
+non-fixture understanding profile on an explicitly isolated service. Profile
+evidence remains visible per item; a mixed list uses controlled_live if any
+controlled profile exists, and each plan discloses its own mode. This is an
+execution classification, not actual-call or billing evidence. No permit route,
+credential route or default profile is added. The ordinary browser submission
+entry stays disabled for controlled mode; separately authorized server tooling
+is required. Analysis review labels use the bound plan, not a hardcoded fixture
+label. Edit admission remains unchanged.
+
 This document completes the route gate in section 10 of
 [W3-2 contract 1.0-rc3](VIDEO-WORKBENCH-W3-2-CONTRACT-V1.md).
 It defines a local authenticated API over the accepted visual-local core.
@@ -100,7 +111,7 @@ All successful statuses are 200 unless stated otherwise. Body keys are exact.
 
 | Method/path | Request and byte cap | Response |
 | --- | --- | --- |
-| GET `/profiles` | None | `{profiles: ProfileView[], execution_mode: "offline_fixture"|"unavailable"}` |
+| GET `/profiles` | None | `{profiles: ProfileView[], execution_mode: "offline_fixture"|"controlled_live"|"unavailable"}` |
 | POST `/projects/{project_id}/instructions` | `{expected_head_revision, fields}`; 128 KiB | InstructionView |
 | GET `/projects/{project_id}/instructions/{instruction_id}` | None | Current InstructionView |
 | POST `/analysis-plans` | `{instruction_ref, profile_id, parameter_values, selection}`; 128 KiB | PlanReview |

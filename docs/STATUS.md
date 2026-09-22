@@ -1,5 +1,20 @@
 # Current Project Status
 
+## UA-2a-d Restricted Admission / 2026-09-22
+
+- USER-APPROVED: UA-2a-d of proposal revision 0.2, implementation and isolated
+  offline acceptance ONLY. Parent `3c83430`, source baseline `af70747`.
+- Scope: exact understanding adapter analysis qualification, controlled_live
+  disclosure, single-use permit/durable execution boundary, explicit analysis
+  acceptance; reuse existing stores. UA-3/edit admission remains unchanged.
+- Work in progress: align approved contract amendments, implement and test
+  fail-closed isolated admission, then freeze source and run full regression.
+  UA-1/U1-U3 prior evidence is not being repeated as research.
+- No real request, fees, Key reads, private upload, Provider activation,
+  retry/model switching, audio or preserve_source changes, push or release.
+  Default profiles remain empty. Preserve four tmp-debug-media directories.
+  Only GenBox-wb1-20260918 is authorized.
+
 ## UA-1 REST Parser Qualification / 2026-09-22
 
 - Scope: user-authorized continuation from `61367a9`, source `f3ad4f6`;

@@ -3,6 +3,23 @@
 Date: 2026-09-20. Revision: 1.0-rc3.
 Status: USER-APPROVED for local implementation on 2026-09-20 ("确认").
 
+Approved amendment UA-2a-d (2026-09-22): isolated offline implementation of
+restricted analysis admission, not real-call permission. For the exact
+understanding adapter/model/revision/protocol digest in `ai/understanding.py`,
+TransportPolicy may use documented/live_scoped evidence matching its profile,
+inline_post only. Non-fixture profiles require an explicitly isolated service
+root. Other adapters and all edit/output policies retain fixture restrictions.
+No fields, parallel store, automatic migration or production registration added.
+Execution disclosure is controlled_live for this non-fixture analysis path,
+not a claim a live call occurred. In-memory single-use authorization binds the
+owner, service/root, task and full context; durable submission precedes any
+injected factory. Restart/uncertainty never grants replay. Qualified analysis
+uses existing explicit accept/provenance; it grants no edit authorization.
+Old readers must not open the isolated root containing new evidence values:
+roll back code only with its separate pre-UA-2 data root, never relabel records.
+Historical fixture data remains supported. UA-3/preserve_source unchanged.
+See `VIDEO-WORKBENCH-W3-3-UNDERSTANDING-ADAPTER-PROPOSAL.md` UA-2a-d.
+
 Acceptance-scope amendment: the user approved revision 0.1 C1-C3 of
 `VIDEO-WORKBENCH-W3-2-VISUAL-FIRST-PROPOSAL.md` on 2026-09-20. It permits
 visual-local acceptance after all shared safety/non-audio/L5 gates, with
@@ -92,8 +109,12 @@ Binding = {project_id, expected_project_revision, clip_id,
   profile_digest, parameter_values, provider_omissions,
   compiled_digest, disclosure_digest, output_policy_digest, transport_policy_digest}
 TransportPolicy = {policy_version: 1, profile_digest,
-  media_delivery: none|inline_post|separate_upload, evidence_level: fixture}
+  media_delivery: none|inline_post|separate_upload,
+  evidence_level: fixture|documented|live_scoped}
 ```
+
+The two non-fixture evidence values are restricted by the approved UA-2
+amendment above and full profile validation, not general transport eligibility.
 
 `output_policy_digest` is null for analysis, mandatory for edit. The full
 profile includes provider, adapter, model, operation, endpoint/capability
