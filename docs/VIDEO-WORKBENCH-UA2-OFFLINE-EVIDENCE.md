@@ -384,13 +384,15 @@ Same opt-in probe and unchanged 100ms assertion; no source/test change.
   a harness invocation bug made it collect only the single performance test
   (it passed), so it is not full-collection evidence. It is retained with this
   note rather than deleted.
-- **Next step is a decision, not more bisection.** The asset verification is
-  correct and must not be weakened. The gate is sensitive to test-collection
-  volume on this memory-constrained host. Candidate decisions for the user:
-  keep the gate and record UA-2 as environment-sensitive BLOCKED; isolate the
-  performance test from full-suite collection (test-infra change); or re-evaluate
-  the 100ms P95 criterion against in-process server verification plus real
-  content hashing (contract/test change). None of these is applied here.
+- **USER DECISION 2026-09-22 (option 1):** keep the existing 100ms P95 gate,
+  do not isolate the performance test, and do not re-evaluate the criterion.
+  UA-2 full acceptance is recorded as an environment-sensitive BLOCKER:
+  the same gate passes on limited collections on this host but reproducibly
+  fails at sufficient collection volume; both original full-repository failures
+  remain valid. This decision changes no source, test, threshold or
+  verification behavior. The two other options remain separate future proposals
+  requiring fresh approval; this decision does not authorize test-infrastructure
+  or contract changes.
 - Round 4 artifacts: `artifacts/ua2-performance/bisect-{L1,R1,L1-repeat,68,75,90,full2,confirm-full}-*`.
 
 Reproduction commands (historical, do not automatically rerun):
@@ -541,15 +543,14 @@ and unrelated files. Both full failures and all four diagnostic rounds are
 finished; no pytest session remains pending. Source/tests remain `7f2599b`;
 only the opt-in diagnostic harness and evidence docs were added/updated.
 Resume from this local diagnostic/document checkpoint, not from a new full run.
-UA-2 acceptance is still BLOCKED. The bisection established that the failure is
+UA-2 acceptance remains BLOCKED by the user-decided option 1 above. The
+bisection established that the failure is
 reproducible at cumulative collection volume (~62-68 test files), not a single
 module, and the slowdown localizes to the in-process asset verification path
 that MoveRight awaits. The asset verification is correct and must not be
-weakened. The next step is a user decision among: keep the gate and record the
-blocker as environment-sensitive; isolate the performance test from full-suite
-collection; or re-evaluate the 100ms P95 criterion against in-process server
-verification. No further bisection or blind rerun is warranted without that
-decision. Do not repeat UA-1/U1-U3/Omni/W3-5 research or implement transport.
+weakened; option 1 keeps the gate and records the environment-sensitive blocker.
+No further bisection, test isolation or criterion change is authorized. Do not
+repeat UA-1/U1-U3/Omni/W3-5 research or implement transport.
 The transport section is a separately approvable scope proposal, not authority
 to access credentials, send requests or enter UA-3.
 After this checkpoint STOP; no live request, fees, Key read,

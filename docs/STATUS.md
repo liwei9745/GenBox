@@ -61,15 +61,19 @@
   Added only opt-in `scripts/timeline_performance_probe.py` plus evidence docs.
   No justified fix, therefore no post-fix full regression. Actual default user
   capability is unchanged; real AI remains unavailable.
+- USER DECISION 2026-09-22: option 1 only. Keep the existing 100ms P95 gate;
+  do not isolate the performance test and do not re-evaluate the criterion.
+  UA-2 full acceptance is now recorded as an environment-sensitive BLOCKER.
+  Both original full-repository failures remain valid; limited-collection
+  passes do not close them. No source, test, threshold or verification change.
 - Review: author static review of sample semantics, operation/validation paths,
   fixture isolation and diagnostic data plus artifact reconciliation; NOT
   independent audit. Original full-suite failure artifacts remain intact.
 - STOP / RESUME: save this local diagnostic/document checkpoint. No test is
-  still running. The next step is a user decision, not more bisection: keep
-  the gate and record the blocker as environment-sensitive; isolate the
-  performance test from full-suite collection; or re-evaluate the 100ms P95
-  criterion against in-process server verification plus real content hashing.
-  None is applied without approval. Do not launch another blind full regression.
+  still running and no further performance experiment is authorized. Any future
+  test-infrastructure isolation or 100ms criterion change requires a separate
+  minimal proposal and fresh approval. Do not launch another blind full
+  regression.
   Minimal controlled understanding HTTP transport is outlined in the evidence
   doc only; no transport implementation, credentials or live call is authorized.
 - Details and exact future one-call prerequisites:
