@@ -1,5 +1,34 @@
 # Current Project Status
 
+## UA-2 Credential And Cost Gate Design / 2026-09-22
+
+- USER-APPROVED: design-only package (path A). No real request, credential read,
+  Provider activation, fee or production change. Source baseline `7f2599b`,
+  parent checkpoint `4d22175`.
+- Delivered `docs/VIDEO-WORKBENCH-UA2-CREDENTIAL-AND-COST-GATE-PROPOSAL.md`
+  revision 0.1 covering: (1) single-source server-side credential injection with
+  once-per-attempt read, opaque handle, no persistence and explicit redaction
+  boundaries for repr/errors/logs/URL/records, plus "unavailable by default"
+  when unset; (2) a cost-evidence gate modeled on W3-5 `W35Controller` /
+  `W35CostEvidence` with understanding-specific price categories (text input,
+  inline-video input, text output, thinking tokens) and a worst-case usage basis
+  derived from the bounded request plus the output schema limits (~58K chars),
+  explicitly separating application counts, `verified` declarations and real
+  billing; (3) item-by-item classification of what is offline-implementable,
+  what needs separate approval and what the user must supply account-side.
+- Verified against code before writing: the parser accepts only one
+  `model_output` step, rejects `thought` steps, treats non-zero
+  `total_thought_tokens` as inert metadata and requires zero tool usage. The
+  resulting billing asymmetry (rejected responses may still have been billed)
+  is recorded and folded into the worst-case requirement.
+- Review: author self-review against `google_w35.py`, `understanding.py`,
+  `admission.py` and the UA-1 REST protocol tests; NOT independent audit.
+  No test suite change is needed for a docs-only package and none was run.
+- STOP / RESUME: awaiting approval of proposal section 3.2 items (credential
+  source choice, new durable attempt marker, cost cap, real-call authorization)
+  before implementing section 3.1's offline loader/gate with synthetic values.
+  Do not read a real Key, send a request or wire production.
+
 ## UA-2 Minimal Understanding HTTP Transport / 2026-09-22
 
 - USER-APPROVED: minimal controlled understanding HTTP transport package
