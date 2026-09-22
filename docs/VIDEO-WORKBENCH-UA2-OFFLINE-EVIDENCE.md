@@ -6,8 +6,9 @@ USER-APPROVED UA-2a-d, isolated offline implementation and acceptance ONLY.
 Status: final focused tests PASS; both frozen full-repository runs returned
 4124 passed/1 failed. The separate performance rerun passed, but the same
 performance gate failed again in the authorized full rerun. Closure BLOCKED.
-Two subsequently authorized targeted diagnostic rounds passed, without
-reproducing or resolving the full-suite failure. No production fix was made.
+Two subsequently authorized targeted diagnostic rounds passed, and a third
+full-collection/execution-only round reproduced the failure. No production fix
+was made.
 This is not live understanding acceptance, production enablement or UA-3.
 
 ## Implemented Boundary
@@ -192,6 +193,7 @@ a smaller passing run.
   | Authorized full failure | 114.7ms | 142.2ms | 60.9ms | 66.9ms |
   | Diagnostic round 1 | 67.8ms | 81.1ms | 35.3ms | 35.3ms |
   | Diagnostic round 2 | 69.6ms | 83.3ms | 36.6ms | 35.7ms |
+  | Diagnostic round 3 | 120.2ms | 149.3ms | 54.8ms | 51.1ms |
 
 - Author traced `commitTimeline -> verifiedAsset -> GET /assets/{id} ->
   AssetService.asset -> _asset_authorized/_read_record`. MoveRight waits
@@ -267,11 +269,11 @@ uninstrumented frozen full acceptance run.
   integrity/preview work on the actual hot path. Historical failures have no
   synchronized resource or request trace. No evidence supports removing
   revalidation, changing preview semantics or claiming a regression fixed.
-- **Decision:** stop after two rounds. No production/test/threshold change,
-  no third experiment and no full rerun. The conditional post-fix full
-  regression was not invoked because no justified fix/source freeze occurred.
-  UA-2 full acceptance remains BLOCKED. Smaller passing runs do not erase the
-  two full failures; no feature completion is inferred from their counts.
+- **Decision at that point:** stop after two rounds. No production/test/
+  threshold change and no full rerun. The conditional post-fix full regression
+  was not invoked because no justified fix/source freeze occurred. UA-2 full
+  acceptance remained BLOCKED. This two-round stop was later superseded by the
+  separately authorized Round 3 below; the original failures still stand.
 - **Next minimum experiment, proposed only:** collect the whole suite but
   execute only the exact performance test, with the same opt-in probe and
   unchanged assertion (`-k` exact test name, without positional test files).
@@ -281,22 +283,91 @@ uninstrumented frozen full acceptance run.
   not another blind full rerun. Neither experiment has been run or authorized
   beyond the exhausted two-round budget.
 
+### Round 3 Collection-Only Repro
+
+- USER-AUTHORIZED third diagnostic: collect the whole suite, execute only the
+  exact performance test, unchanged assertion, no positional test files.
+  `1 failed, 4124 deselected in 27.27s`, exit **1**. XML: 1 test, 1 failure,
+  0 errors/skips (XML timer 16.509s). Started 11:52:58, ended 11:53:27 +08:00.
+  Overall P95 **120.2ms** > 100ms, maximum **229ms**; maximum project-open
+  time **77.9ms** passes 2000ms. This reproduces both historical full-suite
+  failures with no predecessor test execution.
+- Per-action: MoveRight P95 **149.3ms**, maximum **229ms**, **9** samples over
+  100ms; Undo P95 **54.8ms** (max 56.6ms); Redo P95 **51.1ms** (max 53.0ms).
+  Over-100 samples are again exclusively MoveRight.
+- Server asset-read duration (the MoveRight hot path) worsened markedly:
+
+  | Run | asset P95 | asset max | asset >85ms | overall P95 |
+  | --- | ---: | ---: | ---: | ---: |
+  | Round 1 | 45.8ms | 70.7ms | 0 | 67.8ms |
+  | Round 2 | 37.9ms | 83.5ms | 0 | 69.6ms |
+  | Round 3 | 74.4ms | 154.6ms | 8 | 120.2ms |
+
+  The slowest MoveRight (229ms) had its first metadata request at 180.8ms while
+  initial synchronous click handling was 2.2ms. Across all MoveRight actions,
+  first metadata header latency averaged 65.5ms (max 180.8ms) versus the
+  28.4-71.4ms range of the passing limited rounds. This localizes the wait to
+  the in-process `/assets/{id}` verification, not the click handler or browser
+  rendering.
+- Collection-phase sampling was coarse: only 4 half-second samples over a
+  ~2.15s observed span because the sampler thread itself was starved during
+  collection. Those samples show CPU mean 17.2%/max 27.4%, available RAM
+  ~1.10-1.23GB, threads growing 5 to 20, test RSS growing 60MB to 151MB, zero
+  children. Do not over-read these sparse figures; they only show collection is
+  import/CPU-light but not that it is side-effect free.
+- Execution-phase sampling (25 samples, ~13.85s): system CPU mean 39.0%/max
+  68%, available RAM min 562MB/max 1290MB, child count mean 5.08/max 8,
+  threads 20 to 33, test RSS 175.9MB to 228.4MB. These do not prove a specific
+  mechanism; they are similar in shape to the passing rounds and do not show a
+  decisive machine-wide saturation spike.
+- **Eliminated by Round 3:** preceding test execution is not a necessary
+  trigger, because Round 2 executed an expanded predecessor set and passed,
+  while Round 3 executed no predecessors but still failed after full collection.
+  Combined with Round 1/2, the effect correlates with full-test collection
+  (all module imports), not with running the preceding tests.
+- **Most likely remaining cause:** full collection changes process-global
+  state, such as imported module singletons, cached objects, background
+  threads/locks or memory footprint, and this slows the in-process asset
+  verification path that MoveRight awaits. The measured server asset latency
+  supports "the hot path itself gets slower", but the exact global-state
+  mechanism is not isolated. No evidence supports removing revalidation or
+  changing preview semantics, and no source change was made.
+- **Next minimum experiment, proposed only:** with the same probe and
+  unchanged assertion, collect a bisected half of the test modules while
+  executing only the exact performance test, to locate which module import
+  introduces the slowdown. This was NOT run; it requires fresh authorization.
+- Round 3 artifacts: `artifacts/ua2-performance/collect-only.log`,
+  `collect-only.xml`, `collect-only.exit.txt`, `collect-only-meta.txt`,
+  `collect-only-probe.json`.
+
 Reproduction commands (historical, do not automatically rerun):
 
 ```text
 python -u scripts/timeline_performance_probe.py artifacts/ua2-performance/round1-probe.json -q tests/test_video_workbench_timeline_browser.py tests/test_video_workbench_timeline_performance.py --tb=short -r f --junitxml=artifacts/ua2-performance/round1.xml
 python -u scripts/timeline_performance_probe.py artifacts/ua2-performance/round2-probe.json -q tests/test_video_workbench_render.py tests/test_video_workbench_render_acceptance.py tests/test_video_workbench_restart_browser.py tests/test_video_workbench_storage_faults.py tests/test_video_workbench_timeline_browser.py tests/test_video_workbench_timeline_performance.py --tb=short -r f --junitxml=artifacts/ua2-performance/round2.xml
+python -u scripts/timeline_performance_probe.py artifacts/ua2-performance/collect-only-probe.json -q -k "test_warm_twenty_clip_open_and_one_hundred_visible_timeline_actions" --tb=short -r f --junitxml=artifacts/ua2-performance/collect-only.xml
 ```
 
 PowerShell wrappers retained stdout/stderr, start/end, HEAD and final exit code.
-Both final XMLs are complete. `round1.exit.txt` uses `exit_code=0`;
-`round2.exit.txt` contains `0`. Artifacts are local ignored files, not uploaded
-or committed media. Round-1 harness lacks only the later test-span markers.
-Frozen application/test identity is `7f2599b`; execution HEAD is `3bb55a0`.
+All final XMLs are complete. `round1.exit.txt` uses `exit_code=0`;
+`round2.exit.txt` contains `0`; `collect-only.exit.txt` contains `1`. Artifacts
+are local ignored files, not uploaded or committed media. Round-1 harness lacks
+only the later test-span markers. Frozen application/test identity is `7f2599b`;
+execution HEAD is `3bb55a0` (diagnostic HEAD `d767d2f` for Round 3).
 Performance test SHA-256:
 `34310cb551a37e15c1379cfe62c0ef875cc4b4346be4aec1d1e27b020988d8a3`.
 Final diagnostic harness SHA-256:
 `760a22ca962418e2c69735879f18bb4918ffb639749df42644281b89b24522ee`.
+
+Round 3 SHA-256 under `artifacts/ua2-performance/`:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `collect-only.log` | `019b040e9d5cf0ebdfebdcce2b874808d77d8df79d387c732132f480ab0b33ac` |
+| `collect-only.xml` | `6c2e77f676a3b7bf6f8e8d1cb43feff1206ee04589615a0471f8e086fd0fcbb1` |
+| `collect-only.exit.txt` | `f1b2f662800122bed0ff255693df89c4487fbdcf453d3524a42d4ec20c3d9c04` |
+| `collect-only-meta.txt` | `5ce1bd5421c6ad54403ecc6236c89675130a96d7fb8fc5ea2d86ba67aee21b63` |
+| `collect-only-probe.json` | `03aad81ff1467b9cffed5a82efe73bbe7342fca77e321ae363dfad966eeb05fb` |
 
 SHA-256 under `artifacts/ua2-performance/`:
 
@@ -386,14 +457,17 @@ Before one real understanding test, all of the following remain necessary:
 ## Recovery
 
 Continue only in the named worktree. Preserve four tmp-debug-media directories
-and unrelated files. Both full failures and both diagnostic rounds are finished;
-no pytest session remains pending. Source/tests remain `7f2599b`; only the
-opt-in diagnostic harness and evidence docs were added/updated in this packet.
+and unrelated files. Both full failures and all three diagnostic rounds are
+finished; no pytest session remains pending. Source/tests remain `7f2599b`;
+only the opt-in diagnostic harness and evidence docs were added/updated.
 Resume from this local diagnostic/document checkpoint, not from a new full run.
-UA-2 acceptance is still BLOCKED, with root cause unresolved after the two-round
-budget. Next specific action, only after user direction: the collection-only
-comparison described above, writing a new artifact set without overwriting
-history. Do not repeat UA-1/U1-U3/Omni/W3-5 research or implement transport.
+UA-2 acceptance is still BLOCKED. Round 3 reproduced the failure under full
+collection with no predecessor execution; the slowdown localizes to the
+in-process asset verification path that MoveRight awaits, but the exact
+global-state mechanism is unresolved. Next specific action, only after user
+direction: a bounded collection bisection to identify which module import
+introduces the slowdown, writing a new artifact set without overwriting history.
+Do not repeat UA-1/U1-U3/Omni/W3-5 research or implement transport.
 The transport section is a separately approvable scope proposal, not authority
 to access credentials, send requests or enter UA-3.
 After this checkpoint STOP; no live request, fees, Key read,

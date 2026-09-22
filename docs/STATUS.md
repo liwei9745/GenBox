@@ -24,34 +24,45 @@
   in 2132.34s**, exit **1**. XML: 4125 tests, 1 failure, 0 errors/skips.
   Same timeline action P95 failure: **114.7ms > 100ms** (first full run 118.2ms).
   Project-open maximum 63.1ms passes 2000ms. No threshold/source changes.
-- Bounded diagnosis from `3bb55a0` completed (two-round limit). All >100ms
-  samples in the full failures were MoveRight (17 / 12); Undo/Redo had none.
-  P95 calculation is correct. MoveRight awaits fresh metadata/owner/content
-  validation before applying the draft; no check or threshold was weakened.
+- Bounded diagnosis from `3bb55a0` completed across three authorized rounds.
+  All >100ms samples in the full failures were MoveRight (17 / 12); Undo/Redo
+  had none. P95 calculation is correct. MoveRight awaits fresh
+  metadata/owner/content validation before applying the draft; no check or
+  threshold was weakened.
 - Round 1: immediate timeline-browser predecessor + performance test,
   **34 passed, 197.45s, exit 0**, overall P95 **67.8ms**.
   Round 2: preceding render/restart/storage/timeline suffix,
   **81 passed, 1 warning, 362.58s, exit 0**, P95 **69.6ms**.
   Both XMLs have 0 failures/errors/skips. Finished 2026-09-22 11:23:48 +08:00.
   Local logs/XML/exit/meta/request and resource traces:
-  `artifacts/ua2-performance/round1*` and `round2*`; hashes in UA-2 evidence.
-- Still BLOCKED: targeted runs did not reproduce the full-context failure.
-  Earlier collection/global state, accumulated resources and actual
-  metadata/preview-path contention remain unproven hypotheses. Low available
-  memory was observed during passing runs, not established as the cause.
-  Do not replace historical full failures with these smaller passing results.
+  `artifacts/ua2-performance/round1*`, `round2*` and `collect-only*`;
+  hashes in UA-2 evidence.
+- Round 3 reproduced the failure: full collection, only the exact performance
+  test executed, **1 failed, 4124 deselected in 27.27s, exit 1**, overall
+  P95 **120.2ms** (MoveRight P95 149.3ms, max 229ms; Undo 54.8ms; Redo 51.1ms).
+  No predecessor test executed, so preceding execution is excluded as a
+  necessary trigger. Server asset-read P95 rose to **74.4ms** (max 154.6ms,
+  8 over 85ms) versus 45.8/37.9ms in the passing rounds; the slowest MoveRight
+  had a 180.8ms first metadata request while click handling was 2.2ms. This
+  localizes the wait to in-process `/assets/{id}` verification, not the click
+  handler or browser rendering.
+- Still BLOCKED: the exact global-state mechanism that makes full collection
+  slow the asset verification path is unresolved. Candidate explanations are
+  imported module singletons, cached objects, background threads/locks or
+  memory footprint. No source change is justified and none was made.
+  Do not replace historical full failures with the smaller passing rounds.
 - No production or existing test changes; source remains `7f2599b`.
   Added only opt-in `scripts/timeline_performance_probe.py` plus evidence docs.
-  No justified fix, therefore no post-fix full regression and no third round.
-  Actual default user capability is unchanged; real AI remains unavailable.
+  No justified fix, therefore no post-fix full regression. Actual default user
+  capability is unchanged; real AI remains unavailable.
 - Review: author static review of sample semantics, operation/validation paths,
   fixture isolation and diagnostic data plus artifact reconciliation; NOT
   independent audit. Original full-suite failure artifacts remain intact.
 - STOP / RESUME: save this local diagnostic/document checkpoint. No test is
-  still running. Next minimum experiment, pending user direction: full-suite
-  collection with only the exact performance test executed, using the same
-  probe, to separate collection/import effects from executed predecessors.
-  Do not run it automatically or launch another blind full regression.
+  still running. Next minimum experiment, pending user direction: bisect the
+  collected test modules (still executing only the exact performance test) to
+  identify which import introduces the slowdown. Do not run it automatically or
+  launch another blind full regression.
   Minimal controlled understanding HTTP transport is outlined in the evidence
   doc only; no transport implementation, credentials or live call is authorized.
 - Details and exact future one-call prerequisites:
