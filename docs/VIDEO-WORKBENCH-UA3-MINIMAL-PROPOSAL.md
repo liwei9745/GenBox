@@ -1,7 +1,7 @@
 # UA-3: Narrow Real-Edit Handoff Proposal
 
-Revision 0.1, 2026-09-22. **Approval requested; no UA-3 implementation or live
-request is included in this checkpoint.** Worktree:
+Revision 0.1, 2026-09-22. **UA-3a-c offline implementation approved; live
+requests and production activation remain unapproved.** Worktree:
 `E:\AI\GenBox-worktrees\p4planux\GenBox-wb1-20260918`; parent `8e16162`.
 W3-3 remains PARTIAL, W3-4 offline UI is accepted, and W3-5 is an offline
 preflight rather than a live-model acceptance. The default profile registry
@@ -56,7 +56,7 @@ cleanup, **not** Google live compatibility, generated silence, edit quality or
 retention compliance. It does not register a Provider or attach the live path
 to normal W3-4 submission.
 
-## 3. Minimal UA-3 contract change proposed, not enacted
+## 3. Minimal UA-3 contract change approved for offline implementation
 
 **UA-3a, narrowly scoped edit eligibility.** In `intents.validate_intent_fields`
 and `AIWorkflow._profile`/record-policy validation, allow a non-fixture
@@ -144,15 +144,18 @@ proposal does not build billing infrastructure or alter W3-5's gate.
    compare; never auto-adopt/publish/retry. Report actual billing separately
    from application counters. Production registration remains a later gate.
 
-**Approval requested now:** UA-3a-c as an isolated *offline-only* semantic
-contract and test package; no live call, real Key, private upload, fee or
-Provider enablement. The account/risk decision and exact live attempt require
-their own future approvals. The existing strict `preserve_source` and all
-audio policies remain unchanged.
+**Approval recorded:** UA-3a-c as an isolated *offline-only* semantic contract
+and test package; see `VIDEO-WORKBENCH-UA3-OFFLINE-EVIDENCE.md`. No live call,
+real Key, private upload, fee or Provider enablement was approved or performed.
+The account/risk decision and exact live attempt require their own future
+approvals. The existing strict `preserve_source` and all audio policies remain
+unchanged.
 
 ## Recovery
 
-Start with `git status --short --branch` and HEAD in the named worktree, read
-this proposal and current STATUS, then wait for an explicit UA-3a-c decision.
-Do not rerun completed W3-4/UA-1/UA-2/W3-5 suites for a document-only review.
-Preserve four untracked `tmp-debug-media*` directories. No push or release.
+Start with `git status --short --branch` and HEAD in the named worktree, then
+read this proposal, `VIDEO-WORKBENCH-UA3-OFFLINE-EVIDENCE.md` and current
+STATUS. UA-3a-c offline work is complete; do not repeat it or its full
+regression. Preserve four untracked `tmp-debug-media*` directories. Any real
+attempt, credential access, upload, fee, Provider activation, push or release
+requires a new explicit authorization.

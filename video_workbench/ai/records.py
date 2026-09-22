@@ -277,7 +277,7 @@ def _output_policy(raw):
          "canvas fps expected_duration_us audio_policy audio canvas_binding evidence_level")
     number(raw["policy_version"], 1, 1)
     hash_id(raw["profile_digest"])
-    enum(raw["evidence_level"], "fixture")
+    enum(raw["evidence_level"], "fixture documented live_scoped")
     enum(raw["pixel_format"], "yuv420p")
     keys(raw["canvas"], "width height")
     number(raw["canvas"]["width"], maximum=1920)
@@ -531,8 +531,8 @@ def _closure(data, indexes):
         kind, raw = item["content"]["kind"], item["content"]["value"]
         if kind in {"transport_policy", "output_policy"}:
             profile = value(raw["profile_digest"], "profile")
-            from .admission import transport_matches
-            if (kind == "output_policy" and profile["evidence"]["level"] != "fixture") or (
+            from .admission import output_matches, transport_matches
+            if (kind == "output_policy" and not output_matches(profile, raw)) or (
                 kind == "transport_policy" and not transport_matches(profile, raw)
             ):
                 invalid()

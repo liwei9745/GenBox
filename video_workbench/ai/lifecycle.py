@@ -11,7 +11,7 @@ from types import MappingProxyType
 import uuid
 
 from . import records as r, validation as v
-from .admission import controlled_profile, transport_matches
+from .admission import controlled_edit_profile, controlled_profile, output_matches, transport_matches
 from .contracts import AIContractError, ClipFact, SourceFact, ValidationContext
 from .intents import _context, validate_intent
 from .presets import compile_review
@@ -59,7 +59,8 @@ class AIWorkflow:
     """Private lifecycle; only a separately injected offline runner dispatches."""
 
     def __init__(self, asset_service, *, profiles=None, output_policies=None,
-                 transport_policies=None, store=None, controlled_analysis_root=None):
+                 transport_policies=None, store=None, controlled_analysis_root=None,
+                 controlled_edit_root=None):
         self.service = asset_service
         self.store = store or AIStore(asset_service)
         self.profiles = profiles if profiles is not None else MappingProxyType({})
@@ -72,6 +73,12 @@ class AIWorkflow:
             if not root.is_absolute() or root.resolve(strict=True) != asset_service.media.root.resolve(strict=True):
                 raise ValueError("isolated analysis root mismatch")
             self.controlled_analysis_root = root.resolve(strict=True)
+        self.controlled_edit_root = None
+        if controlled_edit_root is not None:
+            root = Path(controlled_edit_root)
+            if not root.is_absolute() or root.resolve(strict=True) != asset_service.media.root.resolve(strict=True):
+                raise ValueError("isolated edit root mismatch")
+            self.controlled_edit_root = root.resolve(strict=True)
         # An explicitly constructed workflow is the service's current private
         # AI coordinator. Tests inject fixture profiles this way; production
         # constructs exactly one default workflow. Keep the candidate service
@@ -132,8 +139,10 @@ class AIWorkflow:
         if profile.profile_id != profile_id or profile.operation != operation or (
             profile.readiness == "unavailable" or (
                 profile.evidence.level != "fixture" and not (
-                    controlled_profile(profile.as_dict())
-                    and self.controlled_analysis_root == self.service.media.root.resolve(strict=True)
+                    (controlled_profile(profile.as_dict())
+                     and self.controlled_analysis_root == self.service.media.root.resolve(strict=True))
+                    or (controlled_edit_profile(profile.as_dict())
+                        and self.controlled_edit_root == self.service.media.root.resolve(strict=True))
                 )
             )
         ):
@@ -192,6 +201,14 @@ class AIWorkflow:
             if length != asset.byte_length or "sha256:" + checksum != ref["digest"]:
                 raise _fail("conflict", "preflight", field="source")
             metadata = asset.metadata
+            if index == 0 and controlled_edit_profile(profile.as_dict()) and (
+                source["source_in_us"] != 0
+                or source["source_out_us"] != metadata.duration_us
+                or metadata.format != "mp4" or metadata.video_codec != "h264"
+                or metadata.video_streams != 1 or metadata.audio_streams != 0
+                or metadata.duration_us > 10_000_000
+            ):
+                raise _fail("unsupported_capability", "preflight", field="source")
             if metadata.format not in MIMES:
                 raise _fail("unsupported_media", "preflight")
             facts.append(SourceFact(
@@ -251,6 +268,7 @@ class AIWorkflow:
             output = r.make_value("output_policy", raw)
             if raw["profile_digest"] != profile_value["digest"] or (
                 raw["expected_duration_us"] != duration or raw["audio_policy"] != audio_policy
+                or not output_matches(profile.as_dict(), raw)
                 or raw["mime_type"] not in profile.output_rule.mime_types
                 or raw["canvas_binding"]["mode"] != profile.output_rule.canvas_behavior
                 or profile.output_rule.duration_behavior == "unknown"
@@ -284,13 +302,20 @@ class AIWorkflow:
             settlement_id=settlement_id,
         )
 
-    def _reviewed_context(self, owner, snapshot, instruction, selection, resources):
+    def _reviewed_context(self, owner, snapshot, instruction, selection, resources, edit_profile=None):
         if instruction["target_origin"] != "analysis_reviewed":
             return
         acceptance = instruction["accepted_analysis"]
         result = next(item for item in snapshot["results"]
                       if item["analysis_id"] == acceptance["analysis_id"])
         _, analysis = self._locate_plan(owner, result["plan"])
+        if edit_profile is not None and controlled_edit_profile(edit_profile.as_dict()):
+            analysis_profile = self._value(snapshot, analysis["binding"]["profile_digest"], "profile")
+            if (analysis_profile["evidence"]["level"] != "live_scoped"
+                or not controlled_profile(analysis_profile)
+                or acceptance["plan_digest"] != r.digest(analysis)
+                or acceptance["result_revision"] != result["result_revision"]):
+                raise _fail("unsupported_capability", "preflight", field="analysis")
         for name in ("project_id", "expected_project_revision", "clip_id", "source", "references"):
             if not r._equal(analysis["binding"][name], selection[name]):
                 raise _fail("conflict", "preflight", field="analysis")
@@ -347,7 +372,7 @@ class AIWorkflow:
             if instruction["clip_id"] != selection["clip_id"]:
                 raise _fail("conflict", "preflight", field="clip_id")
             if operation == "video_edit":
-                self._reviewed_context(owner, snapshot, instruction, selection, resources)
+                self._reviewed_context(owner, snapshot, instruction, selection, resources, profile)
             params = v.validate_parameters(profile, parameter_values)
             duration = selection["source"]["source_out_us"] - selection["source"]["source_in_us"]
             profile_value, transport, output = self._policies(
@@ -437,7 +462,7 @@ class AIWorkflow:
         params = v.validate_parameters(profile, binding["parameter_values"])
         audio_policy = None
         if "intent_digest" in plan:
-            self._reviewed_context(owner, snapshot, ins, selection, resources)
+            self._reviewed_context(owner, snapshot, ins, selection, resources, profile)
             raw = self._value(snapshot, plan["intent_digest"], "intent")
             validate_intent(raw, profile, lambda *_: context)
             audio_policy = raw["audio_policy"]
@@ -586,6 +611,13 @@ class AIWorkflow:
                 raise _fail("conflict", "submit", field="task")
             _, plan = self._locate_plan(owner, consent["plan"])
             self._revalidate(owner, snapshot, plan, resources)
+            if consent["plan"]["operation"] == "edit":
+                profile = self._value(snapshot, plan["binding"]["profile_digest"], "profile")
+                if profile["evidence"]["level"] != "fixture" and not (
+                    controlled_edit_profile(profile)
+                    and self.controlled_edit_root == self.service.media.root.resolve(strict=True)
+                ):
+                    raise _fail("unsupported_capability", "submit", field="profile")
             if consent["plan"]["operation"] == "edit":
                 self._media_capacity(snapshot["project_id"])
             now = _now()

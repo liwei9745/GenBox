@@ -241,7 +241,7 @@ def test_expired_or_replaced_context_permit_fails_closed(rig, monkeypatch):
     assert result["post_boundary"] == "not_reached" and not calls
 
 
-def test_edit_admission_and_nonfixture_output_policy_remain_closed(rig, monkeypatch):
+def test_unallowlisted_edit_admission_remains_closed_with_documented_output(rig, monkeypatch):
     configure(rig, monkeypatch)
     edit = rig.workflow.profiles[PROFILE_ID]
     edit["evidence"] = deepcopy(rig.workflow.profiles[UNDERSTAND_ID]["evidence"])
@@ -249,8 +249,10 @@ def test_edit_admission_and_nonfixture_output_policy_remain_closed(rig, monkeypa
         make_plan(rig, operation="edit")
     output = deepcopy(rig.workflow.output_policies[PROFILE_ID])
     output["evidence_level"] = "documented"
+    assert r.make_value("output_policy", output)["content"]["value"] == output
+    rig.workflow.output_policies[PROFILE_ID] = output
     with pytest.raises(MediaIngestError):
-        r.make_value("output_policy", output)
+        make_plan(rig, operation="edit")
 
 
 def test_isolation_root_mismatch_rejected(rig, tmp_path):

@@ -494,8 +494,25 @@ def admit_callbacks(workflow, owner, context, callbacks):
     adapter = callbacks.submit.__self__ if type(callbacks.submit) is MethodType else None
     controlled = context["profile"]["evidence"]["level"] != "fixture"
     if not controlled:
-        if type(adapter) is ControlledUnderstanding:
+        if adapter is not None:
+            from .controlled_edit import ControlledOmniEdit
+            if type(adapter) in {ControlledUnderstanding, ControlledOmniEdit}:
+                _reject()
+        return
+    from .admission import controlled_edit_profile
+    if controlled_edit_profile(context["profile"]):
+        from .controlled_edit import ControlledOmniEdit
+        if type(adapter) is not ControlledOmniEdit or any(
+            type(hook) is not MethodType or hook.__self__ is not adapter or hook.__func__ is not method
+            for hook, method in (
+                (callbacks.prepare, ControlledOmniEdit.prepare),
+                (callbacks.upload, ControlledOmniEdit.upload),
+                (callbacks.submit, ControlledOmniEdit.submit),
+                (callbacks.download, ControlledOmniEdit.download),
+            )
+        ) or callbacks.poll is not None:
             _reject()
+        ControlledOmniEdit.admit(adapter, workflow, owner, context)
         return
     if type(adapter) is not ControlledUnderstanding or (
         callbacks.submit.__func__ is not ControlledUnderstanding.submit

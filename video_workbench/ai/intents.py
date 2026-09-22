@@ -3,6 +3,7 @@
 from .contracts import (
     ClipFact, EditIntent, Reference, SourceFact, SourceInterval, ValidationContext,
 )
+from .admission import controlled_edit_profile
 from .presets import validate_edits, validate_preset_shape
 from .validation import (
     IMAGE_MIMES, LIMITS, VIDEO_MIMES, bounded, choice, identifier, integer,
@@ -51,7 +52,9 @@ def validate_intent_fields(raw, profile):
     text(raw["user_instruction"], "user_instruction", 8000)
     text(raw["target_description"], "target_description", 8000, empty=True)
     choice(raw["target_origin"], {"manual", "analysis_reviewed"}, "target_origin")
-    if raw["target_origin"] == "analysis_reviewed" and profile.evidence.level != "fixture":
+    if profile.evidence.level != "fixture" and (
+        raw["target_origin"] != "analysis_reviewed" or not controlled_edit_profile(profile.as_dict())
+    ):
         invalid("target_origin", "unresolved_intent")
     unresolved = tuple(text(item, "unresolved", 512) for item in
                        sequence(raw["unresolved"], "unresolved", 16))

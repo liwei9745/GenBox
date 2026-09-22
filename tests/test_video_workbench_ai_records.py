@@ -421,7 +421,7 @@ def test_output_policy_valid_container_codec_audio_combinations(container, codec
     ("audio_policy", "auto"), ("audio_policy", "use_generated"),
     ("audio", {"codec": "opus", "sample_rate_hz": 48000, "channels": 2}),
     ("canvas_binding.mode", "unknown"), ("canvas_binding.parameter_keys", ["width"]),
-    ("evidence_level", "documented"),
+    ("evidence_level", "invalid"),
 ])
 def test_output_policy_strict_and_rejects_incompatible_shapes(path, bad):
     raw = output_policy()
