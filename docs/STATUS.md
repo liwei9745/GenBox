@@ -1,5 +1,38 @@
 # Current Project Status
 
+## Production Workbench Theme Integration / 2026-09-23
+
+- **LOCAL / IMPLEMENTED:** the seven approved macOS-derived prototype palettes
+  now run in the production video workbench rather than only under
+  `artifacts/macos-workbench-refined/`. The toolbar exposes Mica Silver, Cloud
+  Blue, Pearl Gray, Mist Sage, Moon Lilac, Navy Steel and Arctic Teal. Mica
+  Silver remains the default.
+- **PERSISTENCE BOUNDARY:** theme choice is a validated local UI preference at
+  `genbox.workbench.v1.theme`. It contains only one allowlisted theme ID and
+  does not enter project, instruction, consent, task, candidate or server
+  storage. Switching themes sends zero workbench POST requests.
+- **VISUAL SYSTEM:** each theme supplies scoped workbench background, chrome,
+  surface, inset, control, text, border, accent, semantic notice and preview
+  tokens. Light and dark themes declare matching `color-scheme`; the preview
+  remains an inspection-first dark well in every palette. The workbench shell
+  now uses the approved restrained window radius and shadow without changing
+  layout or behavior.
+- **CACHE FIX:** production references now load `workbench.css?v=4` and
+  `workbench.js?v=4`, preventing the prior `v=3` assets from making the live
+  lab appear unchanged after integration.
+- **TESTS / VERIFIED:** the theme/workspace browser suite passed `4`. Core
+  workbench, A1 AI flow and workspace/theme browser regression passed `63` in
+  `281.20s`. JavaScript syntax and `git diff --check` passed.
+- **BROWSER / VERIFIED:** author checks on the `8914` loopback lab switched all
+  seven theme IDs and observed seven distinct computed backgrounds, correct
+  light/dark schemes and no browser warning/error. A `390x844` check retained
+  `scrollWidth == innerWidth == 390`; the selector remained usable. Final state
+  was restored to A1 plus Mica Silver. This is author self-review, not an
+  independent audit.
+- **BOUNDARY:** no API, DTO, project storage, Provider, credential, model call,
+  upload, fee, audio or `preserve_source` behavior changed. Continue WSP-3 D2
+  candidate review as the next functional package.
+
 ## WSP-2 A1 Daily Editing Polish / 2026-09-23
 
 - **LOCAL / IMPLEMENTED:** A1 now presents all seven frozen edit presets as

@@ -105,6 +105,13 @@ presentation slice without changing its server contract:
   IDs, APIs, DTOs, persistence, consent and task/candidate behavior remain
   unchanged.
 
+The approved visual prototypes are also integrated into the production
+workbench as seven selectable token sets. Mica Silver is the default; Cloud
+Blue, Pearl Gray, Mist Sage, Moon Lilac, Navy Steel and Arctic Teal remain
+available from the title toolbar. This choice is presentation-only, persists a
+validated local theme ID and sends no backend request. It does not create seven
+parallel workbench implementations or change any workspace behavior.
+
 ### WSP-3 — D2 Candidate Review
 
 Bind the existing authenticated original/private-candidate comparison to the

@@ -55,12 +55,14 @@
     ['clothing', '服装'], ['motion', '动作'], ['background', '背景'], ['lighting', '光照'],
     ['camera', '镜头'], ['style', '风格'], ['other', '其他']];
   var WORKSPACE_MODES = new Set(['a1', 'a2', 'd1', 'd2', 'e1']);
+  var WORKBENCH_THEMES = new Set(['mica', 'cloud', 'pearl', 'sage', 'lilac', 'navy', 'arctic']);
   var WORKSPACE_DEFAULTS = {
     a1: { ai: 360, stage: 620 }, a2: { ai: 420, stage: 620 },
     d1: { ai: 340, stage: 590 }, d2: { ai: 500, stage: 610 },
     e1: { ai: 350, stage: 610 }
   };
-  var workspaceMode = readWorkspaceMode(), workspacePrefs = readWorkspacePrefs(), e1Stage = 'source';
+  var workspaceMode = readWorkspaceMode(), workspacePrefs = readWorkspacePrefs();
+  var workbenchTheme = readWorkbenchTheme(), e1Stage = 'source';
 
   function aiUnsaved() {
     return ai.busy || (ai.dirty && !window.confirm('放弃未保存的手工意图？'));
@@ -676,6 +678,21 @@
       return WORKSPACE_MODES.has(value) ? value : 'a1';
     } catch (_) { return 'a1'; }
   }
+  function readWorkbenchTheme() {
+    try {
+      var value = localStorage.getItem(STORAGE + 'theme');
+      return WORKBENCH_THEMES.has(value) ? value : 'mica';
+    } catch (_) { return 'mica'; }
+  }
+  function applyWorkbenchTheme(name, persist) {
+    if (!WORKBENCH_THEMES.has(name)) name = 'mica';
+    workbenchTheme = name;
+    root.dataset.wbTheme = name;
+    if (byId('wbTheme')) byId('wbTheme').value = name;
+    if (persist !== false) {
+      try { localStorage.setItem(STORAGE + 'theme', name); } catch (_) {}
+    }
+  }
   function readWorkspacePrefs() {
     try {
       var parsed = JSON.parse(localStorage.getItem(STORAGE + 'workspaceSizes') || '{}'), safe = {};
@@ -979,6 +996,7 @@
           <div class="wb-brand"><span class="wb-brand-mark" aria-hidden="true">G</span><h1>AI 视频导演工作台</h1></div>
           <div class="wb-project-name"><label class="wb-sr-only" for="wbProjectTitle">工程名称</label><input id="wbProjectTitle" maxlength="200" value="未命名工程"><span id="wbSaveState" role="status">尚未保存</span></div>
           <div class="wb-toolbar-actions">
+            <label class="wb-theme-control"><span>外观</span><select id="wbTheme" aria-label="工作台外观"><optgroup label="浅色"><option value="mica">云母银白</option><option value="cloud">云海蓝白</option><option value="pearl">珍珠暖灰</option><option value="sage">薄雾鼠尾草</option><option value="lilac">月光紫灰</option></optgroup><optgroup label="深色"><option value="navy">海军钢蓝</option><option value="arctic">极地青灰</option></optgroup></select></label>
             <button type="button" id="wbNew" class="wb-button">新建</button>
             <button type="button" id="wbOpen" class="wb-button">打开</button>
             <button type="button" id="wbSaveAs" class="wb-button">另存为</button>
@@ -1074,6 +1092,7 @@
         </details>
       </div>`;
     byId('wbProjectTitle').addEventListener('input', changed);
+    byId('wbTheme').addEventListener('change', function () { applyWorkbenchTheme(this.value, true); });
     byId('wbProfile').addEventListener('change', changed);
     byId('wbNew').addEventListener('click', newProject);
     byId('wbOpen').addEventListener('click', openProjectDialog);
@@ -1132,6 +1151,7 @@
     });
     aiMount();
     mounted = true;
+    applyWorkbenchTheme(workbenchTheme, false);
     setupSplitters(); setupPreviewView(); applyWorkspace(workspaceMode, false);
     resetHistory(); renderReferences(); renderProject(); renderTimeline();
   }

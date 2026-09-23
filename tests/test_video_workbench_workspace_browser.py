@@ -7,6 +7,45 @@ from playwright.sync_api import expect
 from test_video_workbench_browser import api, import_files, wb
 
 
+def test_workbench_themes_switch_persist_and_do_not_submit(wb):
+    page, _, _, errors = wb
+    root = page.locator("#pageWorkbench")
+    selector = page.locator("#wbTheme")
+    posts = []
+    page.on(
+        "request",
+        lambda request: posts.append(request.url)
+        if request.method == "POST" and "/api/video-workbench" in request.url
+        else None,
+    )
+
+    expect(root).to_have_attribute("data-wb-theme", "mica")
+    assert selector.locator("option").evaluate_all(
+        "nodes => nodes.map(node => [node.value, node.textContent])"
+    ) == [
+        ["mica", "云母银白"], ["cloud", "云海蓝白"],
+        ["pearl", "珍珠暖灰"], ["sage", "薄雾鼠尾草"],
+        ["lilac", "月光紫灰"], ["navy", "海军钢蓝"],
+        ["arctic", "极地青灰"],
+    ]
+    colors = {}
+    for theme in ("mica", "cloud", "pearl", "sage", "lilac", "navy", "arctic"):
+        selector.select_option(theme)
+        expect(root).to_have_attribute("data-wb-theme", theme)
+        colors[theme] = root.evaluate(
+            "node => getComputedStyle(node).getPropertyValue('--wb-app-bg').trim()"
+        )
+    assert len(set(colors.values())) == 7
+    assert page.evaluate(
+        "localStorage.getItem('genbox.workbench.v1.theme')"
+    ) == "arctic"
+    page.reload(wait_until="domcontentloaded")
+    expect(root).to_have_attribute("data-wb-theme", "arctic")
+    expect(selector).to_have_value("arctic")
+    assert posts == []
+    assert not errors
+
+
 def test_workspace_presets_switch_without_submitting_or_replacing_state(wb):
     page, _, _, errors = wb
     posts = []
