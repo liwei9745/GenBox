@@ -1,5 +1,36 @@
 # Current Project Status
 
+## Preview Viewport Inspection / 2026-09-23
+
+- **LOCAL / IMPLEMENTED:** the A1 preview now fills the available center pane.
+  Existing desktop Splitters still adjust the AI-panel width and main-stage
+  height; the preview no longer adds an extra decorative gutter around media.
+- **INSPECTION TOOLS:** fit, original-pixel (`1:1`), continuous `100%-800%`
+  zoom and click-set anchor inspection are available for image/video previews.
+  Double-click or Fit clears the anchor and returns to the full view. Controls
+  are disabled while no visual media is loaded.
+- **STATE BOUNDARY:** zoom and anchor exist only in the current browser view and
+  reset on asset change. They do not persist to project, history, instruction,
+  consent, task or candidate data and are not crop/transform/edit operations.
+  Viewport interaction sends zero workbench POST requests.
+- **TESTS / VERIFIED:** workspace browser suite passed `3`; the final viewport
+  and Splitter focus run passed `2`. `node --check static/js/workbench.js` and
+  `git diff --check` passed. The wider affected browser run produced `39 passed,
+  1 failed`: the existing lost-import-response recovery test did not show the
+  asynchronously accepted asset after refresh and failed again in isolation.
+  It shares no viewport state and remains an open, separately scoped recovery
+  test issue; it was not hidden or relaxed.
+- **BROWSER / VERIFIED:** author checks on the `8916` prototype exercised a
+  click anchor and `240%` zoom, then Fit reset. The `8914` production lab, loaded
+  with a cache-busting URL, displayed the new disabled-empty viewport toolbar
+  and edge-filling preview composition without layout overflow. This is author
+  self-review, not an independent audit.
+- **BOUNDARY:** no API, DTO, project storage, Provider, credential, upload,
+  model request, fee, audio behavior or `preserve_source` semantics changed.
+- **RESUME:** continue WSP-2 with A1 prompt/preflight presentation or investigate
+  the repeated lost-import-response recovery test as a separate bounded package.
+  Do not describe viewport zoom as a media edit.
+
 ## Switchable Video Workspaces / 2026-09-23
 
 - **LOCAL / IMPLEMENTED:** the video workbench now uses five presentation-only

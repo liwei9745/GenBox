@@ -1,8 +1,10 @@
 """Workspace preset behavior for the shared video-workbench state."""
 
+import re
+
 from playwright.sync_api import expect
 
-from test_video_workbench_browser import wb
+from test_video_workbench_browser import api, import_files, wb
 
 
 def test_workspace_presets_switch_without_submitting_or_replacing_state(wb):
@@ -81,4 +83,43 @@ def test_workspace_splitters_are_keyboard_adjustable_resettable_and_responsive(w
     expect(vertical).not_to_be_visible()
     expect(horizontal).not_to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert not errors
+
+
+def test_preview_viewport_fills_stage_and_supports_local_anchor_zoom(wb):
+    page, _, url, errors = wb
+    import_files(page, "cfr-h264.mp4")
+    asset = next(item for item in api(page, url, "/assets")["items"]
+                 if item["kind"] == "video")
+    page.locator(f'.wb-asset[data-asset-id="{asset["asset_id"]}"]').click()
+    video = page.locator("#wbPreview video")
+    expect(video).to_be_visible(timeout=15000)
+
+    preview_box = page.locator("#wbPreview").bounding_box()
+    video_box = video.bounding_box()
+    assert abs(preview_box["width"] - video_box["width"]) < 1
+    assert abs(preview_box["height"] - video_box["height"]) < 1
+    expect(page.locator("#wbPreviewZoom")).to_be_enabled()
+
+    posts = []
+    page.on("request", lambda request: posts.append(request.url)
+            if request.method == "POST" and "/api/video-workbench" in request.url
+            else None)
+    page.locator("#wbPreviewAnchor").click()
+    expect(page.locator("#wbPreviewAnchor")).to_have_attribute("aria-pressed", "true")
+    page.locator("#wbPreview").click(position={"x": preview_box["width"] * .72,
+                                                "y": preview_box["height"] * .38})
+    expect(page.locator("#wbPreview")).to_have_class(re.compile(r"wb-preview-anchor-visible"))
+    expect(page.locator("#wbPreviewAnchor")).to_have_attribute("aria-pressed", "false")
+
+    page.locator("#wbPreviewZoom").fill("275")
+    expect(page.locator("#wbPreviewZoomValue")).to_have_text("275%")
+    assert video.evaluate("node => node.style.transform") == "scale(2.75)"
+    assert video.evaluate("node => node.style.transformOrigin") != "50.00% 50.00%"
+
+    page.locator("#wbPreviewFit").click()
+    expect(page.locator("#wbPreviewZoomValue")).to_have_text("适合")
+    expect(page.locator("#wbPreview")).not_to_have_class(re.compile(r"wb-preview-anchor-visible"))
+    assert video.evaluate("node => node.style.transform") == "scale(1)"
+    assert posts == []
     assert not errors

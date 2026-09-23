@@ -30,6 +30,7 @@
   var project = null, refs = [], dirty = false, saving = false, conflict = false, importing = false;
   var assets = [], nextCursor = null, selected = null, unavailable = new Map(), jobs = new Map();
   var tracks = emptyTracks(), clipSelection = null, previewClip = null;
+  var previewView = { zoom: 1, anchorX: .5, anchorY: .5, anchorSet: false, anchorMode: false };
   var undoStack = [], redoStack = [], lastDraft = null, draftEpoch = 0, editing = false;
   var manualToolsAutoOpened = false, taskCenterAutoOpened = false;
   var rememberedJobs = readIDs('jobs', /^job_[0-9a-f]{64}$/);
@@ -743,6 +744,67 @@
     }
     bind(vertical, 'vertical'); bind(horizontal, 'horizontal');
   }
+  function previewVisual() {
+    return root && byId('wbPreview').querySelector('video, img');
+  }
+  function applyPreviewView() {
+    if (!root) return;
+    var preview = byId('wbPreview'), media = previewVisual(), visual = !!media;
+    preview.style.setProperty('--wb-anchor-x', (previewView.anchorX * 100).toFixed(2) + '%');
+    preview.style.setProperty('--wb-anchor-y', (previewView.anchorY * 100).toFixed(2) + '%');
+    preview.classList.toggle('wb-preview-anchor-mode', previewView.anchorMode && visual);
+    preview.classList.toggle('wb-preview-anchor-visible', previewView.anchorSet && visual);
+    if (media) {
+      media.style.transformOrigin = (previewView.anchorX * 100).toFixed(2) + '% ' + (previewView.anchorY * 100).toFixed(2) + '%';
+      media.style.transform = 'scale(' + previewView.zoom.toFixed(3) + ')';
+    }
+    var slider = byId('wbPreviewZoom'), output = byId('wbPreviewZoomValue');
+    slider.disabled = !visual; slider.value = String(Math.round(previewView.zoom * 100));
+    output.textContent = previewView.zoom === 1 ? '适合' : Math.round(previewView.zoom * 100) + '%';
+    byId('wbPreviewFit').disabled = !visual;
+    byId('wbPreviewActual').disabled = !visual;
+    byId('wbPreviewAnchor').disabled = !visual;
+    byId('wbPreviewFit').setAttribute('aria-pressed', String(visual && previewView.zoom === 1 && !previewView.anchorSet));
+    byId('wbPreviewAnchor').setAttribute('aria-pressed', String(previewView.anchorMode));
+  }
+  function setPreviewZoom(value) {
+    previewView.zoom = Math.max(1, Math.min(8, Number(value) || 1));
+    applyPreviewView();
+  }
+  function resetPreviewView() {
+    previewView = { zoom: 1, anchorX: .5, anchorY: .5, anchorSet: false, anchorMode: false };
+    applyPreviewView();
+  }
+  function setPreviewActualSize() {
+    var media = previewVisual(), preview = byId('wbPreview');
+    if (!media) return;
+    var width = media.videoWidth || media.naturalWidth, height = media.videoHeight || media.naturalHeight;
+    if (!width || !height || !preview.clientWidth || !preview.clientHeight) return;
+    var fittedWidth = Math.min(preview.clientWidth, preview.clientHeight * width / height);
+    setPreviewZoom(width / fittedWidth);
+  }
+  function setupPreviewView() {
+    var preview = byId('wbPreview'), slider = byId('wbPreviewZoom');
+    byId('wbPreviewFit').addEventListener('click', resetPreviewView);
+    byId('wbPreviewActual').addEventListener('click', setPreviewActualSize);
+    byId('wbPreviewAnchor').addEventListener('click', function () {
+      if (!previewVisual()) return;
+      previewView.anchorMode = !previewView.anchorMode; applyPreviewView();
+      if (previewView.anchorMode) announce('在预览画面中点击需要精细查看的位置。');
+    });
+    slider.addEventListener('input', function () { setPreviewZoom(Number(slider.value) / 100); });
+    preview.addEventListener('pointerdown', function (event) {
+      if (!previewView.anchorMode || event.button !== 0) return;
+      var rect = preview.getBoundingClientRect();
+      previewView.anchorX = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+      previewView.anchorY = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+      previewView.anchorSet = true; previewView.anchorMode = false; applyPreviewView();
+      announce('检查锚点已设置；缩放只影响当前预览，不会修改视频。');
+      event.preventDefault();
+    });
+    preview.addEventListener('dblclick', resetPreviewView);
+    applyPreviewView();
+  }
   function remember(key, ids) {
     var pattern = key === 'project' ? /^prj_[0-9a-f]{32}$/ : key === 'jobs' ? /^job_[0-9a-f]{64}$/ :
       key === 'exports' ? /^exp_[0-9a-f]{32}$/ : key === 'exportPending' ? /^(?:pln|req)_[0-9a-f]{32}$/ : null;
@@ -926,7 +988,7 @@
             <button type="button" id="wbMoreAssets" class="wb-button wb-more" hidden>加载更多</button>
           </aside>
           <section class="wb-preview-pane wb-pane" aria-label="素材预览">
-            <div class="wb-section-heading"><h2>预览</h2><span id="wbPreviewKind" class="wb-muted">未选择素材</span></div>
+            <div class="wb-section-heading wb-preview-heading"><div><h2>预览</h2><span id="wbPreviewKind" class="wb-muted">未选择素材</span></div><div class="wb-preview-tools" role="toolbar" aria-label="预览视口工具"><button type="button" id="wbPreviewFit" class="wb-icon-button" aria-label="适合窗口" aria-pressed="true" title="适合窗口并清除检查锚点">⊡</button><button type="button" id="wbPreviewActual" class="wb-icon-button" aria-label="按原始像素显示" title="按原始像素显示">1:1</button><button type="button" id="wbPreviewAnchor" class="wb-icon-button" aria-label="设置检查锚点" aria-pressed="false" title="在画面上设置缩放锚点">⌾</button><label for="wbPreviewZoom">缩放</label><input id="wbPreviewZoom" type="range" min="100" max="800" step="1" value="100" aria-label="预览缩放"><output id="wbPreviewZoomValue" for="wbPreviewZoom">适合</output></div></div>
             <div id="wbPreview" class="wb-preview"><div class="wb-empty"><span class="wb-empty-symbol" aria-hidden="true">▻</span><p>尚未选择素材</p></div></div>
             <div id="wbPreviewActions" class="wb-preview-actions"></div>
           </section>
@@ -1033,7 +1095,7 @@
     });
     aiMount();
     mounted = true;
-    setupSplitters(); applyWorkspace(workspaceMode, false);
+    setupSplitters(); setupPreviewView(); applyWorkspace(workspaceMode, false);
     resetHistory(); renderReferences(); renderProject(); renderTimeline();
   }
   function switchPanel(name) {
@@ -1601,12 +1663,14 @@
     if (previewAbort) previewAbort.abort();
     previewAbort = null;
     if (root) {
+      resetPreviewView();
       var media = byId('wbPreview').querySelector('video, audio');
       if (media) { media.pause(); media.removeAttribute('src'); media.load(); }
       byId('wbPreview').replaceChildren();
       byId('wbPreviewActions').replaceChildren();
       byId('wbPreviewKind').textContent = '未选择素材';
       byId('wbPreview').append(element('p', 'wb-preview-message', '尚未选择素材'));
+      applyPreviewView();
     }
     if (previewURL) URL.revokeObjectURL(previewURL);
     previewURL = null;
@@ -1620,7 +1684,7 @@
     var token = ++selection, controller = new AbortController(); previewAbort = controller;
     selected = null; renderAddState(); renderDetails();
     byId('wbPreviewKind').textContent = '正在加载';
-    byId('wbPreview').replaceChildren(element('p', 'wb-preview-message', '正在读取素材…'));
+    byId('wbPreview').replaceChildren(element('p', 'wb-preview-message', '正在读取素材…')); applyPreviewView();
     try {
       var asset = await json('/assets/' + id, { signal: controller.signal });
       if (!active || token !== selection) return;
@@ -1644,7 +1708,7 @@
       await displayMedia(asset, path, controller, token);
     } catch (error) {
       if (token !== selection || error.name === 'AbortError') return;
-      byId('wbPreview').replaceChildren(element('p', 'wb-preview-message', message(error)));
+      byId('wbPreview').replaceChildren(element('p', 'wb-preview-message', message(error))); applyPreviewView();
       if (error.code === 'not_found' || error.code === 'conflict') {
         unavailable.set(id, error.code === 'conflict' ? '素材内容已变化' : '素材缺失');
         renderReferences();
@@ -1689,7 +1753,7 @@
       byId('wbPreviewActions').replaceChildren(element('span', 'wb-error-text', '浏览器无法直接播放此素材。'));
       if (asset.kind === 'video') proxyAction(asset);
     });
-    byId('wbPreview').replaceChildren(media);
+    byId('wbPreview').replaceChildren(media); applyPreviewView();
     if (asset.kind === 'video' && !path.endsWith('/proxy') && !previewClip) proxyAction(asset);
   }
   async function displayThumbnail(asset, controller, token) {
@@ -1697,7 +1761,7 @@
     if (!active || token !== selection) return;
     previewURL = URL.createObjectURL(blob);
     var img = element('img', 'wb-preview-media'); img.src = previewURL; img.alt = '视频缩略图';
-    byId('wbPreview').replaceChildren(img); proxyAction(asset);
+    byId('wbPreview').replaceChildren(img); applyPreviewView(); proxyAction(asset);
   }
   function proxyAction(asset) {
     if (byId('wbPreviewActions').querySelector('#wbProxy')) return;

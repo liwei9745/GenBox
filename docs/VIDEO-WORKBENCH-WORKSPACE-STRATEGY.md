@@ -42,6 +42,14 @@ workflow remains AI-first.
   instruction, consent, task or candidate records.
 - Existing asset, project, interval, analysis, consent, history, task,
   candidate, accept and discard APIs are unchanged.
+- The preview now fills the available center pane instead of sitting inside
+  decorative padding. Existing vertical and horizontal Splitters continue to
+  control panel width and main-stage height.
+- A local inspection viewport provides fit, 1:1, continuous 100%-800% zoom and
+  a click-set zoom anchor. The anchor and zoom reset when the selected asset
+  changes and are not persisted in the project, task, instruction or browser
+  preference records. They inspect pixels only; they are not crop, transform,
+  keyframe or edit instructions.
 
 The preference keys contain only workspace IDs and bounded integer dimensions.
 They contain no project content, prompt, asset ID, credential, remote handle or
@@ -76,6 +84,10 @@ Use A1 as the main product surface. Improve only the common path: source
 selection, preset/free prompt, target/change/preserve review, preflight and
 task status. Keep project metadata, local export and manual timeline in their
 supporting locations.
+
+Progress on 2026-09-23: the center preview surface and bounded local inspection
+viewport are implemented. This closes preview-space usage and close inspection,
+but it does not complete the remaining A1 prompt/preflight polish.
 
 ### WSP-3 — D2 Candidate Review
 
