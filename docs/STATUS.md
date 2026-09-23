@@ -1,5 +1,37 @@
 # Current Project Status
 
+## Preview-First Workspace Correction / 2026-09-23
+
+- **LOCAL / IMPLEMENTED:** the production workbench media stage now uses the
+  full height allocated by the main Splitter. The preview is no longer a short
+  strip with unexplained blank space below it; the media canvas remains a
+  neutral inspection surface and loaded media still uses `object-fit: contain`.
+- **A2 ERGONOMICS:** A2 now opens as a full-width preview-first workspace.
+  Project and source properties are available through the existing `属性`
+  panel switch and do not permanently consume a preview column. The existing
+  inspector, IDs and state are reused; no duplicate controls or storage were
+  added.
+- **EMPTY STATE:** the old oversized triangular glyph was removed. The empty
+  preview uses a restrained media outline and two local actions, `导入视频`
+  and `从图库选择`, both wired to the existing file input and library dialog.
+  No new endpoint or upload behavior was introduced.
+- **CACHE / ASSET IDENTITY:** production references now use
+  `workbench.css?v=6` and `workbench.js?v=6` so the live loopback lab cannot
+  silently keep the previous layout bundle.
+- **TESTS / VERIFIED:** the focused workspace browser suite passed `5`; the
+  affected workbench, AI-flow and workspace set passed `64` in `281.96s`.
+  `node --check static/js/workbench.js` and `git diff --check` passed.
+- **BROWSER / VERIFIED:** author checks cover the 1494x994 composition, A2
+  preview/property switching, empty-state local actions, and the existing
+  narrow-screen no-overflow path. This is author self-review, not an
+  independent audit.
+- **BOUNDARY:** no API, DTO, project storage, Provider, credential, model
+  request, upload, fee, audio or `preserve_source` behavior changed. The
+  four `tmp-debug-media*` directories remain untouched.
+- **RESUME:** review the corrected `A1` and `A2` surfaces in the loopback lab,
+  then continue WSP-3 D2 candidate review. Do not start live transport or
+  Provider work as part of this UI package.
+
 ## Production Workbench Theme Integration / 2026-09-23
 
 - **LOCAL / IMPLEMENTED:** the seven approved macOS-derived prototype palettes

@@ -750,11 +750,12 @@
       node.setAttribute('aria-pressed', String(node.dataset.workspace === name));
     });
     var hints = {
-      a1: '素材、主预览与 AI 编辑并行', a2: '预览、属性与 AI 检查器并行',
+      a1: '素材、主预览与 AI 编辑并行', a2: '预览优先，属性按需查看',
       d1: '镜头时间线与候选审阅优先', d2: '原片与私有候选对比优先',
       e1: '一次只处理一个任务'
     };
     byId('wbWorkspaceHint').textContent = hints[name];
+    if (name === 'a2') switchPanel('preview');
     if (name === 'd1') byId('wbManualTools').open = true;
     if (['a2', 'd2', 'e1'].includes(name)) byId('wbManualTools').open = false;
     if (name === 'e1') setE1Stage(e1Stage);
@@ -1008,7 +1009,7 @@
         <div class="wb-workspace-bar">
           <div class="wb-workspace-presets" role="toolbar" aria-label="工作区">
             <button type="button" class="wb-workspace-button" data-workspace="a1" aria-pressed="true" title="素材、主预览与 AI 编辑并行"><strong>A1</strong><span>编辑</span></button>
-            <button type="button" class="wb-workspace-button" data-workspace="a2" aria-pressed="false" title="预览、属性与 AI 检查器并行"><strong>A2</strong><span>检查</span></button>
+            <button type="button" class="wb-workspace-button" data-workspace="a2" aria-pressed="false" title="预览优先，属性按需查看"><strong>A2</strong><span>检查</span></button>
             <button type="button" class="wb-workspace-button" data-workspace="d1" aria-pressed="false" title="镜头时间线与候选审阅优先"><strong>D1</strong><span>故事板</span></button>
             <button type="button" class="wb-workspace-button" data-workspace="d2" aria-pressed="false" title="原片与私有候选对比优先"><strong>D2</strong><span>对比</span></button>
             <button type="button" class="wb-workspace-button" data-workspace="e1" aria-pressed="false" title="一次只处理一个任务"><strong>E1</strong><span>渐进</span></button>
@@ -1044,7 +1045,7 @@
           </aside>
           <section class="wb-preview-pane wb-pane" aria-label="素材预览">
             <div class="wb-section-heading wb-preview-heading"><div><h2>预览</h2><span id="wbPreviewKind" class="wb-muted">未选择素材</span></div><div class="wb-preview-tools" role="toolbar" aria-label="预览视口工具"><button type="button" id="wbPreviewFit" class="wb-icon-button" aria-label="适合窗口" aria-pressed="true" title="适合窗口并清除检查锚点">⊡</button><button type="button" id="wbPreviewActual" class="wb-icon-button" aria-label="按原始像素显示" title="按原始像素显示">1:1</button><button type="button" id="wbPreviewAnchor" class="wb-icon-button" aria-label="设置检查锚点" aria-pressed="false" title="在画面上设置缩放锚点">⌾</button><label for="wbPreviewZoom">缩放</label><input id="wbPreviewZoom" type="range" min="100" max="800" step="1" value="100" aria-label="预览缩放"><output id="wbPreviewZoomValue" for="wbPreviewZoom">适合</output></div></div>
-            <div id="wbPreview" class="wb-preview"><div class="wb-empty"><span class="wb-empty-symbol" aria-hidden="true">▻</span><p>尚未选择素材</p></div></div>
+            <div id="wbPreview" class="wb-preview"></div>
             <div id="wbPreviewActions" class="wb-preview-actions"></div>
           </section>
           <aside class="wb-inspector wb-pane" aria-label="工程与素材属性">
@@ -1149,6 +1150,7 @@
     window.addEventListener('beforeunload', function (event) {
       if (dirty || saving || importing || ai.dirty || ai.busy) { event.preventDefault(); event.returnValue = ''; }
     });
+    renderEmptyPreview();
     aiMount();
     mounted = true;
     applyWorkbenchTheme(workbenchTheme, false);
@@ -1726,11 +1728,26 @@
       byId('wbPreview').replaceChildren();
       byId('wbPreviewActions').replaceChildren();
       byId('wbPreviewKind').textContent = '未选择素材';
-      byId('wbPreview').append(element('p', 'wb-preview-message', '尚未选择素材'));
+      renderEmptyPreview();
       applyPreviewView();
     }
     if (previewURL) URL.revokeObjectURL(previewURL);
     previewURL = null;
+  }
+  function renderEmptyPreview() {
+    var preview = byId('wbPreview');
+    if (!preview) return;
+    var empty = element('div', 'wb-empty');
+    var symbol = element('span', 'wb-empty-symbol');
+    symbol.setAttribute('aria-hidden', 'true');
+    var actions = element('div', 'wb-empty-actions');
+    var importButton = button('导入视频', function () { byId('wbFileInput').click(); }, 'wb-primary');
+    var libraryButton = button('从图库选择', openLibrary);
+    importButton.setAttribute('aria-label', '导入视频');
+    libraryButton.setAttribute('aria-label', '从图库选择');
+    actions.append(importButton, libraryButton);
+    empty.append(symbol, element('p', '', '尚未选择素材'), actions);
+    preview.replaceChildren(empty);
   }
   async function selectAsset(id, useProxy, selectedClipID) {
     clearPreview();

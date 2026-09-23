@@ -67,7 +67,14 @@ def test_workspace_presets_switch_without_submitting_or_replacing_state(wb):
 
     page.locator('button[data-workspace="a2"]').click()
     expect(root).to_have_attribute("data-workspace", "a2")
+    expect(page.locator(".wb-preview-pane")).to_be_visible()
+    expect(page.locator(".wb-inspector")).not_to_be_visible()
+    page.locator('button[data-panel="details"]').click()
     expect(page.locator(".wb-inspector")).to_be_visible()
+    expect(page.locator(".wb-preview-pane")).not_to_be_visible()
+    page.locator('button[data-panel="preview"]').click()
+    expect(page.locator(".wb-preview-pane")).to_be_visible()
+    expect(page.locator(".wb-inspector")).not_to_be_visible()
 
     page.locator('button[data-workspace="d1"]').click()
     expect(root).to_have_attribute("data-workspace", "d1")
@@ -161,4 +168,34 @@ def test_preview_viewport_fills_stage_and_supports_local_anchor_zoom(wb):
     expect(page.locator("#wbPreview")).not_to_have_class(re.compile(r"wb-preview-anchor-visible"))
     assert video.evaluate("node => node.style.transform") == "scale(1)"
     assert posts == []
+    assert not errors
+
+
+def test_preview_first_stage_uses_available_height_and_empty_actions(wb):
+    page, _, _, errors = wb
+    page.set_viewport_size({"width": 1494, "height": 994})
+
+    media_box = page.locator("#wbMediaWorkspace").bounding_box()
+    workspace_box = page.locator(".wb-workspace").bounding_box()
+    preview_box = page.locator("#wbPreview").bounding_box()
+    assert workspace_box["height"] >= media_box["height"] - 42
+    assert preview_box["height"] >= 420
+    assert 1.4 <= preview_box["width"] / preview_box["height"] <= 2.4
+
+    clicks = page.evaluate(
+        """() => {
+          window.__emptyImportClicks = 0;
+          document.querySelector('#wbFileInput').addEventListener(
+            'click', () => { window.__emptyImportClicks += 1; }
+          );
+          return window.__emptyImportClicks;
+        }"""
+    )
+    assert clicks == 0
+    page.locator("#wbPreview button[aria-label='导入视频']").click()
+    assert page.evaluate("window.__emptyImportClicks") == 1
+
+    page.locator("#wbPreview button[aria-label='从图库选择']").click()
+    expect(page.locator("dialog.wb-dialog")).to_be_visible()
+    expect(page.locator("#wbDialogTitle")).to_have_text("GenBox 图库")
     assert not errors

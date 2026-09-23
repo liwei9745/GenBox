@@ -15,7 +15,7 @@ model, accepts a candidate or grants cloud consent.
 | Workspace | Primary job | Visible emphasis |
 | --- | --- | --- |
 | A1 Edit | Daily prompt-driven editing | Asset/context rail, large preview, AI edit inspector |
-| A2 Inspect | Check source and project facts | Large preview, project properties, AI inspector |
+| A2 Inspect | Check source and project facts | Full-width preview, on-demand project properties, AI inspector |
 | D1 Storyboard | Organize shots and source ranges | Asset rail, preview, expanded manual timeline |
 | D2 Compare | Review private candidates | Original/candidate surface and task/candidate records |
 | E1 Progressive | Guide a new user | Prepare source, describe/preflight, review result as separate tasks |
@@ -42,9 +42,17 @@ workflow remains AI-first.
   instruction, consent, task or candidate records.
 - Existing asset, project, interval, analysis, consent, history, task,
   candidate, accept and discard APIs are unchanged.
-- The preview now fills the available center pane instead of sitting inside
-  decorative padding. Existing vertical and horizontal Splitters continue to
-  control panel width and main-stage height.
+- The preview stage now fills the media work area allocated by the main
+  Splitter. The desktop media section uses a bounded stage overlay so the
+  native `details` disclosure wrapper cannot leave a blank lower band. Loaded
+  media remains `object-fit: contain`; the stage is not a crop or edit.
+- A2 is preview-first: its existing property inspector is hidden from the
+  default preview view and exposed through the existing panel switch. This
+  keeps source/project facts available without permanently taking a preview
+  column. At narrow widths the established panel switcher remains the fallback.
+- The empty preview state uses a restrained media outline and the existing
+  local import/library flows. It does not add a new API, upload path or
+  implicit selection.
 - A local inspection viewport provides fit, 1:1, continuous 100%-800% zoom and
   a click-set zoom anchor. The anchor and zoom reset when the selected asset
   changes and are not persisted in the project, task, instruction or browser
@@ -85,9 +93,11 @@ selection, preset/free prompt, target/change/preserve review, preflight and
 task status. Keep project metadata, local export and manual timeline in their
 supporting locations.
 
-Progress on 2026-09-23: the center preview surface and bounded local inspection
-viewport are implemented. This closes preview-space usage and close inspection,
-but it does not complete the remaining A1 prompt/preflight polish.
+Progress on 2026-09-23: the center preview surface, bounded local inspection
+viewport and preview-first stage sizing are implemented. A2 now treats source
+and project properties as an on-demand specialist view. This closes the
+preview-space and empty-state ergonomics package, but it does not complete the
+remaining A1 prompt/preflight polish or D2 candidate review.
 
 The second 2026-09-23 package completes the bounded prompt/preflight
 presentation slice without changing its server contract:
