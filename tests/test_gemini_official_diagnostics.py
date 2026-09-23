@@ -195,6 +195,28 @@ def test_gemini_fetch_uses_configured_endpoint_pair(monkeypatch):
     assert requests[0].headers["x-goog-api-key"] == "synthetic-endpoint-key"
 
 
+@pytest.mark.parametrize("provider_id", ["gemini", "gemini-video"])
+def test_key_only_builtin_gemini_provider_uses_official_models_endpoint(monkeypatch, provider_id):
+    cfg = _provider(
+        id=provider_id,
+        type="video" if provider_id.endswith("video") else "image",
+        base_url="",
+        endpoint_type="auto",
+    )
+    requests, _ = _mock_client(monkeypatch, lambda _: httpx.Response(200, json={
+        "models": [{"name": "models/gemini-test", "supportedGenerationMethods": ["generateContent"]}],
+    }))
+    assert asyncio.run(providers.fetch_models_from_upstream(cfg)) == ["gemini-test"]
+    assert requests[0].url == "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
+    assert requests[0].headers["x-goog-api-key"] == cfg.api_key
+
+
+def test_key_only_unknown_provider_still_requires_base_url(monkeypatch):
+    cfg = _provider(id="custom-video", base_url="", endpoint_type="auto")
+    with pytest.raises(ValueError, match="Base URL 未配置"):
+        asyncio.run(providers.fetch_models_from_upstream(cfg))
+
+
 def test_gemini_fetch_rejects_repeated_page_token(monkeypatch):
     cfg = _provider(type="video")
     requests, _ = _mock_client(monkeypatch, lambda _: httpx.Response(200, json={

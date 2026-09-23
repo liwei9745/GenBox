@@ -36,6 +36,7 @@ from config import (
     gpt_image_2_size_error,
     gemini_precision_preset_for_size,
     PrecisionEditProfile,
+    EndpointConfig,
     ProviderConfig,
     VideoModelSpec,
     VIDEO_MODEL_SPECS,
@@ -88,6 +89,8 @@ PROVIDER_JSON_OVERHEAD_BYTES = 1024 * 1024
 PROVIDER_ERROR_RESPONSE_MAX_BYTES = 64 * 1024
 PROVIDER_LLM_RESPONSE_MAX_BYTES = 1024 * 1024
 PROVIDER_MODEL_LIST_RESPONSE_MAX_BYTES = 2 * 1024 * 1024
+GEMINI_OFFICIAL_BASE_URL = "https://generativelanguage.googleapis.com"
+GEMINI_KEY_ONLY_PROVIDER_IDS = frozenset({"gemini", "gemini-video"})
 GENERATED_IMAGE_CONTENT_TYPES = frozenset({"image/png", "image/jpeg", "image/webp"})
 GENERATED_IMAGE_FORMAT_MIME_TYPES = {
     "PNG": "image/png",
@@ -4160,13 +4163,21 @@ async def fetch_models_from_upstream(cfg: ProviderConfig) -> List[str]:
     """
     if not cfg.get_effective_keys() and not cfg.get_active_endpoints():
         raise ValueError("API Key 未配置")
-    if not cfg.base_url and not cfg.get_active_endpoints():
+    key_only_gemini = (
+        not cfg.base_url
+        and not cfg.get_active_endpoints()
+        and str(getattr(cfg, "id", "") or "").lower() in GEMINI_KEY_ONLY_PROVIDER_IDS
+        and bool(cfg.get_effective_keys())
+    )
+    if not cfg.base_url and not cfg.get_active_endpoints() and not key_only_gemini:
         raise ValueError("Base URL 未配置")
 
     # 1) 确定端点类型（显式优先）
     et = (cfg.endpoint_type or "auto").strip().lower()
     if et in ("auto", ""):
         et = _detect_protocol(cfg)
+        if key_only_gemini:
+            et = "gemini"
 
     # 2) 火山方舟 Agent Plan：无模型列表 API，返回官方候选名
     if et == "volc_ark_plan":
@@ -4255,6 +4266,11 @@ async def _fetch_gemini_models(cfg: ProviderConfig) -> List[str]:
     2. OpenAI 兼容代理: /v1/models
     """
     endpoints = cfg.get_active_endpoints()
+    if not endpoints:
+        provider_id = str(getattr(cfg, "id", "") or "").lower()
+        keys = cfg.get_effective_keys()
+        if provider_id in GEMINI_KEY_ONLY_PROVIDER_IDS and keys:
+            endpoints = [EndpointConfig(url=GEMINI_OFFICIAL_BASE_URL, key=keys[0])]
     if not endpoints:
         raise ValueError("API Key 或 Base URL 未配置")
     endpoint = endpoints[0]

@@ -440,8 +440,29 @@ def test_video_prompt_resize_is_bounded_in_short_desktop(page):
 def test_provider_group_titles_strip_whole_unicode_emoji(page):
     page.evaluate("renderProviderEdit()")
     titles = page.locator("#providerGrid .provider-group-icon + span").all_text_contents()
-    assert titles == ["生图模型", "生视频模型", "提示词优化"]
+    assert titles == ["生图模型", "视频模型", "提示词优化"]
     expect(page.locator("#providerGrid .provider-type-card > div > div > .provider-group-icon svg")).to_have_count(3)
+
+
+def test_video_model_group_keeps_generation_and_editing_parallel_and_explicit(page):
+    page.evaluate("""() => {
+        allProviders = [
+          {id:'editor', name:'Editor', type:'video', model:'gemini-omni-1.1-flash',
+           models:['gemini-omni-1.1-flash'], capabilities:{video_edit:true}, enabled:true}
+        ];
+        providerEditOpenIdx = 0;
+        renderProviderEdit();
+    }""")
+    video_card = page.locator("#providerGrid .provider-type-card").filter(has_text="视频模型")
+    choices = video_card.locator(".video-capability-choice")
+    expect(choices).to_have_count(2)
+    expect(choices.nth(0)).to_have_text("视频生成")
+    expect(choices.nth(1)).to_have_text("视频编辑")
+    expect(choices.nth(0).locator("input")).not_to_be_checked()
+    expect(choices.nth(1).locator("input")).to_be_checked()
+    generation_modes = video_card.locator("details").filter(has_text="生成方式（高级）")
+    expect(generation_modes).to_contain_text("文生视频")
+    expect(generation_modes).to_contain_text("图生视频")
 
 
 def test_video_advanced_opens_on_first_click_and_closes(page):

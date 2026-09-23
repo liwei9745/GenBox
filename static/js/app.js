@@ -297,8 +297,12 @@ function saveWizardProvider(pid, pname, ptype, url, key, color) {
       if (providers[i].id === pid) { existing = providers[i]; break; }
     }
     var p = existing || { id: pid, name: pname, type: ptype, models: [], color: color };
-    p.base_url = url;
+    var isGemini = pid === 'gemini' || pid === 'gemini-video';
+    p.base_url = url || (isGemini ? 'https://generativelanguage.googleapis.com' : '');
     p.api_key = key;
+    if (isGemini && (!url || /generativelanguage\.googleapis\.com/i.test(p.base_url))) {
+      p.endpoint_type = 'gemini';
+    }
     p.enabled = true;
     return _authFetch('/api/providers', {
       method: 'POST',

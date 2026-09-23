@@ -663,7 +663,13 @@ def resolve_image_protocol(provider: ProviderConfig) -> str:
         return "qwen"
     if url.rstrip("/").endswith("/v1"):
         return "openai"
-    for value in (getattr(provider, "id", ""), getattr(provider, "model", "")):
+    provider_id = str(getattr(provider, "id", "") or "").lower()
+    # The setup wizard intentionally allows a key-only Gemini configuration.
+    # Keep this narrow: only the built-in Gemini provider IDs may infer the
+    # native protocol without a URL; arbitrary gateways must remain explicit.
+    if provider_id in {"gemini", "gemini-video"}:
+        return "gemini"
+    for value in (provider_id, getattr(provider, "model", "")):
         value = str(value or "").lower()
         if "agnes" in value:
             return "agnes"

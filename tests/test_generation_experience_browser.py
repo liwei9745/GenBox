@@ -394,6 +394,29 @@ def test_new_provider_fetches_before_save_with_no_id_and_saves_once(page, kind):
     assert saves[0]["api_key"] == "synthetic-new-draft-key"
 
 
+def test_setup_wizard_key_only_gemini_video_saves_official_native_connection(page):
+    saves = []
+
+    def providers(route):
+        if route.request.method == "GET":
+            route.fulfill(json={"providers": []})
+        else:
+            saves.append(route.request.post_data_json)
+            route.fulfill(json={"success": True})
+
+    page.route("**/api/providers", providers)
+    page.evaluate("""async () => {
+        await saveWizardProvider(
+          'gemini-video', 'Gemini Video', 'video', '',
+          'synthetic-wizard-key', '#6366f1'
+        );
+    }""")
+    assert len(saves) == 1
+    assert saves[0]["base_url"] == "https://generativelanguage.googleapis.com"
+    assert saves[0]["endpoint_type"] == "gemini"
+    assert saves[0]["api_key"] == "synthetic-wizard-key"
+
+
 def test_unsaved_preview_failure_keeps_draft_and_can_retry(page):
     page.evaluate("""() => {
         allProviders[0].id = ''; allProviders[0].has_key = false;

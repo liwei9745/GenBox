@@ -13344,7 +13344,7 @@ function _renderProviderGroups(providers) {
   // 两级分类 - 根据 capabilities 字段或关键字推断能力
   var cats = {
     [i18nText('provider.image')]: { [i18nText('history.t2i')]: [], [i18nText('history.i2i')]: [] },
-    [i18nText('provider.video')]: { [i18nText('video.t2v')]: [], [i18nText('video.i2v')]: [] },
+    [i18nText('provider.video')]: { [i18nText('provider.video_generation')]: [], [i18nText('provider.video_editing')]: [] },
     [i18nText('provider.llm')]: { '_flat': [] }
   };
 
@@ -13364,7 +13364,7 @@ function _renderProviderGroups(providers) {
       hasI2I = ptype === 'image' || modelStr.indexOf('i2i') !== -1 || modelStr.indexOf('edit') !== -1;
     }
 
-    // i2v 能力：优先用 capabilities 显式声明，否则用关键字推断
+    // i2v 能力：图生视频仍属于视频生成，不等同于视频编辑。
     var hasI2V;
     if (caps.i2v !== undefined) {
       hasI2V = caps.i2v;
@@ -13373,13 +13373,18 @@ function _renderProviderGroups(providers) {
         || modelStr.indexOf('veo_3_1_i2v') !== -1
         || providerId === 'agnes' || providerName.indexOf('agnes') !== -1;
     }
+    var hasVideoEdit = caps.video_edit === true || caps.video_editing === true;
+    var hasVideoGeneration = caps.video_generation === true || caps.t2v === true || caps.i2v === true ||
+      (caps.video_generation === undefined && caps.t2v === undefined && caps.i2v === undefined && !hasVideoEdit);
 
     if (ptype === 'llm') {
       cats[i18nText('provider.llm')]['_flat'].push(p);
     } else if (ptype === 'video') {
-      cats[i18nText('provider.video')][i18nText('video.t2v')].push(p);
-      if (hasI2V) {
-        cats[i18nText('provider.video')][i18nText('video.i2v')].push(p);
+      if (hasVideoGeneration) {
+        cats[i18nText('provider.video')][i18nText('provider.video_generation')].push(p);
+      }
+      if (hasVideoEdit) {
+        cats[i18nText('provider.video')][i18nText('provider.video_editing')].push(p);
       }
     } else {
       // image 类型 → 文生图 + 图生图
@@ -13390,9 +13395,11 @@ function _renderProviderGroups(providers) {
       // 同时有 video 模型 → 归入生视频
       var hasT2V = modelStr.indexOf('t2v') !== -1 || modelStr.indexOf('veo_') !== -1;
       if (hasT2V || hasI2V) {
-        cats[i18nText('provider.video')][i18nText('video.t2v')].push(p);
-        if (hasI2V) {
-          cats[i18nText('provider.video')][i18nText('video.i2v')].push(p);
+        if (hasVideoGeneration) {
+          cats[i18nText('provider.video')][i18nText('provider.video_generation')].push(p);
+        }
+        if (hasVideoEdit) {
+          cats[i18nText('provider.video')][i18nText('provider.video_editing')].push(p);
         }
       }
     }
@@ -14786,8 +14793,12 @@ function saveWizardProvider(pid, pname, ptype, url, key, color) {
       if (providers[i].id === pid) { existing = providers[i]; break; }
     }
     var p = existing || { id: pid, name: pname, type: ptype, models: [], color: color };
-    p.base_url = url;
+    var isGemini = pid === 'gemini' || pid === 'gemini-video';
+    p.base_url = url || (isGemini ? 'https://generativelanguage.googleapis.com' : '');
     p.api_key = key;
+    if (isGemini && (!url || /generativelanguage\.googleapis\.com/i.test(p.base_url))) {
+      p.endpoint_type = 'gemini';
+    }
     p.enabled = true;
     return _authFetch('/api/providers', {
       method: 'POST',
@@ -14821,6 +14832,34 @@ var providerModelCategoryFilters = {};
 function toggleProviderEdit(idx) {
   providerEditOpenIdx = providerEditOpenIdx === idx ? -1 : idx;
   renderProviderEdit();
+}
+
+function providerVideoCapabilityControls(capabilities) {
+  var caps = capabilities || {};
+  var editChecked = caps.video_edit === true || caps.video_editing === true;
+  var generationChecked = caps.video_generation === true || caps.t2v === true || caps.i2v === true ||
+    (caps.video_generation === undefined && caps.t2v === undefined && caps.i2v === undefined && !editChecked);
+  return '<div style="font-size:10px;color:var(--text-muted);margin-bottom:4px;">' + i18nText('provider.video_usage_hint') + '</div>' +
+    '<div class="video-capability-choices" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">' +
+      '<label class="video-capability-choice" style="display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--text-secondary);cursor:pointer;">' +
+        '<input type="checkbox" class="cap-check" data-cap="video_generation" ' + (generationChecked ? 'checked' : '') + ' style="accent-color:var(--accent);width:13px;height:13px;"> ' + i18nText('provider.video_generation') +
+      '</label>' +
+      '<label class="video-capability-choice" style="display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--text-secondary);cursor:pointer;">' +
+        '<input type="checkbox" class="cap-check" data-cap="video_edit" ' + (editChecked ? 'checked' : '') + ' style="accent-color:var(--accent);width:13px;height:13px;"> ' + i18nText('provider.video_editing') +
+      '</label>' +
+    '</div>' +
+    '<details style="margin-top:6px;">' +
+      '<summary style="font-size:10px;color:var(--text-muted);cursor:pointer;">' + i18nText('provider.video_generation_modes') + '</summary>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;">' +
+        '<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;">' +
+          '<input type="checkbox" class="cap-check" data-cap="t2v" ' + (caps.t2v ? 'checked' : '') + ' style="accent-color:var(--accent);width:13px;height:13px;"> ' + i18nText('video.t2v') +
+        '</label>' +
+        '<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;">' +
+          '<input type="checkbox" class="cap-check" data-cap="i2v" ' + (caps.i2v ? 'checked' : '') + ' style="accent-color:var(--accent);width:13px;height:13px;"> ' + i18nText('video.i2v') +
+        '</label>' +
+      '</div>' +
+    '</details>' +
+    '<div style="font-size:9px;color:var(--text-muted);margin-top:3px;">' + i18nText('provider.capability_auto_hint') + '</div>';
 }
 
 function renderProviderEdit() {
@@ -15082,30 +15121,21 @@ function renderProviderEdit() {
             '</div>' +
             // 能力声明（根据类型显示不同选项）
             '<div id="capsSection_' + idx + '" style="margin-bottom:8px;">' +
-              (p.type === 'llm' ? '' :
+              (p.type === 'llm' ? '' : p.type === 'video' ? providerVideoCapabilityControls(p.capabilities) :
                 '<div style="font-size:10px;color:var(--text-muted);margin-bottom:4px;">' + i18nText('provider.capability_hint') + '</div>' +
                 '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-                  (p.type === 'image' ?
-                    '<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;">' +
-                      '<input type="checkbox" class="cap-check" data-cap="t2i" ' + ((p.capabilities && p.capabilities.t2i !== false) ? 'checked' : '') + ' style="accent-color:var(--accent);width:13px;height:13px;"> ' + i18nText('history.t2i') +
-                    '</label>' +
-                    '<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;">' +
-                      '<input type="checkbox" class="cap-check" data-cap="i2i" ' + ((p.capabilities && p.capabilities.i2i) ? 'checked' : '') + ' style="accent-color:var(--accent);width:13px;height:13px;"> ' + i18nText('history.i2i') +
-                    '</label>' +
-                    '<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;">' +
-                      '<input type="checkbox" class="cap-check" data-cap="inpaint_mask" ' + ((p.capabilities && p.capabilities.inpaint_mask) ? 'checked' : '') + ' style="accent-color:var(--accent);width:13px;height:13px;"> 局部重绘/遮罩' +
-                    '</label>' +
-                    '<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;">' +
-                      '<input type="checkbox" class="cap-check" data-cap="precision_edit" ' + ((p.capabilities && p.capabilities.precision_edit) ? 'checked' : '') + ' style="accent-color:var(--accent);width:13px;height:13px;"> 精准改图' +
-                    '</label>'
-                  :
-                    '<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;">' +
-                      '<input type="checkbox" class="cap-check" data-cap="t2v" ' + ((p.capabilities && p.capabilities.t2v) ? 'checked' : '') + ' style="accent-color:var(--accent);width:13px;height:13px;"> ' + i18nText('video.t2v') +
-                    '</label>' +
-                    '<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;">' +
-                      '<input type="checkbox" class="cap-check" data-cap="i2v" ' + ((p.capabilities && p.capabilities.i2v) ? 'checked' : '') + ' style="accent-color:var(--accent);width:13px;height:13px;"> ' + i18nText('video.i2v') +
-                    '</label>'
-                  ) +
+                  '<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;">' +
+                    '<input type="checkbox" class="cap-check" data-cap="t2i" ' + ((p.capabilities && p.capabilities.t2i !== false) ? 'checked' : '') + ' style="accent-color:var(--accent);width:13px;height:13px;"> ' + i18nText('history.t2i') +
+                  '</label>' +
+                  '<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;">' +
+                    '<input type="checkbox" class="cap-check" data-cap="i2i" ' + ((p.capabilities && p.capabilities.i2i) ? 'checked' : '') + ' style="accent-color:var(--accent);width:13px;height:13px;"> ' + i18nText('history.i2i') +
+                  '</label>' +
+                  '<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;">' +
+                    '<input type="checkbox" class="cap-check" data-cap="inpaint_mask" ' + ((p.capabilities && p.capabilities.inpaint_mask) ? 'checked' : '') + ' style="accent-color:var(--accent);width:13px;height:13px;"> 局部重绘/遮罩' +
+                  '</label>' +
+                  '<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;">' +
+                    '<input type="checkbox" class="cap-check" data-cap="precision_edit" ' + ((p.capabilities && p.capabilities.precision_edit) ? 'checked' : '') + ' style="accent-color:var(--accent);width:13px;height:13px;"> 精准改图' +
+                  '</label>' +
                 '</div>' +
                 '<div style="font-size:9px;color:var(--text-muted);margin-top:3px;">留空则自动根据模型名称和协议推断</div>'
               ) +
@@ -15308,17 +15338,7 @@ function updateCapsSection(idx) {
       '</div>' +
       '<div style="font-size:9px;color:var(--text-muted);margin-top:3px;">' + i18nText('provider.capability_auto_hint') + '</div>';
   } else if (type === 'video') {
-    section.innerHTML =
-      '<div style="font-size:10px;color:var(--text-muted);margin-bottom:4px;">' + i18nText('provider.capability_hint') + '</div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-        '<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;">' +
-          '<input type="checkbox" class="cap-check" data-cap="t2v" checked style="accent-color:var(--accent);width:13px;height:13px;"> ' + i18nText('video.t2v') +
-        '</label>' +
-        '<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;">' +
-          '<input type="checkbox" class="cap-check" data-cap="i2v" style="accent-color:var(--accent);width:13px;height:13px;"> ' + i18nText('video.i2v') +
-        '</label>' +
-      '</div>' +
-      '<div style="font-size:9px;color:var(--text-muted);margin-top:3px;">' + i18nText('provider.capability_auto_hint') + '</div>';
+    section.innerHTML = providerVideoCapabilityControls({video_generation:true, t2v:true});
   }
 }
 

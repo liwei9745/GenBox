@@ -1,5 +1,30 @@
 # Current Project Status
 
+## Gemini Key-Only Discovery And Video Model Grouping / 2026-09-23
+
+- **LOCAL / VERIFIED:** corrected the ordinary setup path so the built-in
+  `gemini` and `gemini-video` Providers can use the official Gemini base URL
+  and native protocol when the user supplies only an API key. The model-list
+  request remains `GET /v1beta/models` with header authentication; arbitrary
+  custom Providers still require an explicit base URL and are not inferred.
+- **LOCAL / VERIFIED:** Provider management now presents one `视频模型`
+  group with two parallel capability choices: `视频生成` and `视频编辑`.
+  Existing `t2v`/`i2v` options remain advanced generation modes. A Provider is
+  shown under `视频编辑` only when it explicitly declares `video_edit` or
+  `video_editing`; image-to-video is not relabeled as source-video editing.
+- **TESTS / VERIFIED:** focused Gemini diagnostics, Provider preview, setup
+  wizard, video catalog and browser grouping suite: `104 passed`. JavaScript
+  syntax checks, video-model discovery checks and `git diff --check` passed.
+- **BOUNDARY:** no real API key was read, no Provider was enabled, no network
+  model call or upload was sent, no fee was created, and no audio or
+  `preserve_source` contract changed. This checkpoint fixes discovery and UX;
+  it does not prove live model availability or deliver a real video-edit
+  adapter.
+- **RESUME:** open the DEV workbench and verify the Provider form visually.
+  With a synthetic Gemini key in an isolated test, the default endpoint should
+  be native Gemini and the model fetch should stay on the same wizard step.
+  Do not use a real key or send a live request without a new explicit grant.
+
 ## Bounded Billing-Risk Permit Path / 2026-09-22
 
 - Continued from `80ae348` with a clean tracked worktree; four untracked
