@@ -89,6 +89,22 @@ Progress on 2026-09-23: the center preview surface and bounded local inspection
 viewport are implemented. This closes preview-space usage and close inspection,
 but it does not complete the remaining A1 prompt/preflight polish.
 
+The second 2026-09-23 package completes the bounded prompt/preflight
+presentation slice without changing its server contract:
+
+- The seven frozen preset values are shown as compact parallel choices while
+  the existing `wbAIPreset` value contract remains unchanged.
+- The free prompt is the dominant input. Target description, change items and
+  preserve items form one review block; manual provenance remains visible.
+- Saved-intent history is a secondary disclosure rather than a peer of the
+  primary save action.
+- Preflight now distinguishes an unsaved project, unsaved intent, unavailable
+  capability, stale confirmation and ready offline preflight. These are views
+  of existing state and do not grant execution.
+- The numbered process rail was replaced with a quiet semantic path. Existing
+  IDs, APIs, DTOs, persistence, consent and task/candidate behavior remain
+  unchanged.
+
 ### WSP-3 — D2 Candidate Review
 
 Bind the existing authenticated original/private-candidate comparison to the
@@ -134,9 +150,9 @@ independent UI audit and it does not validate a real model.
 
 ## Resume
 
-WSP-1 is locally accepted. Continue with WSP-2 by polishing the A1 common path
-against populated offline fixtures, then WSP-3 by strengthening D2 candidate
-navigation and explicit accept/discard presentation. Treat A2 and D1 as
-specialist surfaces and E1 as a view of the same workflow, not a second
-implementation. Do not add a Provider, DTO, storage path, dependency, audio
-behavior or live call as part of those UI packages.
+WSP-1 is locally accepted. WSP-2 now has local presentation acceptance for the
+preview viewport and the A1 prompt/preflight path. Continue with WSP-3 by
+strengthening D2 candidate navigation and explicit accept/discard presentation.
+Treat A2 and D1 as specialist surfaces and E1 as a view of the same workflow,
+not a second implementation. Do not add a Provider, DTO, storage path,
+dependency, audio behavior or live call as part of those UI packages.

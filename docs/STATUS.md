@@ -1,5 +1,38 @@
 # Current Project Status
 
+## WSP-2 A1 Daily Editing Polish / 2026-09-23
+
+- **LOCAL / IMPLEMENTED:** A1 now presents all seven frozen edit presets as
+  compact parallel choices, gives the free prompt the primary input surface,
+  and groups target description, change items and preserve items into one
+  review block. The existing preset value, element IDs and server payload are
+  unchanged.
+- **HIERARCHY:** the prominent numbered process rail is now a quiet semantic
+  path. Manual provenance stays next to the review content; saved-intent
+  history is a secondary disclosure. Source selection, save, preflight and
+  task/candidate controls continue to call the existing APIs.
+- **PREFLIGHT DISCLOSURE:** the UI explicitly distinguishes unsaved project,
+  unsaved hand-authored intent, unavailable AI capability, invalidated old
+  confirmation and ready offline preflight. A changed source, instruction,
+  preset, parameter or project still removes the old confirmation; it never
+  submits or retries automatically.
+- **TESTS / VERIFIED:** `node --check static/js/workbench.js` and `git diff
+  --check` passed. The focused AI browser file passed `22`; the combined AI,
+  understanding, controlled-admission and workspace browser set passed `29`
+  in `178.24s` using `C:\Python314\python.exe`.
+- **BROWSER / VERIFIED:** author checks on the loopback `8914` lab covered the
+  desktop A1 composition and a `390x844` viewport. The narrow document had
+  `scrollWidth == innerWidth == 390`, seven preset controls, a `156px` prompt
+  minimum and no captured browser warning/error. This is author self-review,
+  not an independent audit.
+- **BOUNDARY:** default profiles remain empty and visibly unavailable. No real
+  Key, Provider activation, model request, upload, fee, DTO, storage,
+  dependency, audio or `preserve_source` behavior changed. Synthetic and
+  controlled fixtures remain explicitly non-live evidence.
+- **RESUME:** treat WSP-2 as locally accepted. Continue with WSP-3 D2 private
+  candidate review presentation, preserving explicit accept/discard, original
+  project immutability and reconciliation without automatic resubmission.
+
 ## Preview Viewport Inspection / 2026-09-23
 
 - **LOCAL / IMPLEMENTED:** the A1 preview now fills the available center pane.

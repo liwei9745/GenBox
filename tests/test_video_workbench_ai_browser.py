@@ -34,9 +34,19 @@ def fill_intent(page):
 def test_ai_first_information_hierarchy(wb):
     page, _, _, errors = wb
     expect(page.get_by_role("heading", name="AI 视频编辑", exact=True)).to_be_visible()
-    assert page.locator(".wb-flow-rail li").all_text_contents() == [
-        "1选择片段", "2描述修改", "3预检确认", "4比较结果",
+    assert page.locator(".wb-ai-path span").all_text_contents() == [
+        "片段", "意图", "预检", "候选",
     ]
+    assert page.locator("#wbAIPresetShelf [data-ai-preset]").count() == 7
+    expect(page.locator('[data-ai-preset="free_edit"]')).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    page.locator('[data-ai-preset="attribute_change"]').click()
+    expect(page.locator("#wbAIPreset")).to_have_value("attribute_change")
+    expect(page.locator('[data-ai-preset="attribute_change"]')).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    expect(page.locator("#wbAIDraftState")).to_contain_text("工程尚未保存")
     assert page.locator("#wbMediaWorkspace").evaluate("node => node.open") is True
     assert page.locator("#wbManualTools").evaluate("node => node.open") is False
     assert page.locator("#wbTaskCenter").evaluate("node => node.open") is False
@@ -59,8 +69,10 @@ def test_u1_manual_intent_save_restore_and_unavailable(wb, tmp_path, width, heig
         "global_change", "complex_edit", "free_edit",
     ]
     fill_intent(page)
+    expect(page.locator("#wbAIDraftState")).to_contain_text("未保存修改")
     page.locator("#wbAISave").click()
     expect(page.locator("#wbAIOrigin")).to_have_text("手工填写 · 已保存")
+    expect(page.locator("#wbAIDraftState")).to_contain_text("没有可用 AI 能力")
     history = api(page, url, f"/ai/projects/{identity}/history", "post",
                   {"kind": "instructions", "cursor": None, "limit": 50})
     record = api(page, url, f"/ai/projects/{identity}/instructions/{history['items'][0]['id']}")
@@ -153,6 +165,7 @@ def test_u2_plan_invalidation_and_explicit_simulated_submit(wb, monkeypatch):
     page.locator("#wbAIInstruction").fill("Changed instruction")
     expect(page.locator("#wbAIConfirm")).to_have_count(0)
     expect(page.locator("#wbAIPreflight")).to_be_disabled()
+    expect(page.locator("#wbAIDraftState")).to_contain_text("旧确认已失效")
     page.locator("#wbAISave").click()
     expect(page.locator("#wbAIOrigin")).to_have_text("手工填写 · 已保存")
     preflight(page)

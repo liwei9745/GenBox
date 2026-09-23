@@ -43,7 +43,7 @@
   var ai = { projectID: '', clipID: '', instruction: null, dirty: false, busy: false,
     epoch: 0, history: [], profiles: [], mode: 'unavailable', loading: false,
     tasks: [], taskTimer: null, taskRead: 0, plan: null, context: '',
-    compareEpoch: 0, compareAbort: null, compareURLs: [], readAbort: null, instructionRead: 0 };
+    stalePlan: false, compareEpoch: 0, compareAbort: null, compareURLs: [], readAbort: null, instructionRead: 0 };
   var AI_TERMINAL = new Set(['completed', 'failed', 'cancelled', 'upload_unknown', 'submission_unknown', 'interrupted']);
   var AI_STATES = { queued: '排队中', uploading: '准备输入', submitting: '提交中',
     running: '处理中', polling: '查询中', completed: '已完成', failed: '失败', cancelled: '已取消',
@@ -74,9 +74,12 @@
     if (!ai.readAbort) ai.readAbort = new AbortController();
     return json(path, Object.assign({ signal: ai.readAbort.signal }, options || {}));
   }
-  function aiInvalidate() {
+  function aiInvalidate(markStale) {
     ai.epoch++;
-    if (ai.plan) ai.plan = null;
+    if (ai.plan) {
+      if (markStale !== false) ai.stalePlan = true;
+      ai.plan = null;
+    }
     if (byId('wbAIReview')) byId('wbAIReview').replaceChildren();
     aiClearComparison();
   }
@@ -106,9 +109,17 @@
       return result;
     });
   }
+  function aiSyncPresetShelf() {
+    if (!byId('wbAIPresetShelf')) return;
+    var current = byId('wbAIPreset').value;
+    byId('wbAIPresetShelf').querySelectorAll('[data-ai-preset]').forEach(function (item) {
+      item.setAttribute('aria-pressed', String(item.dataset.aiPreset === current));
+    });
+  }
   function aiFill(value) {
     ai.instruction = value || null; ai.dirty = false;
     byId('wbAIPreset').value = value ? value.preset_id : 'free_edit';
+    aiSyncPresetShelf();
     byId('wbAIInstruction').value = value ? value.user_instruction : '';
     byId('wbAITarget').value = value ? value.target_description : '';
     byId('wbAIChanges').replaceChildren(); byId('wbAIPreserve').replaceChildren();
@@ -147,8 +158,21 @@
     byId('wbAIParameters').disabled = ai.busy;
     byId('wbAIForm').disabled = ai.busy || ai.loading;
     byId('wbAIClip').disabled = ai.busy || ai.loading;
-    byId('wbAIDraftState').textContent = !clean ? '工程尚未保存，不能保存意图或预检' :
-      ai.loading ? '正在读取意图记录' : '';
+    var state = 'idle', stateText = '保存手工意图后可预检';
+    if (!clean) { state = 'blocked'; stateText = '工程尚未保存，不能保存意图或预检'; }
+    else if (ai.loading) { state = 'working'; stateText = '正在读取意图记录'; }
+    else if (ai.stalePlan) { state = 'stale'; stateText = '输入已变化，旧确认已失效；请保存后重新预检'; }
+    else if (!clip) { state = 'blocked'; stateText = '请选择视频片段'; }
+    else if (ai.dirty) { state = 'draft'; stateText = '手工意图有未保存修改'; }
+    else if (!ai.instruction) { state = 'idle'; stateText = '保存手工意图后可预检'; }
+    else if (!ai.profiles.length || ai.mode === 'unavailable') {
+      state = 'unavailable'; stateText = '当前没有可用 AI 能力；手工意图已安全保存';
+    } else if (!profile) { state = 'idle'; stateText = '选择理解或编辑能力后可预检'; }
+    else if (ai.mode !== 'offline_fixture') {
+      state = 'unavailable'; stateText = '受控能力未获本次浏览器提交许可';
+    } else if (ready) { state = 'ready'; stateText = '上下文一致，可以执行离线能力预检'; }
+    byId('wbAIDraftState').dataset.state = state;
+    byId('wbAIDraftState').textContent = stateText;
   }
   function aiSync() {
     if (!byId('wbAIClip')) return;
@@ -319,7 +343,7 @@
     try {
       var plan = await json('/ai/' + operation + '-plans', { method: 'POST', json: payload });
       if (!active || epoch !== ai.epoch || signature !== aiSignature()) return;
-      ai.plan = plan; aiShowPlan(plan, signature); aiNotice('预检完成，尚未确认或提交。');
+      ai.plan = plan; ai.stalePlan = false; aiShowPlan(plan, signature); aiNotice('预检完成，尚未确认或提交。');
     } catch (error) { aiNotice(message(error)); }
     finally { ai.busy = false; aiRender(); }
   }
@@ -369,7 +393,7 @@
       }
     } catch (error) {
       aiNotice(message(error) + ' 结果需对账；不会自动重发。');
-    } finally { aiInvalidate(); ai.busy = false; aiRender(); }
+    } finally { ai.stalePlan = false; aiInvalidate(false); ai.busy = false; aiRender(); }
   }
   function aiScheduleTasks() {
     clearTimeout(ai.taskTimer);
@@ -556,7 +580,7 @@
     var host = element('section', 'wb-ai'); host.setAttribute('aria-label', '提示词编辑');
     host.innerHTML = `
       <div class="wb-ai-heading"><div><span class="wb-tier-badge">核心</span><h2>AI 视频编辑</h2></div><span id="wbAIAvailability" role="status">AI 理解/编辑不可用</span></div>
-      <ol class="wb-flow-rail" aria-label="AI 视频编辑流程"><li><span>1</span>选择片段</li><li><span>2</span>描述修改</li><li><span>3</span>预检确认</li><li><span>4</span>比较结果</li></ol>
+      <nav class="wb-ai-path" aria-label="AI 视频编辑流程"><span>片段</span><span>意图</span><span>预检</span><span>候选</span></nav>
       <section class="wb-ai-stage wb-ai-source-stage" aria-labelledby="wbAISourceStageTitle">
         <div class="wb-stage-heading"><span>1</span><h3 id="wbAISourceStageTitle">选择片段</h3></div>
         <div class="wb-ai-source"><label>视频片段<select id="wbAIClip"></select></label>
@@ -568,20 +592,23 @@
       <section class="wb-ai-stage wb-ai-instruction-stage" aria-labelledby="wbAIInstructionStageTitle">
         <div class="wb-stage-heading"><span>2</span><h3 id="wbAIInstructionStageTitle">描述修改</h3></div>
         <fieldset id="wbAIForm" class="wb-ai-form">
-          <label>编辑类型<select id="wbAIPreset"></select></label>
-          <label>编辑指令<textarea id="wbAIInstruction" maxlength="8000" rows="3"></textarea></label>
-          <label>目标描述<textarea id="wbAITarget" maxlength="8000" rows="3"></textarea></label>
-          <div class="wb-ai-lists"><div><div class="wb-section-heading"><h2>修改清单</h2><button type="button" id="wbAIAddChange" class="wb-icon-button" title="添加修改项" aria-label="添加修改项">+</button></div><div id="wbAIChanges"></div></div>
-            <div><div class="wb-section-heading"><h2>保留清单</h2><button type="button" id="wbAIAddPreserve" class="wb-icon-button" title="添加保留项" aria-label="添加保留项">+</button></div><div id="wbAIPreserve"></div></div></div>
+          <div class="wb-ai-preset-group"><span id="wbAIPresetLabel">编辑方式</span><div id="wbAIPresetShelf" class="wb-ai-preset-shelf" role="group" aria-labelledby="wbAIPresetLabel"></div><select id="wbAIPreset" class="wb-sr-only" aria-label="编辑类型" aria-hidden="true" tabindex="-1"></select></div>
+          <label class="wb-ai-prompt-field"><span>自由提示词</span><textarea id="wbAIInstruction" maxlength="8000" rows="5" placeholder="描述希望画面如何变化"></textarea></label>
+          <section class="wb-ai-intent-review" aria-labelledby="wbAIIntentReviewTitle">
+            <div class="wb-section-heading"><h2 id="wbAIIntentReviewTitle">目标与边界</h2><span id="wbAIOrigin">手工填写</span></div>
+            <label class="wb-ai-target-field"><span>目标描述</span><textarea id="wbAITarget" maxlength="8000" rows="3"></textarea></label>
+            <div class="wb-ai-lists"><div><div class="wb-section-heading"><h2>修改清单</h2><button type="button" id="wbAIAddChange" class="wb-icon-button" title="添加修改项" aria-label="添加修改项">+</button></div><div id="wbAIChanges"></div></div>
+              <div><div class="wb-section-heading"><h2>保留清单</h2><button type="button" id="wbAIAddPreserve" class="wb-icon-button" title="添加保留项" aria-label="添加保留项">+</button></div><div id="wbAIPreserve"></div></div></div>
+          </section>
         </fieldset>
-        <div class="wb-ai-actions wb-ai-intent-actions"><span id="wbAIOrigin">手工填写</span><button type="button" id="wbAISave" class="wb-button wb-primary">保存手工意图</button>
-          <select id="wbAIHistory" aria-label="已保存意图"><option value="">已保存意图</option></select><button type="button" id="wbAIRestore" class="wb-button">恢复最新记录</button></div>
+        <div class="wb-ai-intent-actions"><button type="button" id="wbAISave" class="wb-button wb-primary">保存手工意图</button>
+          <details class="wb-ai-history-tools"><summary>历史与恢复</summary><div><select id="wbAIHistory" aria-label="已保存意图"><option value="">已保存意图</option></select><button type="button" id="wbAIRestore" class="wb-button">恢复最新记录</button></div></details></div>
       </section>
       <section class="wb-ai-stage wb-ai-run-stage" aria-labelledby="wbAIRunStageTitle">
         <div class="wb-stage-heading"><span>3</span><h3 id="wbAIRunStageTitle">预检与确认</h3></div>
-        <div class="wb-ai-actions"><label>能力<select id="wbAIProfile"><option value="">AI 理解/编辑不可用</option></select></label><button type="button" id="wbAIPreflight" class="wb-button wb-primary" disabled>能力预检</button></div>
+        <div class="wb-ai-actions wb-ai-preflight-controls"><label>能力<select id="wbAIProfile"><option value="">AI 理解/编辑不可用</option></select></label><button type="button" id="wbAIPreflight" class="wb-button wb-primary" disabled>能力预检</button></div>
         <details id="wbAIAdvanced" class="wb-ai-advanced" hidden><summary>高级参数</summary><fieldset id="wbAIParameters" class="wb-ai-parameters"></fieldset></details>
-        <p id="wbAIDraftState" class="wb-muted"></p><p id="wbAINotice" role="status"></p><div id="wbAIReview"></div>
+        <p id="wbAIDraftState" class="wb-ai-preflight-state" data-state="blocked" role="status"></p><p id="wbAINotice" role="status"></p><div id="wbAIReview"></div>
       </section>
       <section class="wb-ai-stage wb-ai-result-stage" aria-labelledby="wbAIResultStageTitle">
         <div class="wb-stage-heading"><span>4</span><h3 id="wbAIResultStageTitle">任务与候选</h3><button type="button" id="wbAIRefreshTasks" class="wb-button">对账任务记录</button></div>
@@ -589,8 +616,18 @@
       </section>`;
     root.querySelector('#wbMediaWorkspace').before(host);
     AI_PRESETS.forEach(function (item) { byId('wbAIPreset').add(new Option(item[1], item[0])); });
+    AI_PRESETS.forEach(function (item) {
+      var preset = button(item[1], function () {
+        if (byId('wbAIPreset').value === item[0]) return;
+        byId('wbAIPreset').value = item[0]; aiSyncPresetShelf(); aiEdited();
+      }, 'wb-ai-preset');
+      preset.dataset.aiPreset = item[0]; preset.setAttribute('aria-pressed', 'false');
+      byId('wbAIPresetShelf').append(preset);
+    });
     byId('wbAIPreset').value = 'free_edit';
-    ['wbAIPreset', 'wbAIInstruction', 'wbAITarget'].forEach(function (id) { byId(id).addEventListener('input', aiEdited); });
+    aiSyncPresetShelf();
+    byId('wbAIPreset').addEventListener('input', function () { aiSyncPresetShelf(); aiEdited(); });
+    ['wbAIInstruction', 'wbAITarget'].forEach(function (id) { byId(id).addEventListener('input', aiEdited); });
     byId('wbAIAddChange').onclick = function () { if (byId('wbAIChanges').children.length < 16) { aiRow('changes'); aiEdited(); } };
     byId('wbAIAddPreserve').onclick = function () { if (byId('wbAIPreserve').children.length < 16) { aiRow('preserve'); aiEdited(); } };
     byId('wbAISave').onclick = aiSave;
