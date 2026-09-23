@@ -65,20 +65,26 @@
   first, then repeat screenshot and keyboard-path checks before any functional
   work.
 
-## Dark Palette Candidates / 2026-09-23
+## Light And Dark Theme Candidates / 2026-09-23
 
-- **LOCAL / PROTOTYPE:** the refined macOS prototype now exposes five selectable
-  dark palettes without changing its three-column layout or workflow: Graphite
-  Mint, Navy Steel, Obsidian Brass, Smoke Plum and Arctic Teal.
-- **BROWSER / VERIFIED:** each palette was selected in the `8916` prototype and
-  its computed background, surface and accent tokens were observed. The control
-  was returned to the default Graphite Mint palette after verification.
+- **LOCAL / PROTOTYPE:** the refined macOS prototype now exposes five light
+  themes (Mica Silver, Cloud Blue, Pearl Gray, Mist Sage and Moon Lilac) and two
+  retained dark themes (Navy Steel and Arctic Teal). Mica Silver is the default
+  so the workbench no longer feels detached from GenBox's light product shell.
+- **TIMELINE SEMANTICS:** source video uses muted blue-gray, private candidates
+  use muted violet-gray and review markers use soft amber. The three roles keep
+  the same meaning across all themes, following professional NLE label/role
+  principles without copying vendor brand palettes.
+- **BROWSER / VERIFIED:** all seven choices were selected in the `8916`
+  prototype and each updated the active `data-theme`; the control was returned
+  to default Mica Silver. Author screenshot review covered the light surface
+  hierarchy and timeline role contrast.
 - **DESIGN BOUNDARY:** these are visual candidates only. They do not change
   production CSS, project data, API behavior, Provider state, credentials,
   media uploads, audio semantics or `preserve_source`.
-- **NEXT DECISION:** choose one palette for production token integration. The
-  default recommendation remains Graphite Mint; Navy Steel is the strongest
-  alternative for a more professional post-production character.
+- **NEXT DECISION:** choose one light default and optionally one dark companion
+  before production token integration. Current recommendation is Mica Silver
+  plus Navy Steel.
 
 ## AI-First Workbench IA And Provider Test Repair / 2026-09-23
 
