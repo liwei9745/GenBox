@@ -39,6 +39,32 @@
   editing polish, then WSP-3 D2 private-candidate review. Do not start live
   transport or Provider work without its separate evidence and authorization.
 
+## macOS Prototype Refinement / 2026-09-23
+
+- **LOCAL / PROTOTYPE:** refined `artifacts/macos-workbench-refined/` with a
+  stable three-zone titlebar: GenBox brand at left, project state centered, and
+  project actions at right. Removed non-functional traffic-light placeholders
+  that caused the action row to float or wrap.
+- **VISUAL SYSTEM:** aligned preview, sidebar, inspector and timeline to the
+  Quiet Editorial Desktop token direction. Timeline clips now use neutral
+  graphite/slate layers; selection uses restrained translucent accent treatment
+  instead of saturated green.
+- **MEDIA EVIDENCE:** asset rows render the repository's synthetic
+  `tests/fixtures/video_workbench/cfr-h264.mp4` as a thumbnail. This is local
+  layout evidence only; it is not a real upload, provider response or AI result.
+- **BROWSER / VERIFIED:** author headed check on port `8916` confirmed the
+  titlebar alignment, left brand placement, central preview, material thumbnail
+  rendering, neutral timeline, and inspector hierarchy. Light/dark appearance
+  control remains keyboard-visible. This is author self-check, not an
+  independent audit.
+- **BOUNDARY:** no production source, API, DTO, storage, Provider, credential,
+  model request, upload, fee, audio behavior or `preserve_source` semantics were
+  changed. Four `tmp-debug-media*` directories remain untouched.
+- **RESUME:** wait for visual direction approval before porting tokens into
+  production `static/` styles. If approved, implement only token/component CSS
+  first, then repeat screenshot and keyboard-path checks before any functional
+  work.
+
 ## AI-First Workbench IA And Provider Test Repair / 2026-09-23
 
 - **LOCAL / VERIFIED:** the Provider type selector now uses `视频模型`
