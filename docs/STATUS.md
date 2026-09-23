@@ -1,5 +1,44 @@
 # Current Project Status
 
+## Switchable Video Workspaces / 2026-09-23
+
+- **LOCAL / IMPLEMENTED:** the video workbench now uses five presentation-only
+  workspace presets over one shared project/task/candidate state. `A1 Edit` is
+  the default; `A2 Inspect`, `D1 Storyboard`, `D2 Compare` and `E1 Progressive`
+  are one-click alternatives. Switching sends no backend POST and does not
+  create, submit, accept or discard anything.
+- **ERGONOMICS:** A1 combines asset browsing and selected-item properties in one
+  left rail, keeps the preview central and places AI editing at right. Desktop
+  Splitters support pointer drag, arrow keys and double-click reset. Prompt
+  fields resize vertically; declared Provider parameters stay in a bottom
+  disclosure. At medium/narrow widths the layout protects the existing preview
+  minimum and falls back to the established panel switcher.
+- **STATE BOUNDARY:** the only new persistence is a validated workspace ID and
+  bounded integer panel dimensions in browser local storage. It contains no
+  project content, prompt, asset ID, credential, remote handle or response.
+  Existing DTOs, storage, APIs, audio and `preserve_source` are unchanged.
+- **TESTS / VERIFIED:** targeted responsive/workspace regression passed
+  `10` tests; the frozen workspace, AI-flow and existing workbench browser
+  combination passed `61` tests in `285.68s`. `node --check
+  static/js/workbench.js` and `git diff --check` passed. The earlier
+  hidden-add-action, 1024px preview-width and 390px implicit-grid regressions
+  are closed without weakening the existing preview-width assertion.
+- **BROWSER / VERIFIED:** author-performed headed checks covered A1, A2, D1,
+  D2 and E1 at 1440x900, A1 at 1024x768 and A1 at 390x844. At 1024px the
+  preview measured 506px wide; at 390px it measured 332px with document
+  `scrollWidth == clientWidth == 390`. No browser console error was observed.
+  This is an author acceptance check, not an independent audit.
+- **STRATEGY:** `VIDEO-WORKBENCH-WORKSPACE-STRATEGY.md` defines WSP-1 through
+  WSP-6. Finish workspace-shell acceptance first, then prioritize A1 daily
+  editing and D2 candidate review; A2/D1 remain specialist views and E1 remains
+  a guided presentation of the same APIs.
+- **BOUNDARY:** no real Key, Provider activation, model request, upload or fee
+  was used. Real AI understanding/editing remains unavailable by default and
+  separately gated.
+- **RESUME:** treat WSP-1 as locally accepted. Continue with WSP-2 A1 daily
+  editing polish, then WSP-3 D2 private-candidate review. Do not start live
+  transport or Provider work without its separate evidence and authorization.
+
 ## AI-First Workbench IA And Provider Test Repair / 2026-09-23
 
 - **LOCAL / VERIFIED:** the Provider type selector now uses `视频模型`

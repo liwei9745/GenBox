@@ -47,6 +47,14 @@ GenBox model compatibility or permission to copy provider behavior.
 
 - The main surface now exposes four stable stages: select clip, describe edit,
   preflight/confirm, compare result.
+- The desktop surface now exposes five presentation-only workspace presets:
+  A1 Edit (default), A2 Inspect, D1 Storyboard, D2 Compare and E1 Progressive.
+  They share the same project, prompt, consent, task and candidate state; a
+  switch changes layout/visibility and sends no backend request.
+- Desktop Splitters resize the AI panel and main stage with pointer, keyboard
+  and reset behavior. Bounded dimensions and the selected workspace are local
+  non-sensitive UI preferences. Medium/narrow layouts remove the Splitters
+  before the preview falls below its existing usable-width boundary.
 - Import, media-library selection and preview access are available beside the
   source stage, so the user does not need to discover a separate manual panel
   before writing a prompt.
@@ -59,6 +67,10 @@ GenBox model compatibility or permission to copy provider behavior.
 
 ## Remaining UI Work
 
+- WSP-1 shell behavior and responsive layout are locally accepted. The next UI
+  package should exercise populated offline fixtures to refine the A1 common
+  path first and the D2 private-candidate review second; it should not create a
+  second workflow or storage path.
 - Real understanding/edit profiles remain unavailable by default.
 - Live candidate quality, latency, billing and provider-specific controls need
   separately authorized evidence before their production states can be designed
@@ -66,3 +78,6 @@ GenBox model compatibility or permission to copy provider behavior.
 - Future visual refinement should be based on actual user acceptance at desktop
   and narrow widths, without promoting timeline controls back into the primary
   path or hiding safety disclosures.
+
+The implementation sequence and workspace responsibilities are recorded in
+`VIDEO-WORKBENCH-WORKSPACE-STRATEGY.md`.

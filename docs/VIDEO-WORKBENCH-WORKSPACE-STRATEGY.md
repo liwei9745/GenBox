@@ -1,0 +1,130 @@
+# GenBox Video Workbench Workspace Strategy
+
+Date: 2026-09-23. Status: local workspace shell implemented and browser-tested;
+live-model behavior remains a separate gate.
+
+## Product Decision
+
+GenBox uses one video project, one task history and one candidate set with five
+switchable workspace presets. A workspace changes panel arrangement and
+visibility only. It never creates another project, submits a task, changes a
+model, accepts a candidate or grants cloud consent.
+
+`A1` is the default workspace:
+
+| Workspace | Primary job | Visible emphasis |
+| --- | --- | --- |
+| A1 Edit | Daily prompt-driven editing | Asset/context rail, large preview, AI edit inspector |
+| A2 Inspect | Check source and project facts | Large preview, project properties, AI inspector |
+| D1 Storyboard | Organize shots and source ranges | Asset rail, preview, expanded manual timeline |
+| D2 Compare | Review private candidates | Original/candidate surface and task/candidate records |
+| E1 Progressive | Guide a new user | Prepare source, describe/preflight, review result as separate tasks |
+
+The workspace bar follows the familiar professional-editor model used by
+Premiere, Resolve and Final Cut: high-level activity presets share the same
+document state. GenBox does not copy their manual-edit complexity; its primary
+workflow remains AI-first.
+
+## Implemented Local Boundary
+
+- `A1` is the first-use default; a validated local UI preference remembers the
+  last chosen workspace.
+- Five toolbar choices switch immediately without a backend request.
+- Per-workspace AI-panel width and main-stage height are kept as bounded,
+  non-sensitive browser UI preferences.
+- Pointer drag, arrow-key adjustment and double-click reset are available on
+  desktop Splitters. The medium and narrow layouts remove Splitters when the
+  preview would become too small.
+- Prompt and target text areas are vertically resizable. Provider parameters
+  stay in a separate bottom disclosure and appear only when a profile declares
+  them.
+- `E1` exposes three task tabs without changing the underlying source,
+  instruction, consent, task or candidate records.
+- Existing asset, project, interval, analysis, consent, history, task,
+  candidate, accept and discard APIs are unchanged.
+
+The preference keys contain only workspace IDs and bounded integer dimensions.
+They contain no project content, prompt, asset ID, credential, remote handle or
+provider response.
+
+## Non-Negotiable Invariants
+
+1. Workspace switching is presentation-only and sends no POST request.
+2. A refresh may reconcile existing tasks but never resubmits an uncertain
+   request.
+3. Analysis acceptance remains separate from edit authorization.
+4. Candidate preview remains private; acceptance creates a new project and
+   leaves the source project unchanged.
+5. Manual target edits retain `manual` provenance. Simulated results retain
+   their synthetic/fixture disclosure.
+6. Default profiles remain empty and the UI says AI understanding/editing is
+   unavailable.
+7. Audio and `preserve_source` semantics are unchanged.
+
+## Development Sequence
+
+### WSP-1 — Workspace Shell Acceptance
+
+Freeze the five layout presets, keyboard/pointer Splitters, medium-width
+preview minimum and narrow-screen fallback. Verify state continuity while
+switching with a populated synthetic project. This package does not require a
+real model.
+
+### WSP-2 — A1 Daily Editing Polish
+
+Use A1 as the main product surface. Improve only the common path: source
+selection, preset/free prompt, target/change/preserve review, preflight and
+task status. Keep project metadata, local export and manual timeline in their
+supporting locations.
+
+### WSP-3 — D2 Candidate Review
+
+Bind the existing authenticated original/private-candidate comparison to the
+D2 composition. Add candidate navigation and clear accept/discard affordances
+without adding candidate storage or automatic adoption.
+
+### WSP-4 — D1 And A2 Specialist Refinement
+
+Refine D1 only for multi-clip/source-range preparation and A2 only for source,
+canvas and task diagnostics. Do not turn either workspace into a parallel
+editing workflow.
+
+### WSP-5 — E1 Guided Journey
+
+Make E1 a beginner presentation of the same APIs. It may recommend the next
+step, but it cannot fabricate AI availability, grant consent, submit on behalf
+of the user or hide an unknown task state.
+
+### WSP-6 — Separately Authorized Live Evidence
+
+Only after offline workspace acceptance may a separately approved provider
+attempt supply real latency, output and failure evidence. Live transport,
+credential access, fees and Provider enablement remain outside the workspace
+shell package.
+
+## WSP-1 Acceptance Evidence
+
+- Targeted responsive and workspace regression: `10 passed in 31.72s`.
+- Workspace, AI-flow and existing workbench browser combination: `61 passed in
+  285.68s`.
+- Headed author checks covered 1440x900, 1024x768 and 390x844. At 390px the A1
+  preview measured 332px and the document had no horizontal overflow.
+- All five presets changed the `data-workspace` presentation state while the
+  same project title and unavailable capability state remained intact.
+- Browser tests cover zero-POST switching, Splitter pointer/keyboard/reset,
+  narrow-panel fallback, A1 prompt flow, D1 timeline, D2 comparison, E1 stages
+  and the existing reconciliation/private-candidate boundaries.
+- JavaScript syntax and patch whitespace checks passed. Browser console errors
+  were empty during the final narrow check.
+
+This evidence was collected by the implementation author. It is not an
+independent UI audit and it does not validate a real model.
+
+## Resume
+
+WSP-1 is locally accepted. Continue with WSP-2 by polishing the A1 common path
+against populated offline fixtures, then WSP-3 by strengthening D2 candidate
+navigation and explicit accept/discard presentation. Treat A2 and D1 as
+specialist surfaces and E1 as a view of the same workflow, not a second
+implementation. Do not add a Provider, DTO, storage path, dependency, audio
+behavior or live call as part of those UI packages.

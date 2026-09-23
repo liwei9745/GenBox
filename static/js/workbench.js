@@ -53,6 +53,13 @@
   var AI_PROPERTIES = [['presence', '存在'], ['identity', '身份'], ['appearance', '外观'],
     ['clothing', '服装'], ['motion', '动作'], ['background', '背景'], ['lighting', '光照'],
     ['camera', '镜头'], ['style', '风格'], ['other', '其他']];
+  var WORKSPACE_MODES = new Set(['a1', 'a2', 'd1', 'd2', 'e1']);
+  var WORKSPACE_DEFAULTS = {
+    a1: { ai: 360, stage: 620 }, a2: { ai: 420, stage: 620 },
+    d1: { ai: 340, stage: 590 }, d2: { ai: 500, stage: 610 },
+    e1: { ai: 350, stage: 610 }
+  };
+  var workspaceMode = readWorkspaceMode(), workspacePrefs = readWorkspacePrefs(), e1Stage = 'source';
 
   function aiUnsaved() {
     return ai.busy || (ai.dirty && !window.confirm('放弃未保存的手工意图？'));
@@ -240,7 +247,8 @@
   function aiParameters(invalidate) {
     if (invalidate !== false) aiInvalidate();
     var container = byId('wbAIParameters'), profile = aiProfile(); container.replaceChildren();
-    (profile ? profile.parameters : []).forEach(function (rule) {
+    var rules = profile ? profile.parameters : [], advanced = byId('wbAIAdvanced');
+    rules.forEach(function (rule) {
       var label = element('label', '', rule.label), input;
       if (rule.allowed_values || rule.value_type === 'boolean') {
         input = element('select'); input.add(new Option('未指定', ''));
@@ -257,6 +265,8 @@
       input.addEventListener('input', function () { aiInvalidate(); aiRender(); });
       label.append(input); container.append(label);
     });
+    advanced.hidden = !rules.length;
+    if (rules.length && !advanced.dataset.touched) advanced.open = true;
   }
   function aiParameterValues() {
     var values = {};
@@ -554,7 +564,7 @@
           <span id="wbAISource" class="wb-muted"></span></div>
         <div class="wb-ai-source-actions"><button type="button" id="wbAIImport" class="wb-button">导入视频</button><button type="button" id="wbAILibrary" class="wb-button">从媒体库选择</button><button type="button" id="wbAIShowMedia" class="wb-button">查看素材与预览</button></div>
       </section>
-      <section class="wb-ai-stage" aria-labelledby="wbAIInstructionStageTitle">
+      <section class="wb-ai-stage wb-ai-instruction-stage" aria-labelledby="wbAIInstructionStageTitle">
         <div class="wb-stage-heading"><span>2</span><h3 id="wbAIInstructionStageTitle">描述修改</h3></div>
         <fieldset id="wbAIForm" class="wb-ai-form">
           <label>编辑类型<select id="wbAIPreset"></select></label>
@@ -568,7 +578,8 @@
       </section>
       <section class="wb-ai-stage wb-ai-run-stage" aria-labelledby="wbAIRunStageTitle">
         <div class="wb-stage-heading"><span>3</span><h3 id="wbAIRunStageTitle">预检与确认</h3></div>
-        <div class="wb-ai-actions"><label>能力<select id="wbAIProfile"><option value="">AI 理解/编辑不可用</option></select></label><fieldset id="wbAIParameters" class="wb-ai-parameters"></fieldset><button type="button" id="wbAIPreflight" class="wb-button wb-primary" disabled>能力预检</button></div>
+        <div class="wb-ai-actions"><label>能力<select id="wbAIProfile"><option value="">AI 理解/编辑不可用</option></select></label><button type="button" id="wbAIPreflight" class="wb-button wb-primary" disabled>能力预检</button></div>
+        <details id="wbAIAdvanced" class="wb-ai-advanced" hidden><summary>高级参数</summary><fieldset id="wbAIParameters" class="wb-ai-parameters"></fieldset></details>
         <p id="wbAIDraftState" class="wb-muted"></p><p id="wbAINotice" role="status"></p><div id="wbAIReview"></div>
       </section>
       <section class="wb-ai-stage wb-ai-result-stage" aria-labelledby="wbAIResultStageTitle">
@@ -584,6 +595,7 @@
     byId('wbAISave').onclick = aiSave;
     byId('wbAIPreflight').onclick = aiPreflight;
     byId('wbAIProfile').onchange = function () { aiParameters(true); aiRender(); };
+    byId('wbAIAdvanced').addEventListener('toggle', function () { this.dataset.touched = 'true'; });
     byId('wbAIRefreshTasks').onclick = aiRefreshTasks;
     byId('wbAIRestore').onclick = function () { aiRestore(true); };
     byId('wbAIHistory').onchange = function () { aiLoadInstruction(this.value); };
@@ -619,6 +631,117 @@
       var value = JSON.parse(localStorage.getItem(STORAGE + key) || '[]');
       return Array.isArray(value) ? value.filter(function (id) { return typeof id === 'string' && pattern.test(id); }).slice(-12) : [];
     } catch (_) { return []; }
+  }
+  function readWorkspaceMode() {
+    try {
+      var value = localStorage.getItem(STORAGE + 'workspace');
+      return WORKSPACE_MODES.has(value) ? value : 'a1';
+    } catch (_) { return 'a1'; }
+  }
+  function readWorkspacePrefs() {
+    try {
+      var parsed = JSON.parse(localStorage.getItem(STORAGE + 'workspaceSizes') || '{}'), safe = {};
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return safe;
+      WORKSPACE_MODES.forEach(function (mode) {
+        var value = parsed[mode];
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+        safe[mode] = {};
+        if (Number.isFinite(value.ai)) safe[mode].ai = Math.round(value.ai);
+        if (Number.isFinite(value.stage)) safe[mode].stage = Math.round(value.stage);
+      });
+      return safe;
+    } catch (_) { return {}; }
+  }
+  function workspaceSetting(mode, key) {
+    var value = workspacePrefs[mode] && workspacePrefs[mode][key];
+    return Number.isFinite(value) ? value : WORKSPACE_DEFAULTS[mode][key];
+  }
+  function saveWorkspacePrefs() {
+    try { localStorage.setItem(STORAGE + 'workspaceSizes', JSON.stringify(workspacePrefs)); }
+    catch (_) {}
+  }
+  function updateSplitterState() {
+    if (!root) return;
+    var primary = byId('wbLayoutPrimary'), vertical = byId('wbPrimarySplitter'), horizontal = byId('wbStageSplitter');
+    if (!primary || !vertical || !horizontal) return;
+    var aiWidth = workspaceSetting(workspaceMode, 'ai'), stageHeight = workspaceSetting(workspaceMode, 'stage');
+    primary.style.setProperty('--wb-ai-width', aiWidth + 'px');
+    primary.style.setProperty('--wb-stage-height', stageHeight + 'px');
+    vertical.setAttribute('aria-valuenow', String(aiWidth));
+    horizontal.setAttribute('aria-valuenow', String(stageHeight));
+  }
+  function setWorkspaceSize(key, value, persist) {
+    var limits = key === 'ai' ? [300, 560] : [430, Math.max(430, window.innerHeight - 150)];
+    value = Math.max(limits[0], Math.min(limits[1], Math.round(value)));
+    if (!workspacePrefs[workspaceMode]) workspacePrefs[workspaceMode] = {};
+    workspacePrefs[workspaceMode][key] = value;
+    updateSplitterState();
+    if (persist !== false) saveWorkspacePrefs();
+  }
+  function resetWorkspaceSizes() {
+    delete workspacePrefs[workspaceMode]; saveWorkspacePrefs(); updateSplitterState();
+  }
+  function setE1Stage(name) {
+    if (!['source', 'intent', 'review'].includes(name)) return;
+    e1Stage = name; root.dataset.e1Stage = name;
+    root.querySelectorAll('[data-e1-stage]').forEach(function (node) {
+      if (node.tagName === 'BUTTON') node.setAttribute('aria-pressed', String(node.dataset.e1Stage === name));
+    });
+  }
+  function applyWorkspace(name, persist) {
+    if (!WORKSPACE_MODES.has(name)) name = 'a1';
+    workspaceMode = name; root.dataset.workspace = name;
+    root.querySelectorAll('button[data-workspace]').forEach(function (node) {
+      node.setAttribute('aria-pressed', String(node.dataset.workspace === name));
+    });
+    var hints = {
+      a1: '素材、主预览与 AI 编辑并行', a2: '预览、属性与 AI 检查器并行',
+      d1: '镜头时间线与候选审阅优先', d2: '原片与私有候选对比优先',
+      e1: '一次只处理一个任务'
+    };
+    byId('wbWorkspaceHint').textContent = hints[name];
+    if (name === 'd1') byId('wbManualTools').open = true;
+    if (['a2', 'd2', 'e1'].includes(name)) byId('wbManualTools').open = false;
+    if (name === 'e1') setE1Stage(e1Stage);
+    updateSplitterState();
+    if (persist !== false) {
+      try { localStorage.setItem(STORAGE + 'workspace', name); } catch (_) {}
+    }
+  }
+  function setupSplitters() {
+    var primary = byId('wbLayoutPrimary'), vertical = byId('wbPrimarySplitter'), horizontal = byId('wbStageSplitter');
+    function bind(node, orientation) {
+      var activePointer = null;
+      function resize(event) {
+        if (event.pointerId !== activePointer) return;
+        var rect = primary.getBoundingClientRect();
+        setWorkspaceSize(orientation === 'vertical' ? 'ai' : 'stage',
+          orientation === 'vertical' ? rect.right - event.clientX : event.clientY - rect.top, false);
+      }
+      function finish(event) {
+        if (event.pointerId !== activePointer) return;
+        activePointer = null; root.classList.remove('wb-resizing'); saveWorkspacePrefs();
+      }
+      node.addEventListener('pointerdown', function (event) {
+        if (event.button !== 0) return;
+        activePointer = event.pointerId; node.setPointerCapture(event.pointerId);
+        root.classList.add('wb-resizing'); event.preventDefault();
+      });
+      node.addEventListener('pointermove', resize);
+      node.addEventListener('pointerup', finish);
+      node.addEventListener('pointercancel', finish);
+      node.addEventListener('dblclick', resetWorkspaceSizes);
+      node.addEventListener('keydown', function (event) {
+        var key = orientation === 'vertical' ? 'ai' : 'stage', delta = 0;
+        if (orientation === 'vertical' && event.key === 'ArrowLeft') delta = 24;
+        if (orientation === 'vertical' && event.key === 'ArrowRight') delta = -24;
+        if (orientation === 'horizontal' && event.key === 'ArrowUp') delta = -32;
+        if (orientation === 'horizontal' && event.key === 'ArrowDown') delta = 32;
+        if (!delta) return;
+        event.preventDefault(); setWorkspaceSize(key, workspaceSetting(workspaceMode, key) + delta, true);
+      });
+    }
+    bind(vertical, 'vertical'); bind(horizontal, 'horizontal');
   }
   function remember(key, ids) {
     var pattern = key === 'project' ? /^prj_[0-9a-f]{32}$/ : key === 'jobs' ? /^job_[0-9a-f]{64}$/ :
@@ -765,9 +888,27 @@
             <button type="button" id="wbExport" class="wb-button" disabled>导出</button>
           </div>
         </header>
+        <div class="wb-workspace-bar">
+          <div class="wb-workspace-presets" role="toolbar" aria-label="工作区">
+            <button type="button" class="wb-workspace-button" data-workspace="a1" aria-pressed="true" title="素材、主预览与 AI 编辑并行"><strong>A1</strong><span>编辑</span></button>
+            <button type="button" class="wb-workspace-button" data-workspace="a2" aria-pressed="false" title="预览、属性与 AI 检查器并行"><strong>A2</strong><span>检查</span></button>
+            <button type="button" class="wb-workspace-button" data-workspace="d1" aria-pressed="false" title="镜头时间线与候选审阅优先"><strong>D1</strong><span>故事板</span></button>
+            <button type="button" class="wb-workspace-button" data-workspace="d2" aria-pressed="false" title="原片与私有候选对比优先"><strong>D2</strong><span>对比</span></button>
+            <button type="button" class="wb-workspace-button" data-workspace="e1" aria-pressed="false" title="一次只处理一个任务"><strong>E1</strong><span>渐进</span></button>
+          </div>
+          <span id="wbWorkspaceHint" class="wb-workspace-hint">素材、主预览与 AI 编辑并行</span>
+          <div class="wb-e1-stages" role="toolbar" aria-label="渐进工作区任务">
+            <button type="button" class="wb-workspace-button" data-e1-stage="source" aria-pressed="true">准备素材</button>
+            <button type="button" class="wb-workspace-button" data-e1-stage="intent" aria-pressed="false">描述与预检</button>
+            <button type="button" class="wb-workspace-button" data-e1-stage="review" aria-pressed="false">审阅结果</button>
+          </div>
+        </div>
         <div id="wbAuth" class="wb-auth" hidden><span>工作台需要管理员登录。</span><button type="button" id="wbLogin" class="wb-button">登录</button><button type="button" id="wbRetry" class="wb-button">重新连接</button></div>
         <div id="wbNotice" class="wb-notice" role="status" aria-live="polite" hidden></div>
         <div id="wbConflict" class="wb-conflict" hidden><span>未保存草稿已保留。可另存为，或放弃草稿并重新载入。</span><button type="button" id="wbReload" class="wb-button">重新载入</button><button type="button" id="wbConflictSaveAs" class="wb-button">另存为</button></div>
+        <div class="wb-layout-canvas">
+        <div id="wbLayoutPrimary" class="wb-layout-primary">
+        <div id="wbPrimarySplitter" class="wb-splitter wb-splitter-vertical" role="separator" aria-label="调整 AI 编辑面板宽度" aria-orientation="vertical" aria-valuemin="300" aria-valuemax="560" aria-valuenow="360" tabindex="0" title="拖动调整面板，双击恢复默认"></div>
         <details id="wbMediaWorkspace" class="wb-support-section wb-media-section" open>
           <summary><span>素材与预览</span><span class="wb-tier-badge">常用</span></summary>
         <div class="wb-panel-switch" role="group" aria-label="工作区面板">
@@ -799,6 +940,9 @@
           </aside>
         </div>
         </details>
+        </div>
+        <div id="wbStageSplitter" class="wb-splitter wb-splitter-horizontal" role="separator" aria-label="调整主工作区高度" aria-orientation="horizontal" aria-valuemin="430" aria-valuemax="900" aria-valuenow="620" tabindex="0" title="拖动调整主工作区，双击恢复默认"></div>
+        </div>
         <details id="wbManualTools" class="wb-support-section">
           <summary><span>手工精修</span><span class="wb-tier-badge">高级</span></summary>
           <div class="wb-support-body">
@@ -869,6 +1013,12 @@
       if (node.tagName !== 'BUTTON') return;
       node.addEventListener('click', function () { switchPanel(node.dataset.panel); });
     });
+    root.querySelectorAll('button[data-workspace]').forEach(function (node) {
+      node.addEventListener('click', function () { applyWorkspace(node.dataset.workspace, true); });
+    });
+    root.querySelectorAll('button[data-e1-stage]').forEach(function (node) {
+      node.addEventListener('click', function () { setE1Stage(node.dataset.e1Stage); });
+    });
     root.addEventListener('dragover', function (event) {
       if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); root.classList.add('wb-dragging'); }
     });
@@ -883,6 +1033,7 @@
     });
     aiMount();
     mounted = true;
+    setupSplitters(); applyWorkspace(workspaceMode, false);
     resetHistory(); renderReferences(); renderProject(); renderTimeline();
   }
   function switchPanel(name) {
