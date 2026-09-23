@@ -65,6 +65,21 @@
   first, then repeat screenshot and keyboard-path checks before any functional
   work.
 
+## Dark Palette Candidates / 2026-09-23
+
+- **LOCAL / PROTOTYPE:** the refined macOS prototype now exposes five selectable
+  dark palettes without changing its three-column layout or workflow: Graphite
+  Mint, Navy Steel, Obsidian Brass, Smoke Plum and Arctic Teal.
+- **BROWSER / VERIFIED:** each palette was selected in the `8916` prototype and
+  its computed background, surface and accent tokens were observed. The control
+  was returned to the default Graphite Mint palette after verification.
+- **DESIGN BOUNDARY:** these are visual candidates only. They do not change
+  production CSS, project data, API behavior, Provider state, credentials,
+  media uploads, audio semantics or `preserve_source`.
+- **NEXT DECISION:** choose one palette for production token integration. The
+  default recommendation remains Graphite Mint; Navy Steel is the strongest
+  alternative for a more professional post-production character.
+
 ## AI-First Workbench IA And Provider Test Repair / 2026-09-23
 
 - **LOCAL / VERIFIED:** the Provider type selector now uses `视频模型`
