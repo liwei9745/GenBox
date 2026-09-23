@@ -54,6 +54,13 @@ def test_lab_provider_save_redacts_secret_and_supports_followup_fetch(tmp_path: 
     fetched = client.get("/api/providers/fetch-models/gemini-video")
     assert fetched.status_code == 200
     assert fetched.json()["models"] == ["gemini-omni-1.1-flash"]
+    tested = client.get("/api/providers/test/gemini-video")
+    assert tested.status_code == 200
+    assert tested.json()["success"] is True
+    assert tested.json()["synthetic"] is True
+    assert tested.json()["endpoints"][0]["url"].endswith("/v1beta")
+    assert "未访问上游" in tested.json()["message"]
+    assert "synthetic-only-key" not in tested.text
 
 
 def test_lab_preview_without_key_is_unavailable(tmp_path: Path):

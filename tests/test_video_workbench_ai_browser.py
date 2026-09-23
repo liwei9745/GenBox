@@ -31,11 +31,27 @@ def fill_intent(page):
     page.locator("#wbAIPreserve select").select_option("identity")
 
 
+def test_ai_first_information_hierarchy(wb):
+    page, _, _, errors = wb
+    expect(page.get_by_role("heading", name="AI 视频编辑", exact=True)).to_be_visible()
+    assert page.locator(".wb-flow-rail li").all_text_contents() == [
+        "1选择片段", "2描述修改", "3预检确认", "4比较结果",
+    ]
+    assert page.locator("#wbMediaWorkspace").evaluate("node => node.open") is True
+    assert page.locator("#wbManualTools").evaluate("node => node.open") is False
+    assert page.locator("#wbTaskCenter").evaluate("node => node.open") is False
+    expect(page.locator("#wbAIImport")).to_be_visible()
+    expect(page.locator("#wbAILibrary")).to_be_visible()
+    expect(page.locator("#wbAIShowMedia")).to_be_visible()
+    assert not errors
+
+
 @pytest.mark.parametrize("width,height", [(1440, 900), (390, 844)])
 def test_u1_manual_intent_save_restore_and_unavailable(wb, tmp_path, width, height):
     page, _, url, errors = wb
     page.set_viewport_size({"width": width, "height": height})
     identity, clip = prepared(wb)
+    assert page.locator("#wbManualTools").evaluate("node => node.open") is True
     expect(page.locator("#wbAIAvailability")).to_have_text("AI 理解/编辑不可用")
     expect(page.locator("#wbAIPreflight")).to_be_disabled()
     assert page.locator("#wbAIPreset option").evaluate_all("(nodes) => nodes.map(n => n.value)") == [

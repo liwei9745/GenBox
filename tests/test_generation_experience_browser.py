@@ -172,6 +172,7 @@ def test_fetch_models_keeps_step_and_drafts(page, success):
 def test_provider_preset_catalog_autofills_vendor_endpoint(page):
     show_provider_form(page)
     page.locator(".provider-steps button").nth(0).click()
+    assert page.locator("#type_0 option[value='video']").inner_text() == "🎬 视频模型"
     preset = page.locator(".provider-preset-field select")
     options = preset.locator("option").all_text_contents()
     assert "Google Gemini" in options

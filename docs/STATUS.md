@@ -1,5 +1,40 @@
 # Current Project Status
 
+## AI-First Workbench IA And Provider Test Repair / 2026-09-23
+
+- **LOCAL / VERIFIED:** the Provider type selector now uses `视频模型`
+  consistently. The synthetic workbench lab implements the existing Provider
+  connectivity-test route, so a locally saved synthetic Provider no longer
+  reports a false 404 after model discovery. The result is explicitly marked
+  synthetic and never contacts the configured upstream URL.
+- **LOCAL / VERIFIED:** the video workbench now presents the existing offline
+  workflow as four core stages: source clip, edit description, preflight and
+  confirmation, then task/candidate comparison. Import and media-library
+  actions are available beside source selection. Media/preview remains the
+  common support surface; manual timeline/project references and local task
+  diagnostics are separately labelled advanced/supporting bands.
+- **ERGONOMICS:** empty advanced bands start collapsed. Manual refinement opens
+  when a usable asset or existing clip needs it; the local task band opens when
+  a task exists. Existing control IDs, APIs, provenance, stale-confirmation,
+  candidate and project-preservation behavior remain unchanged.
+- **RESEARCH:** official Google Flow, Adobe Firefly and Runway editor material
+  was used only to align interaction hierarchy. Details and source URLs are in
+  `VIDEO-WORKBENCH-UI-INFORMATION-ARCHITECTURE.md`; this is not provider or
+  model-compatibility evidence.
+- **TESTS / VERIFIED:** Provider preset/lab browser and route suite passed
+  `19`; workbench asset, timeline, AI-flow and navigation browser suite passed
+  `93`. JavaScript syntax checks and `git diff --check` passed. Desktop browser
+  inspection and the generated 390 px acceptance screenshot showed the new
+  hierarchy without horizontal overflow.
+- **BOUNDARY:** default AI profiles remain empty and display unavailable. The
+  lab test is local configuration evidence only. No real Key, upstream model,
+  upload, Provider activation, fee, audio change or `preserve_source` change
+  was introduced.
+- **RESUME:** keep the IA stable while validating the next real provider path.
+  Do not move timeline or diagnostic controls back into the primary flow. Any
+  live Provider test still requires separate credential, protocol, cost and
+  request authorization.
+
 ## Provider Preset Catalog And DEV Discovery Routes / 2026-09-23
 
 - **LOCAL / VERIFIED:** the Provider wizard now offers grouped vendor presets

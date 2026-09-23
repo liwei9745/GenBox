@@ -31,6 +31,7 @@
   var assets = [], nextCursor = null, selected = null, unavailable = new Map(), jobs = new Map();
   var tracks = emptyTracks(), clipSelection = null, previewClip = null;
   var undoStack = [], redoStack = [], lastDraft = null, draftEpoch = 0, editing = false;
+  var manualToolsAutoOpened = false, taskCenterAutoOpened = false;
   var rememberedJobs = readIDs('jobs', /^job_[0-9a-f]{64}$/);
   var rememberedExports = readIDs('exports', /^exp_[0-9a-f]{32}$/);
   var pendingIDs = readIDs('exportPending', /^(?:pln|req)_[0-9a-f]{32}$/);
@@ -543,25 +544,38 @@
   function aiMount() {
     var host = element('section', 'wb-ai'); host.setAttribute('aria-label', '提示词编辑');
     host.innerHTML = `
-      <div class="wb-section-heading"><h2>提示词编辑</h2><span id="wbAIAvailability" role="status">AI 理解/编辑不可用</span></div>
-      <div class="wb-ai-source"><label>视频片段<select id="wbAIClip"></select></label>
-        <button type="button" id="wbAIPrepare" class="wb-button">使用所选视频</button>
-        <button type="button" id="wbAIRange" class="wb-button">调整源区间</button>
-        <span id="wbAISource" class="wb-muted"></span></div>
-      <fieldset id="wbAIForm" class="wb-ai-form">
-        <label>编辑类型<select id="wbAIPreset"></select></label>
-        <label>编辑指令<textarea id="wbAIInstruction" maxlength="8000" rows="3"></textarea></label>
-        <label>目标描述<textarea id="wbAITarget" maxlength="8000" rows="3"></textarea></label>
-        <div class="wb-ai-lists"><div><div class="wb-section-heading"><h2>修改清单</h2><button type="button" id="wbAIAddChange" class="wb-icon-button" title="添加修改项" aria-label="添加修改项">+</button></div><div id="wbAIChanges"></div></div>
-          <div><div class="wb-section-heading"><h2>保留清单</h2><button type="button" id="wbAIAddPreserve" class="wb-icon-button" title="添加保留项" aria-label="添加保留项">+</button></div><div id="wbAIPreserve"></div></div></div>
-      </fieldset>
-      <div class="wb-ai-actions"><span id="wbAIOrigin">手工填写</span><button type="button" id="wbAISave" class="wb-button wb-primary">保存手工意图</button>
-        <select id="wbAIHistory" aria-label="已保存意图"><option value="">已保存意图</option></select><button type="button" id="wbAIRestore" class="wb-button">恢复最新记录</button>
-        <button type="button" id="wbAIPreflight" class="wb-button" disabled>能力预检</button></div>
-      <div class="wb-ai-actions"><label>能力<select id="wbAIProfile"><option value="">AI 理解/编辑不可用</option></select></label><fieldset id="wbAIParameters" class="wb-ai-parameters"></fieldset></div>
-      <p id="wbAIDraftState" class="wb-muted"></p><p id="wbAINotice" role="status"></p><div id="wbAIReview"></div>
-      <div class="wb-section-heading"><h2>编辑任务</h2><button type="button" id="wbAIRefreshTasks" class="wb-button">对账任务记录</button></div><div id="wbAITasks"></div><div id="wbAIComparison"></div>`;
-    root.querySelector('.wb-workspace').before(host);
+      <div class="wb-ai-heading"><div><span class="wb-tier-badge">核心</span><h2>AI 视频编辑</h2></div><span id="wbAIAvailability" role="status">AI 理解/编辑不可用</span></div>
+      <ol class="wb-flow-rail" aria-label="AI 视频编辑流程"><li><span>1</span>选择片段</li><li><span>2</span>描述修改</li><li><span>3</span>预检确认</li><li><span>4</span>比较结果</li></ol>
+      <section class="wb-ai-stage wb-ai-source-stage" aria-labelledby="wbAISourceStageTitle">
+        <div class="wb-stage-heading"><span>1</span><h3 id="wbAISourceStageTitle">选择片段</h3></div>
+        <div class="wb-ai-source"><label>视频片段<select id="wbAIClip"></select></label>
+          <button type="button" id="wbAIPrepare" class="wb-button">使用所选视频</button>
+          <button type="button" id="wbAIRange" class="wb-button">调整源区间</button>
+          <span id="wbAISource" class="wb-muted"></span></div>
+        <div class="wb-ai-source-actions"><button type="button" id="wbAIImport" class="wb-button">导入视频</button><button type="button" id="wbAILibrary" class="wb-button">从媒体库选择</button><button type="button" id="wbAIShowMedia" class="wb-button">查看素材与预览</button></div>
+      </section>
+      <section class="wb-ai-stage" aria-labelledby="wbAIInstructionStageTitle">
+        <div class="wb-stage-heading"><span>2</span><h3 id="wbAIInstructionStageTitle">描述修改</h3></div>
+        <fieldset id="wbAIForm" class="wb-ai-form">
+          <label>编辑类型<select id="wbAIPreset"></select></label>
+          <label>编辑指令<textarea id="wbAIInstruction" maxlength="8000" rows="3"></textarea></label>
+          <label>目标描述<textarea id="wbAITarget" maxlength="8000" rows="3"></textarea></label>
+          <div class="wb-ai-lists"><div><div class="wb-section-heading"><h2>修改清单</h2><button type="button" id="wbAIAddChange" class="wb-icon-button" title="添加修改项" aria-label="添加修改项">+</button></div><div id="wbAIChanges"></div></div>
+            <div><div class="wb-section-heading"><h2>保留清单</h2><button type="button" id="wbAIAddPreserve" class="wb-icon-button" title="添加保留项" aria-label="添加保留项">+</button></div><div id="wbAIPreserve"></div></div></div>
+        </fieldset>
+        <div class="wb-ai-actions wb-ai-intent-actions"><span id="wbAIOrigin">手工填写</span><button type="button" id="wbAISave" class="wb-button wb-primary">保存手工意图</button>
+          <select id="wbAIHistory" aria-label="已保存意图"><option value="">已保存意图</option></select><button type="button" id="wbAIRestore" class="wb-button">恢复最新记录</button></div>
+      </section>
+      <section class="wb-ai-stage wb-ai-run-stage" aria-labelledby="wbAIRunStageTitle">
+        <div class="wb-stage-heading"><span>3</span><h3 id="wbAIRunStageTitle">预检与确认</h3></div>
+        <div class="wb-ai-actions"><label>能力<select id="wbAIProfile"><option value="">AI 理解/编辑不可用</option></select></label><fieldset id="wbAIParameters" class="wb-ai-parameters"></fieldset><button type="button" id="wbAIPreflight" class="wb-button wb-primary" disabled>能力预检</button></div>
+        <p id="wbAIDraftState" class="wb-muted"></p><p id="wbAINotice" role="status"></p><div id="wbAIReview"></div>
+      </section>
+      <section class="wb-ai-stage wb-ai-result-stage" aria-labelledby="wbAIResultStageTitle">
+        <div class="wb-stage-heading"><span>4</span><h3 id="wbAIResultStageTitle">任务与候选</h3><button type="button" id="wbAIRefreshTasks" class="wb-button">对账任务记录</button></div>
+        <div id="wbAITasks"></div><div id="wbAIComparison"></div>
+      </section>`;
+    root.querySelector('#wbMediaWorkspace').before(host);
     AI_PRESETS.forEach(function (item) { byId('wbAIPreset').add(new Option(item[1], item[0])); });
     byId('wbAIPreset').value = 'free_edit';
     ['wbAIPreset', 'wbAIInstruction', 'wbAITarget'].forEach(function (id) { byId(id).addEventListener('input', aiEdited); });
@@ -580,6 +594,11 @@
     };
     byId('wbAIPrepare').onclick = function () { if (selected && selected.kind === 'video') openClipEditor(null, selected.asset_id); };
     byId('wbAIRange').onclick = function () { if (aiClip()) openClipEditor(ai.clipID); };
+    byId('wbAIImport').onclick = function () { byId('wbFileInput').click(); };
+    byId('wbAILibrary').onclick = openLibrary;
+    byId('wbAIShowMedia').onclick = function () {
+      var media = byId('wbMediaWorkspace'); media.open = true; media.scrollIntoView({ block: 'start' });
+    };
   }
 
   function byId(id) { return root.querySelector('#' + id); }
@@ -749,6 +768,8 @@
         <div id="wbAuth" class="wb-auth" hidden><span>工作台需要管理员登录。</span><button type="button" id="wbLogin" class="wb-button">登录</button><button type="button" id="wbRetry" class="wb-button">重新连接</button></div>
         <div id="wbNotice" class="wb-notice" role="status" aria-live="polite" hidden></div>
         <div id="wbConflict" class="wb-conflict" hidden><span>未保存草稿已保留。可另存为，或放弃草稿并重新载入。</span><button type="button" id="wbReload" class="wb-button">重新载入</button><button type="button" id="wbConflictSaveAs" class="wb-button">另存为</button></div>
+        <details id="wbMediaWorkspace" class="wb-support-section wb-media-section" open>
+          <summary><span>素材与预览</span><span class="wb-tier-badge">常用</span></summary>
         <div class="wb-panel-switch" role="group" aria-label="工作区面板">
           <button type="button" class="wb-button" data-panel="preview" aria-pressed="true">预览</button>
           <button type="button" class="wb-button" data-panel="assets" aria-pressed="false">素材</button>
@@ -777,6 +798,10 @@
             <dl class="wb-project-details"><dt>工程 ID</dt><dd id="wbProjectID">未保存</dd><dt>版本</dt><dd id="wbRevision">—</dd></dl>
           </aside>
         </div>
+        </details>
+        <details id="wbManualTools" class="wb-support-section">
+          <summary><span>手工精修</span><span class="wb-tier-badge">高级</span></summary>
+          <div class="wb-support-body">
         <section class="wb-timeline" aria-label="片段准备">
           <div class="wb-section-heading"><h2>片段准备 <span id="wbTimelineSummary">0 秒</span></h2>
             <div class="wb-timeline-actions">
@@ -792,11 +817,18 @@
           <div class="wb-section-heading"><h2>工程素材 <span id="wbRefCount">0</span></h2><span class="wb-muted" id="wbProjectSummary">尚未添加素材</span></div>
           <div id="wbReferences" class="wb-reference-list"></div>
         </section>
+          </div>
+        </details>
+        <details id="wbTaskCenter" class="wb-support-section">
+          <summary><span>导出与本地任务</span><span class="wb-tier-badge">辅助</span></summary>
+          <div class="wb-support-body">
         <section class="wb-jobs" aria-label="本地任务">
           <div class="wb-section-heading"><h2>本地任务 <span id="wbJobCount">0</span></h2><button type="button" id="wbClearJobs" class="wb-button">清除已结束记录</button></div>
           <div id="wbExportPending" class="wb-export-pending" role="status" hidden><span id="wbExportPendingText"></span><button type="button" id="wbExportRetry" class="wb-button">检查导出提交</button></div>
           <div id="wbJobList" class="wb-job-list" aria-live="polite"><p class="wb-muted">暂无任务</p></div>
         </section>
+          </div>
+        </details>
       </div>`;
     byId('wbProjectTitle').addEventListener('input', changed);
     byId('wbProfile').addEventListener('change', changed);
@@ -970,6 +1002,11 @@
   function renderAddState() {
     aiRender();
     var exists = selected && refs.some(function (ref) { return ref.asset_id === selected.asset_id; });
+    var canPrepare = selected && selected.state === 'ready' && !unavailable.has(selected.asset_id) &&
+      (schemaVersion() !== 1 || selected.kind === 'video');
+    if (!manualToolsAutoOpened && canPrepare) {
+      byId('wbManualTools').open = true; manualToolsAutoOpened = true;
+    }
     byId('wbAddAsset').disabled = saving || editing || !selected || selected.state !== 'ready' || !!exists || unavailable.has(selected.asset_id);
     byId('wbAddAsset').textContent = exists ? '已在工程中' : '加入工程';
     byId('wbAddClip').disabled = saving || editing || !selected || selected.state !== 'ready' || unavailable.has(selected.asset_id) || (schemaVersion() === 1 && selected.kind !== 'video');
@@ -1228,6 +1265,9 @@
     byId('wbUndo').disabled = saving || editing || !undoStack.length;
     byId('wbRedo').disabled = saving || editing || !redoStack.length;
     var end = Math.max(0, ...tracks.flatMap(function (track) { return track.clips.map(function (clip) { return clip.timeline_start_us + clip.duration_us; }); }));
+    if (!manualToolsAutoOpened && tracks.some(function (track) { return track.clips.length; })) {
+      byId('wbManualTools').open = true; manualToolsAutoOpened = true;
+    }
     byId('wbTimelineSummary').textContent = seconds(end) + ' 秒 · v' + schemaVersion();
     container.replaceChildren();
     tracks.forEach(function (track, trackIndex) {
@@ -1599,6 +1639,7 @@
   function renderJobs() {
     var list = byId('wbJobList'); list.replaceChildren();
     byId('wbJobCount').textContent = String(jobs.size);
+    if (!taskCenterAutoOpened && jobs.size) { byId('wbTaskCenter').open = true; taskCenterAutoOpened = true; }
     if (!jobs.size) { list.append(element('p', 'wb-muted', '暂无任务')); return; }
     Array.from(jobs.values()).reverse().forEach(function (entry) {
       var job = entry.job, row = element('div', 'wb-job');

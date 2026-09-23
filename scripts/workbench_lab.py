@@ -135,6 +135,32 @@ def create_lab(root: Path, key: str, *, dev_no_login: bool = False):
                 "count": len(provider.get("models", [])), "provider_type": provider.get("type", "video"),
                 "is_fallback": True, "message": "DEV 实验室合成模型目录，未访问上游。"}
 
+    @app.get("/api/providers/test/{provider_id}")
+    async def test_provider_connection(provider_id: str, request: Request):
+        supplied = request.headers.get("x-admin-key", "")
+        if not secrets.compare_digest(supplied.encode(), key.encode()):
+            return JSONResponse({"detail": "Authentication required"}, status_code=401)
+        provider = next((item for item in lab_providers if item["id"] == provider_id), None)
+        if provider is None:
+            return JSONResponse({"detail": f"Provider '{provider_id}' 不存在"}, status_code=404)
+        if not provider.get("configured") or not provider.get("base_url"):
+            return {"success": False, "error": "Provider 尚未完成配置", "endpoints": []}
+        # This route verifies only the local Provider workflow. It deliberately
+        # does not contact the configured URL or claim live model availability.
+        return {
+            "success": True,
+            "synthetic": True,
+            "message": "DEV 实验室本地配置检查通过，未访问上游。",
+            "endpoints": [{
+                "url": provider["base_url"],
+                "name": "DEV 本地检查",
+                "success": True,
+                "latency_ms": 0,
+                "status_code": 200,
+                "error": None,
+            }],
+        }
+
     @app.get("/api/setup/status")
     async def setup_status():
         return {"auth_required": not dev_no_login, "needs_provider_setup": False,
