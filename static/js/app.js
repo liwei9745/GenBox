@@ -298,7 +298,7 @@ function saveWizardProvider(pid, pname, ptype, url, key, color) {
     }
     var p = existing || { id: pid, name: pname, type: ptype, models: [], color: color };
     var isGemini = pid === 'gemini' || pid === 'gemini-video';
-    p.base_url = url || (isGemini ? 'https://generativelanguage.googleapis.com' : '');
+    p.base_url = url || (isGemini ? 'https://generativelanguage.googleapis.com/v1beta' : '');
     p.api_key = key;
     if (isGemini && (!url || /generativelanguage\.googleapis\.com/i.test(p.base_url))) {
       p.endpoint_type = 'gemini';
@@ -1000,7 +1000,7 @@ function _loadNetStatus() {
 function _renderProviderGroups(providers) {
   var cats = {
     '🎨 生图模型': { '文生图': [], '图生图': [] },
-    '🎬 生视频模型': { '文生视频': [], '图生视频': [] },
+    '🎬 视频模型': { '视频生成': [], '视频编辑': [] },
     '🤖 LLM模型': { '_flat': [] }
   };
 
@@ -1019,9 +1019,9 @@ function _renderProviderGroups(providers) {
     if (ptype === 'llm') {
       cats['🤖 LLM模型']['_flat'].push(p);
     } else if (ptype === 'video') {
-      cats['🎬 生视频模型']['文生视频'].push(p);
-      if (hasI2V) {
-        cats['🎬 生视频模型']['图生视频'].push(p);
+      cats['🎬 视频模型']['视频生成'].push(p);
+      if (caps.video_edit === true || caps.video_editing === true) {
+        cats['🎬 视频模型']['视频编辑'].push(p);
       }
     } else {
       cats['🎨 生图模型']['文生图'].push(p);
@@ -1030,9 +1030,9 @@ function _renderProviderGroups(providers) {
       }
       var hasT2V = modelStr.indexOf('t2v') !== -1 || modelStr.indexOf('veo_') !== -1;
       if (hasT2V || hasI2V) {
-        cats['🎬 生视频模型']['文生视频'].push(p);
-        if (hasI2V) {
-          cats['🎬 生视频模型']['图生视频'].push(p);
+        cats['🎬 视频模型']['视频生成'].push(p);
+        if (caps.video_edit === true || caps.video_editing === true) {
+          cats['🎬 视频模型']['视频编辑'].push(p);
         }
       }
     }
@@ -1061,7 +1061,7 @@ function _renderProviderGroups(providers) {
   html += '<button onclick="runConnectivityTest()" id="connTestBtn" style="font-size:11px;padding:4px 12px;border-radius:6px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer;transition:all 0.2s;">⚡ 一键连通性检测</button>';
   html += '</div>';
 
-  var catKeys = ['🎨 生图模型', '🎬 生视频模型', '🤖 LLM模型'];
+  var catKeys = ['🎨 生图模型', '🎬 视频模型', '🤖 LLM模型'];
   for (var c = 0; c < catKeys.length; c++) {
     var catName = catKeys[c];
     var cat = cats[catName];

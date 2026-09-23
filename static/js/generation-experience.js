@@ -164,27 +164,72 @@
       var presets = element('label', 'provider-preset-field', text('接入预设', 'Connection preset'));
       var dropdown = element('select', 'modal-input');
       dropdown.setAttribute('aria-label', presets.textContent);
-      [
-        ['', text('保留当前配置', 'Keep current configuration')],
-        ['google', 'Google Gemini API'],
-        ['openai', 'OpenAI API'],
-        ['custom', text('OpenAI 兼容中转', 'OpenAI-compatible gateway')]
-      ].forEach(function (entry) { dropdown.add(new Option(entry[1], entry[0])); });
-      var configs = {
-        google: {url: 'https://generativelanguage.googleapis.com', protocol: 'gemini'},
-        openai: {url: 'https://api.openai.com/v1', protocol: 'openai'}
+      var presetGroups = [
+        {label: text('国际模型厂商', 'International providers'), items: [
+          ['google', 'Google Gemini', 'https://generativelanguage.googleapis.com/v1beta', 'gemini'],
+          ['openai', 'OpenAI', 'https://api.openai.com/v1', 'openai'],
+          ['deepseek', 'DeepSeek', 'https://api.deepseek.com/v1', 'openai'],
+          ['moonshot', 'Moonshot AI', 'https://api.moonshot.cn/v1', 'openai'],
+          ['siliconflow', 'SiliconFlow', 'https://api.siliconflow.cn/v1', 'openai'],
+          ['openrouter', 'OpenRouter', 'https://openrouter.ai/api/v1', 'openai'],
+          ['groq', 'Groq', 'https://api.groq.com/openai/v1', 'openai'],
+          ['mistral', 'Mistral', 'https://api.mistral.ai/v1', 'openai'],
+          ['xai', 'xAI', 'https://api.x.ai/v1', 'openai']
+        ]},
+        {label: text('国内模型厂商', 'Mainland China providers'), items: [
+          ['qwen', '阿里云百炼 / Qwen', 'https://dashscope.aliyuncs.com/compatible-mode/v1', 'openai'],
+          ['zhipu', '智谱 GLM', 'https://open.bigmodel.cn/api/paas/v4', 'openai'],
+          ['volcengine', '火山方舟', 'https://ark.cn-beijing.volces.com/api/v3', 'volc_ark']
+        ]},
+        {label: text('其他', 'Other'), items: [
+          ['custom', text('自定义 / OpenAI 兼容中转', 'Custom / OpenAI-compatible gateway'), '', 'openai']
+        ]}
+      ];
+      dropdown.add(new Option(text('选择厂商预设', 'Choose a provider preset'), ''));
+      var configs = {};
+      presetGroups.forEach(function (group) {
+        var optgroup = document.createElement('optgroup');
+        optgroup.label = group.label;
+        group.items.forEach(function (item) {
+          configs[item[0]] = {url: item[2], protocol: item[3]};
+          optgroup.appendChild(new Option(item[1], item[0]));
+        });
+        dropdown.appendChild(optgroup);
+      });
+      window.syncProviderEndpointPreset = function (providerIndex, protocol, options) {
+        var url = document.getElementById('url_' + providerIndex);
+        if (!url) return;
+        var presets = {
+          gemini: 'https://generativelanguage.googleapis.com/v1beta',
+          openai: 'https://api.openai.com/v1'
+        };
+        var next = presets[String(protocol || '').toLowerCase()];
+        if (!next) return;
+        var current = String(url.value || '').trim();
+        var auto = url.dataset.autoPresetUrl || '';
+        if (!current || current === auto || (options && options.force === true)) {
+          url.value = next;
+          url.dataset.autoPresetUrl = next;
+          url.dispatchEvent(new Event('input', {bubbles: true}));
+        }
       };
       dropdown.onchange = function () {
         if (!dropdown.value) return;
         var url = document.getElementById('url_' + idx);
         var protocol = document.getElementById('endpoint_type_' + idx);
         var chosen = configs[dropdown.value];
-        // No preset is saved or tested here. Never silently redirect a saved key.
-        if (!window.confirm(text('更改接入预设？请核对地址和对应密钥后再保存。', 'Change connection preset? Check the address and matching key before saving.'))) {
+        // Empty fields and a previous auto-filled preset are safe to replace;
+        // only a user-entered custom URL requires confirmation.
+        var currentUrl = String(url.value || '').trim();
+        var autoUrl = url.dataset.autoPresetUrl || '';
+        if (currentUrl && currentUrl !== autoUrl && !window.confirm(text('当前地址不是预设地址，确定覆盖吗？', 'The current URL is custom. Replace it with this preset?'))) {
           dropdown.value = '';
           return;
         }
-        if (chosen) url.value = chosen.url;
+        if (chosen) {
+          url.value = chosen.url;
+          url.dataset.autoPresetUrl = chosen.url;
+        }
         protocol.value = chosen ? chosen.protocol : 'openai';
         var hint = form.querySelector('.provider-auto-protocol-hint');
         if (hint) hint.hidden = true;

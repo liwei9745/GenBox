@@ -29,13 +29,14 @@ def create_lab(root: Path, key: str, *, dev_no_login: bool = False):
         raise ValueError("A nonempty lab credential is required")
     root = Path(root)
     gallery, videos = root / "gallery", root / "videos"
-    gallery.mkdir()
-    videos.mkdir()
+    gallery.mkdir(parents=True)
+    videos.mkdir(parents=True)
     fixtures = ROOT / "tests" / "fixtures" / "video_workbench"
     shutil.copyfile(fixtures / "still.png", gallery / "synthetic-still.png")
     shutil.copyfile(fixtures / "cfr-h264.mp4", videos / "synthetic-video.mp4")
     service = AssetService(root / "workbench", gallery, videos)
     app = FastAPI()
+    lab_providers: list[dict] = []
     if dev_no_login:
         @app.middleware("http")
         async def local_dev_identity(request: Request, call_next):
@@ -51,7 +52,7 @@ def create_lab(root: Path, key: str, *, dev_no_login: bool = False):
                 return JSONResponse({"detail": "Loopback development access only"}, status_code=403)
             # Only this synthetic lab supplies server-side identity. Router
             # authentication and mutation-origin checks remain unchanged.
-            if request.url.path.startswith("/api/video-workbench/") or request.url.path == "/api/providers":
+            if request.url.path.startswith("/api/video-workbench/") or request.url.path.startswith("/api/providers"):
                 headers = [(name, value) for name, value in request.scope["headers"]
                            if name.lower() != b"x-admin-key"]
                 request.scope["headers"] = headers + [(b"x-admin-key", key.encode())]
@@ -69,7 +70,70 @@ def create_lab(root: Path, key: str, *, dev_no_login: bool = False):
         supplied = request.headers.get("x-admin-key", "")
         if not secrets.compare_digest(supplied.encode(), key.encode()):
             return JSONResponse({"detail": "Authentication required"}, status_code=401)
-        return {"providers": []}
+        return {"providers": [dict(provider) for provider in lab_providers]}
+
+    @app.post("/api/providers")
+    async def save_provider(request: Request):
+        supplied = request.headers.get("x-admin-key", "")
+        if not secrets.compare_digest(supplied.encode(), key.encode()):
+            return JSONResponse({"detail": "Authentication required"}, status_code=401)
+        payload = await request.json()
+        provider_id = str(payload.get("id") or "synthetic-provider")
+        # The lab never persists or echoes credentials. It stores only the
+        # redacted shape needed to exercise the Provider UI.
+        safe = {
+            "id": provider_id,
+            "name": str(payload.get("name") or provider_id),
+            "type": str(payload.get("type") or "video"),
+            "base_url": str(payload.get("base_url") or ""),
+            "endpoint_type": str(payload.get("endpoint_type") or "auto"),
+            "model": str(payload.get("model") or ""),
+            "models": list(payload.get("models") or []),
+            "capabilities": dict(payload.get("capabilities") or {}),
+            "enabled": bool(payload.get("enabled", True)),
+            "configured": bool(payload.get("api_key") or payload.get("has_key")),
+            "has_key": bool(payload.get("api_key") or payload.get("has_key")),
+        }
+        lab_providers[:] = [item for item in lab_providers if item["id"] != provider_id]
+        lab_providers.append(safe)
+        return {"success": True, "provider": safe}
+
+    @app.post("/api/providers/fetch-models-preview")
+    async def preview_provider_models(request: Request):
+        supplied = request.headers.get("x-admin-key", "")
+        if not secrets.compare_digest(supplied.encode(), key.encode()):
+            return JSONResponse({"detail": "Authentication required"}, status_code=401)
+        payload = await request.json()
+        if not (payload.get("api_key") or payload.get("has_key") or payload.get("api_keys")):
+            return {"success": False, "provider_type": payload.get("type", "video"),
+                    "detail": "API Key 未配置"}
+        protocol = str(payload.get("endpoint_type") or "auto").lower()
+        base_url = str(payload.get("base_url") or "")
+        is_gemini = protocol == "gemini" or "generativelanguage.googleapis.com" in base_url
+        if is_gemini:
+            models = ["veo-3.1-generate-preview", "gemini-omni-1.1-flash"]
+        else:
+            models = ["synthetic-video-model"]
+        return {
+            "success": True,
+            "models": models,
+            "count": len(models),
+            "provider_type": payload.get("type", "video"),
+            "is_fallback": True,
+            "message": "DEV 实验室合成模型目录，未访问上游。",
+        }
+
+    @app.get("/api/providers/fetch-models/{provider_id}")
+    async def fetch_provider_models(provider_id: str, request: Request):
+        supplied = request.headers.get("x-admin-key", "")
+        if not secrets.compare_digest(supplied.encode(), key.encode()):
+            return JSONResponse({"detail": "Authentication required"}, status_code=401)
+        provider = next((item for item in lab_providers if item["id"] == provider_id), None)
+        if provider is None:
+            return JSONResponse({"detail": f"Provider '{provider_id}' 不存在"}, status_code=404)
+        return {"success": True, "models": provider.get("models", []),
+                "count": len(provider.get("models", [])), "provider_type": provider.get("type", "video"),
+                "is_fallback": True, "message": "DEV 实验室合成模型目录，未访问上游。"}
 
     @app.get("/api/setup/status")
     async def setup_status():

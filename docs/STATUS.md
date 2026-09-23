@@ -1,5 +1,34 @@
 # Current Project Status
 
+## Provider Preset Catalog And DEV Discovery Routes / 2026-09-23
+
+- **LOCAL / VERIFIED:** the Provider wizard now offers grouped vendor presets
+  for Google Gemini, OpenAI, DeepSeek, Moonshot AI, SiliconFlow, OpenRouter,
+  Groq, Mistral, xAI, Qwen/DashScope, Zhipu GLM and Volcengine Ark. Selecting
+  a preset fills the matching base URL and protocol; a custom URL still remains
+  available through the advanced connection controls. Empty fields or a prior
+  auto-filled URL can be changed without an extra confirmation; a manually
+  entered custom URL still requires confirmation before replacement.
+- **LOCAL / VERIFIED:** Gemini's preset uses the native `/v1beta` base URL;
+  the saved protocol remains `gemini`. The existing backend normalizes the
+  path before issuing its native model-list request. Capability choices remain
+  explicit: `视频生成` and `视频编辑` are independent, while `文生视频` and
+  `图生视频` remain advanced generation modes.
+- **DEV LAB / VERIFIED:** `scripts/workbench_lab.py` now exposes synthetic,
+  redacted Provider list/save/preview/fetch routes. The lab returns a clearly
+  labeled synthetic model catalog and never contacts an upstream provider.
+- **TESTS / VERIFIED:** Provider lab routes, preset browser interaction,
+  Gemini diagnostics, Provider preview and video grouping tests pass together;
+  the lab-only route tests use synthetic credentials and do not persist them.
+- **BOUNDARY:** this improves configuration UX and local discovery only. It
+  does not assert that every listed vendor exposes video generation or video
+  editing through the same protocol, and it does not authorize real calls,
+  credential reads, uploads, fees, audio changes or `preserve_source` changes.
+- **RESUME:** restart the DEV lab on port 8906, open Provider management,
+  choose a vendor preset, enter only a synthetic/test key, then use the model
+  step. The lab response must say it is a synthetic catalog. Real providers
+  require separate endpoint/model/capability verification.
+
 ## Gemini Key-Only Discovery And Video Model Grouping / 2026-09-23
 
 - **LOCAL / VERIFIED:** corrected the ordinary setup path so the built-in

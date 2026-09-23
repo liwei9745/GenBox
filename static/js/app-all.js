@@ -14794,7 +14794,7 @@ function saveWizardProvider(pid, pname, ptype, url, key, color) {
     }
     var p = existing || { id: pid, name: pname, type: ptype, models: [], color: color };
     var isGemini = pid === 'gemini' || pid === 'gemini-video';
-    p.base_url = url || (isGemini ? 'https://generativelanguage.googleapis.com' : '');
+    p.base_url = url || (isGemini ? 'https://generativelanguage.googleapis.com/v1beta' : '');
     p.api_key = key;
     if (isGemini && (!url || /generativelanguage\.googleapis\.com/i.test(p.base_url))) {
       p.endpoint_type = 'gemini';
@@ -15031,7 +15031,7 @@ function renderProviderEdit() {
             // 端点协议类型
             '<div style="margin-bottom:8px;">' +
               '<div style="font-size:10px;color:var(--text-muted);margin-bottom:3px;">' + i18nText('provider.endpoint_type_hint') + '</div>' +
-              '<select class="modal-input" style="width:100%;padding:6px 8px;font-size:11px;box-sizing:border-box;" id="endpoint_type_' + idx + '">' +
+              '<select class="modal-input" style="width:100%;padding:6px 8px;font-size:11px;box-sizing:border-box;" id="endpoint_type_' + idx + '" onchange="if(window.syncProviderEndpointPreset) window.syncProviderEndpointPreset(' + idx + ', this.value)">' +
                 '<option value="auto" ' + (et==='auto'?'selected':'') + '>' + i18nText('provider.endpoint_auto') + '</option>' +
                 '<option value="openai" ' + (et==='openai'?'selected':'') + '>' + i18nText('provider.endpoint_openai') + '</option>' +
                 '<option value="gemini" ' + (et==='gemini'?'selected':'') + '>' + i18nText('provider.endpoint_gemini') + '</option>' +

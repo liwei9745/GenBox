@@ -169,6 +169,25 @@ def test_fetch_models_keeps_step_and_drafts(page, success):
     expect(page.locator(".provider-steps button").nth(0)).to_have_attribute("aria-current", "step")
 
 
+def test_provider_preset_catalog_autofills_vendor_endpoint(page):
+    show_provider_form(page)
+    page.locator(".provider-steps button").nth(0).click()
+    preset = page.locator(".provider-preset-field select")
+    options = preset.locator("option").all_text_contents()
+    assert "Google Gemini" in options
+    assert "OpenAI" in options
+    assert "DeepSeek" in options
+    assert "阿里云百炼 / Qwen" in options
+    assert "智谱 GLM" in options
+    assert "火山方舟" in options
+    page.once("dialog", lambda dialog: dialog.accept())
+    preset.select_option("google")
+    assert page.locator("#url_0").input_value() == "https://generativelanguage.googleapis.com/v1beta"
+    assert page.locator("#endpoint_type_0").input_value() == "gemini"
+    page.locator("#endpoint_type_0").select_option("openai")
+    assert page.locator("#url_0").input_value() == "https://api.openai.com/v1"
+
+
 MODELS = [
     "gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.5-flash-preview-tts",
     "gemini-3.1-flash-lite-image", "gemini-3.1-flash-image",
@@ -412,7 +431,7 @@ def test_setup_wizard_key_only_gemini_video_saves_official_native_connection(pag
         );
     }""")
     assert len(saves) == 1
-    assert saves[0]["base_url"] == "https://generativelanguage.googleapis.com"
+    assert saves[0]["base_url"] == "https://generativelanguage.googleapis.com/v1beta"
     assert saves[0]["endpoint_type"] == "gemini"
     assert saves[0]["api_key"] == "synthetic-wizard-key"
 
