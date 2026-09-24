@@ -120,6 +120,19 @@
 #pageWorkbench .wb-ai-compare-grid video { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #202225; }
 #pageWorkbench .wb-ai-compare-grid h3 { font-size: 12px; font-weight: 600; }
 #pageWorkbench .wb-ai-compare-grid p { font-size: 12px; overflow-wrap: anywhere; }
+#pageWorkbench .wb-ai-candidate-heading { flex-wrap: wrap; }
+#pageWorkbench .wb-ai-candidate-heading > h2 { margin-right: auto; }
+#pageWorkbench .wb-ai-candidate-navigation, #pageWorkbench .wb-ai-compare-modes { display: flex; align-items: center; gap: 5px; }
+#pageWorkbench .wb-ai-candidate-navigation .wb-icon-button { width: 30px; height: 30px; font-size: 18px; }
+#pageWorkbench .wb-ai-candidate-position { min-width: 78px; color: var(--wb-muted); text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; }
+#pageWorkbench .wb-ai-candidate-eligibility { padding: 9px 10px; border: 1px solid var(--wb-border); border-radius: 6px; color: var(--wb-muted); background: var(--wb-surface-2, var(--wb-surface)); font-size: 12px; line-height: 1.5; }
+#pageWorkbench .wb-ai-candidate-eligibility[data-state="eligible"] { border-color: color-mix(in srgb, var(--accent, #007aff) 38%, var(--wb-border)); color: var(--wb-text); }
+#pageWorkbench .wb-ai-compare-modes { margin: 12px 0 8px; }
+#pageWorkbench .wb-ai-compare-modes .wb-button { min-height: 30px; padding: 4px 11px; }
+#pageWorkbench .wb-ai-compare-modes .wb-button[aria-pressed="true"] { border-color: var(--accent, #007aff); color: var(--accent, #007aff); background: var(--accent-light, #eef5ff); }
+#pageWorkbench .wb-ai-compare-grid[data-view="source"], #pageWorkbench .wb-ai-compare-grid[data-view="candidate"] { grid-template-columns: minmax(0, 1fr); }
+#pageWorkbench .wb-ai-compare-grid[data-view="source"] .wb-ai-compare-candidate { display: none; }
+#pageWorkbench .wb-ai-compare-grid[data-view="candidate"] .wb-ai-compare-source { display: none; }
 @media (max-width: 700px) { #pageWorkbench .wb-ai-compare-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) {
   #pageWorkbench .wb-ai-form, #pageWorkbench .wb-ai-lists { grid-template-columns: minmax(0, 1fr); }

@@ -43,6 +43,7 @@
   var ai = { projectID: '', clipID: '', instruction: null, dirty: false, busy: false,
     epoch: 0, history: [], profiles: [], mode: 'unavailable', loading: false,
     tasks: [], taskTimer: null, taskRead: 0, plan: null, context: '',
+    candidates: [], candidateID: '', candidateIndex: -1, compareMode: 'both',
     stalePlan: false, compareEpoch: 0, compareAbort: null, compareURLs: [], readAbort: null, instructionRead: 0 };
   var AI_TERMINAL = new Set(['completed', 'failed', 'cancelled', 'upload_unknown', 'submission_unknown', 'interrupted']);
   var AI_STATES = { queued: '排队中', uploading: '准备输入', submitting: '提交中',
@@ -419,6 +420,7 @@
   }
   function aiRenderTasks() {
     var host = byId('wbAITasks'); if (!host) return;
+    aiSyncCandidates();
     host.replaceChildren();
     ai.tasks.forEach(function (task) {
       var row = element('div', 'wb-ai-task'); row.dataset.taskId = task.task_id;
@@ -437,6 +439,18 @@
       if (task.result && task.result.kind === 'candidate') row.append(button('比较私有候选', function () { aiCompare(task.result.candidate_id); }));
       host.append(row);
     });
+  }
+  function aiSyncCandidates() {
+    var seen = new Set(), candidates = [];
+    ai.tasks.forEach(function (task) {
+      var result = task.result;
+      if (!result || result.kind !== 'candidate' || !result.candidate_id || seen.has(result.candidate_id)) return;
+      seen.add(result.candidate_id); candidates.push(result.candidate_id);
+    });
+    ai.candidates = candidates;
+    if (!ai.candidateID) { ai.candidateIndex = -1; return; }
+    ai.candidateIndex = candidates.indexOf(ai.candidateID);
+    if (ai.candidateIndex < 0) aiClearComparison();
   }
   async function aiReviewAnalysis(task) {
     if (ai.busy || ai.dirty || !cleanExportProject()) { aiNotice('请先保存工程与手工意图。'); return; }
@@ -467,12 +481,13 @@
       host.append(detail, accept);
     } catch (error) { aiNotice(message(error)); }
   }
-  function aiClearComparison() {
+  function aiClearComparison(clearSelection) {
     ai.compareEpoch++;
     if (ai.compareAbort) ai.compareAbort.abort();
     ai.compareAbort = null;
     ai.compareURLs.forEach(function (url) { URL.revokeObjectURL(url); }); ai.compareURLs = [];
     if (byId('wbAIComparison')) byId('wbAIComparison').replaceChildren();
+    if (clearSelection !== false) { ai.candidateID = ''; ai.candidateIndex = -1; ai.compareMode = 'both'; }
   }
   async function aiCandidatePlan(candidate, signal) {
     var entries = await aiHistory('consents', signal);
@@ -485,7 +500,11 @@
   }
   async function aiCompare(id) {
     if (!project || ai.busy) return;
-    aiClearComparison();
+    var candidateIndex = ai.candidates.indexOf(id);
+    if (candidateIndex < 0) return;
+    aiClearComparison(false);
+    ai.candidateID = id; ai.candidateIndex = candidateIndex;
+    applyWorkspace('d2', false);
     var epoch = ai.compareEpoch, pid = project.project_id, controller = new AbortController();
     ai.compareAbort = controller;
     var host = byId('wbAIComparison');
@@ -496,9 +515,19 @@
       if (!current()) return;
       if (candidate.source_project_id !== pid) throw failure('conflict');
       host.replaceChildren();
-      var heading = element('div', 'wb-section-heading');
+      var heading = element('div', 'wb-section-heading wb-ai-candidate-heading');
       var close = button('×', aiClearComparison, 'wb-icon-button'); close.title = '关闭比较'; close.setAttribute('aria-label', '关闭比较');
-      heading.append(element('h2', '', '原片 / 私有候选'), close); host.append(heading);
+      var navigation = element('div', 'wb-ai-candidate-navigation');
+      var previous = button('‹', function () { aiCompare(ai.candidates[ai.candidateIndex - 1]); }, 'wb-icon-button');
+      previous.id = 'wbAICandidatePrevious'; previous.title = '上一个候选'; previous.setAttribute('aria-label', '上一个候选');
+      previous.disabled = ai.candidateIndex <= 0;
+      var position = element('span', 'wb-ai-candidate-position', '候选 ' + (ai.candidateIndex + 1) + ' / ' + ai.candidates.length);
+      position.id = 'wbAICandidatePosition'; position.setAttribute('aria-live', 'polite');
+      var next = button('›', function () { aiCompare(ai.candidates[ai.candidateIndex + 1]); }, 'wb-icon-button');
+      next.id = 'wbAICandidateNext'; next.title = '下一个候选'; next.setAttribute('aria-label', '下一个候选');
+      next.disabled = ai.candidateIndex < 0 || ai.candidateIndex >= ai.candidates.length - 1;
+      navigation.append(previous, position, next);
+      heading.append(element('h2', '', '原片 / 私有候选'), navigation, close); host.append(heading);
       var status = element('p', 'wb-ai-candidate-state', {
         private: '私有候选 · 尚未接受', mismatch: '输出不符合接收规则 · 不可接受',
         accepted: '已接受为新工程', discarded: '已放弃 · 文件保留在私有存储',
@@ -507,6 +536,10 @@
       var facts = element('dl', 'wb-ai-review');
       aiDetail(facts, '实际输出', candidate.actual); aiDetail(facts, '预期输出', candidate.expected);
       aiDetail(facts, '接收检查', candidate.mismatch_codes); host.append(facts);
+      var eligibility = aiCandidateEligibility(candidate);
+      var eligibilityNode = element('p', 'wb-ai-candidate-eligibility', eligibility.text);
+      eligibilityNode.id = 'wbAICandidateEligibility'; eligibilityNode.dataset.state = eligibility.allowed ? 'eligible' : 'blocked';
+      host.append(eligibilityNode);
       var actions = element('div', 'wb-ai-actions'); host.append(actions);
       if (candidate.destination_project_id) {
         actions.append(button('打开新工程', function () { loadProject(candidate.destination_project_id); }));
@@ -516,14 +549,12 @@
       var accept = button('接受为新工程', function () { settle('accept'); }, 'wb-primary');
       var discard = button('放弃候选', function () { settle('discard'); });
       accept.id = 'wbAIAcceptCandidate'; discard.id = 'wbAIDiscardCandidate';
-      accept.disabled = candidate.disposition !== 'private' || !cleanExportProject() || ai.dirty ||
-        project.revision !== candidate.source_project_revision;
+      accept.disabled = !eligibility.allowed;
       discard.disabled = ai.busy;
       var reconcile = button('对账候选状态', function () { aiCompare(id); }); reconcile.id = 'wbAICandidateRefresh';
       actions.append(accept, discard, reconcile);
       async function settle(action) {
-        if (!current() || ai.busy || (action === 'accept' &&
-            (!cleanExportProject() || ai.dirty || project.revision !== candidate.source_project_revision || candidate.disposition !== 'private'))) return;
+        if (!current() || ai.busy || (action === 'accept' && !aiCandidateEligibility(candidate).allowed)) return;
         if (!window.confirm(action === 'accept' ? '将此候选接受为新工程？原工程保持不变。' : '放弃此候选？不会物理删除私有文件。')) return;
         ai.busy = true; accept.disabled = true; discard.disabled = true; reconcile.disabled = true; aiRender();
         var payload = { expected_candidate_revision: candidate.revision }, settledHere = false;
@@ -531,7 +562,7 @@
         try {
           await json('/ai/candidates/' + id + '/' + action, { method: 'POST', json: payload });
           if (current()) {
-            aiClearComparison(); settledHere = true;
+            aiClearComparison(false); settledHere = true;
             aiNotice(action === 'accept' ? '候选已接受为新工程，原工程未修改。' : '候选已放弃，未物理删除文件。');
           }
         } catch (error) {
@@ -543,8 +574,22 @@
       }
       var plan = await aiCandidatePlan(candidate, controller.signal);
       if (!current()) return;
-      var grid = element('div', 'wb-ai-compare-grid'); host.append(grid);
-      var sourcePanel = element('div'), resultPanel = element('div');
+      var viewControls = element('div', 'wb-ai-compare-modes');
+      viewControls.setAttribute('role', 'toolbar'); viewControls.setAttribute('aria-label', '候选比较视图');
+      var grid = element('div', 'wb-ai-compare-grid');
+      function setCompareMode(mode) {
+        if (!['source', 'candidate', 'both'].includes(mode)) mode = 'both';
+        ai.compareMode = mode; grid.dataset.view = mode;
+        viewControls.querySelectorAll('button[data-candidate-view]').forEach(function (node) {
+          node.setAttribute('aria-pressed', String(node.dataset.candidateView === mode));
+        });
+      }
+      [['source', '原片'], ['candidate', '候选'], ['both', '并排']].forEach(function (item) {
+        var control = button(item[1], function () { setCompareMode(item[0]); });
+        control.dataset.candidateView = item[0]; viewControls.append(control);
+      });
+      host.append(viewControls, grid); setCompareMode(ai.compareMode);
+      var sourcePanel = element('div', 'wb-ai-compare-source'), resultPanel = element('div', 'wb-ai-compare-candidate');
       sourcePanel.append(element('h3', '', '原片 · 选定区间'));
       resultPanel.append(element('h3', '', '私有候选 · 隔离模拟，非真实 AI'));
       grid.append(sourcePanel, resultPanel);
@@ -577,6 +622,17 @@
     } catch (error) {
       if (current() && error.name !== 'AbortError') host.append(element('p', '', message(error)));
     }
+  }
+  function aiCandidateEligibility(candidate) {
+    if (candidate.disposition === 'accepted') return { allowed: false, text: '不可接收：此候选已经接受为新工程。' };
+    if (candidate.disposition === 'discarded') return { allowed: false, text: '不可接收：此候选已经放弃，私有文件未被物理删除。' };
+    if (candidate.disposition === 'mismatch') return { allowed: false, text: '不可接收：输出与已确认的时长、画布或静音规则不一致。' };
+    if (candidate.disposition !== 'private' || !candidate.preview_available) return { allowed: false, text: '不可接收：候选当前不可用或无法验证私有预览。' };
+    if (!cleanExportProject()) return { allowed: false, text: '不可接收：工程有未保存修改、保存中状态或版本冲突。' };
+    if (ai.dirty) return { allowed: false, text: '不可接收：手工意图有未保存修改。' };
+    if (project.revision !== candidate.source_project_revision)
+      return { allowed: false, text: '不可接收：工程版本已变化，此候选绑定的是旧版本。' };
+    return { allowed: true, text: '可以接收：候选仍为私有状态，工程与意图版本一致。接受后将创建新工程，原工程保持不变。' };
   }
   function aiMount() {
     var host = element('section', 'wb-ai'); host.setAttribute('aria-label', '提示词编辑');

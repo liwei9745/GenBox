@@ -219,6 +219,83 @@ def candidate_ready(wb, monkeypatch):
     return identity, before, calls
 
 
+def submit_candidate(page):
+    preflight(page)
+    page.locator("#wbAIConfirm").click()
+    expect(page.get_by_role("button", name="比较私有候选", exact=True).last).to_be_visible(timeout=20000)
+
+
+def test_u3_multiple_candidates_navigate_read_only_in_d2_and_release_old_blobs(wb, monkeypatch):
+    page, _, _, errors = wb
+    _, calls = simulated(wb, monkeypatch)
+    submit_candidate(page)
+    page.locator("#wbAIInstruction").fill("Make the jacket blue.")
+    page.locator("#wbAISave").click()
+    expect(page.locator("#wbAIOrigin")).to_have_text("手工填写 · 已保存")
+    submit_candidate(page)
+    expect(page.get_by_role("button", name="比较私有候选", exact=True)).to_have_count(2)
+
+    traffic = []
+    page.on("request", lambda request: traffic.append((request.method, request.url))
+            if "/api/video-workbench/ai/" in request.url else None)
+    page.get_by_role("button", name="比较私有候选", exact=True).first.click()
+    expect(page.locator("#pageWorkbench")).to_have_attribute("data-workspace", "d2")
+    expect(page.locator("#wbAICandidatePosition")).to_have_text("候选 1 / 2")
+    expect(page.locator("#wbAICandidatePrevious")).to_be_disabled()
+    expect(page.locator("#wbAICandidateNext")).to_be_enabled()
+    expect(page.locator("#wbAICandidateEligibility")).to_contain_text("可以接收")
+    expect(page.locator("#wbAIComparison video")).to_have_count(2, timeout=20000)
+    page.locator('[data-candidate-view="source"]').click()
+    expect(page.locator(".wb-ai-compare-grid")).to_have_attribute("data-view", "source")
+    expect(page.locator(".wb-ai-compare-candidate")).not_to_be_visible()
+    page.locator('[data-candidate-view="candidate"]').click()
+    expect(page.locator(".wb-ai-compare-grid")).to_have_attribute("data-view", "candidate")
+    expect(page.locator(".wb-ai-compare-source")).not_to_be_visible()
+    page.locator('[data-candidate-view="both"]').click()
+    expect(page.locator(".wb-ai-compare-grid")).to_have_attribute("data-view", "both")
+    old_urls = page.locator("#wbAIComparison video").evaluate_all("nodes => nodes.map(node => node.src)")
+
+    page.locator("#wbAICandidateNext").click()
+    expect(page.locator("#wbAICandidatePosition")).to_have_text("候选 2 / 2")
+    expect(page.locator("#wbAICandidatePrevious")).to_be_enabled()
+    expect(page.locator("#wbAICandidateNext")).to_be_disabled()
+    expect(page.locator("#wbAIComparison video")).to_have_count(2, timeout=20000)
+    assert page.evaluate("urls => urls.every(url => !wbLiveURLs.has(url))", old_urls)
+    mutation_paths = ("/ai/submissions", "/ai/consents", "/accept", "/discard", "-plans")
+    assert not [(method, url) for method, url in traffic
+                if method == "POST" and any(path in url for path in mutation_paths)]
+    assert calls == ["edit", "edit"]
+    assert not errors
+
+
+def test_u3_candidate_eligibility_explains_unsaved_intent_project_and_stale_revision(wb, monkeypatch):
+    page, _, _, errors = wb
+    candidate_ready(wb, monkeypatch)
+    expect(page.locator("#wbAICandidateEligibility")).to_contain_text("可以接收")
+
+    page.locator('button[data-workspace="a1"]').click()
+    page.locator("#wbAITarget").fill("Unsaved target change")
+    page.get_by_role("button", name="比较私有候选", exact=True).click()
+    expect(page.locator("#wbAICandidateEligibility")).to_contain_text("手工意图有未保存修改")
+    expect(page.locator("#wbAIAcceptCandidate")).to_be_disabled()
+
+    page.reload(wait_until="domcontentloaded")
+    login(page)
+    expect(page.get_by_role("button", name="比较私有候选", exact=True)).to_be_visible(timeout=15000)
+    page.get_by_role("button", name="比较私有候选", exact=True).click()
+    expect(page.locator("#wbAICandidateEligibility")).to_contain_text("可以接收")
+
+    page.locator("#wbProjectTitle").fill("Unsaved project title")
+    page.get_by_role("button", name="比较私有候选", exact=True).click()
+    expect(page.locator("#wbAICandidateEligibility")).to_contain_text("工程有未保存修改")
+    page.locator("#wbSave").click()
+    expect(page.locator("#wbSaveState")).to_contain_text("已保存")
+    page.get_by_role("button", name="比较私有候选", exact=True).click()
+    expect(page.locator("#wbAICandidateEligibility")).to_contain_text("工程版本已变化")
+    expect(page.locator("#wbAIAcceptCandidate")).to_be_disabled()
+    assert not errors
+
+
 @pytest.mark.parametrize("action,width", [("accept", 1440), ("discard", 390)])
 def test_u3_private_preview_adopt_discard_and_source_unchanged(wb, monkeypatch, tmp_path, action, width):
     from test_video_workbench_browser import KEY
