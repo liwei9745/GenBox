@@ -10,7 +10,7 @@ from copy import deepcopy
 import hashlib
 
 
-CATALOG_REVISION = 2
+CATALOG_REVISION = 3
 
 # These are GenBox input guards, not claims about any vendor's maximums.
 LOCAL_INPUT_BOUNDARY = {
@@ -39,6 +39,8 @@ def _entry(
     source_refs,
     notes,
     protocol,
+    capability="understanding",
+    operation="video_understand",
 ):
     profile_id = "cap_" + hashlib.sha256(
         f"catalog:{provider_id}:{model_id}".encode("utf-8")
@@ -47,11 +49,12 @@ def _entry(
         "contract_version": 1,
         "catalog_revision": CATALOG_REVISION,
         "profile_id": profile_id,
-        "adapter_id": "offline_understanding_catalog",
+        "adapter_id": "offline_capability_catalog",
         "provider_id": provider_id,
         "model_id": model_id,
         "endpoint_revision": 0,
-        "operation": "video_understand",
+        "operation": operation,
+        "capability": capability,
         "capability_revision": CATALOG_REVISION,
         "availability": availability,
         "readiness": "unavailable" if availability != "available" else "experimental",
@@ -119,9 +122,9 @@ _CATALOG = (
         provider_id="qwen",
         model_id="qwen-vl-video-candidate",
         availability="blocked",
-        input_modes=("native_video_file", "frame_sequence"),
+        input_modes=("native_video_file", "video_url", "frame_sequence"),
         structured_output="documented_or_model_specific",
-        response_text_path="unknown_provider_response_path",
+        response_text_path="response.output_text_or_content_text",
         file_readiness={"required": "provider_specific", "states": ("unknown",), "submit_before_active": False},
         limits={
             "duration_seconds": "not_verified",
@@ -138,9 +141,9 @@ _CATALOG = (
         ),
         protocol={
             "adapter": "synthetic_only",
-            "submission_modes": ("native_video_file", "frame_sequence"),
+            "submission_modes": ("native_video_file", "video_url", "frame_sequence"),
             "terminal_states": ("completed", "failed", "truncated", "unknown"),
-            "response_text_path": "synthetic.payload.target_description",
+            "response_text_path": "response.output_text_or_content_text",
         },
     ),
     _entry(
@@ -171,6 +174,95 @@ _CATALOG = (
             "terminal_states": ("completed", "failed", "truncated", "unknown"),
             "response_text_path": "synthetic.payload.target_description",
         },
+    ),
+    _entry(
+        provider_id="seedance",
+        model_id="seedance-video-generation-candidate",
+        availability="blocked",
+        input_modes=("text_prompt", "video_url"),
+        structured_output="not_verified",
+        response_text_path="response.video_url",
+        file_readiness={"required": False, "states": (), "submit_before_active": True},
+        limits={
+            "duration_seconds": "not_verified",
+            "size_bytes": "not_verified",
+            "formats": ("video/mp4", "provider_specific"),
+            "frame_sampling": "not_applicable",
+        },
+        pricing={"status": "not_verified", "input_video_usd_per_1m": None, "output_usd_per_second": None},
+        retention={"status": "not_verified", "region": "not_verified", "url_ttl": "not_verified"},
+        source_refs=("volcengine_seedance_video_generation_2026-09-24",),
+        notes=(
+            "Generation candidate only; success URL, expiry and download lifecycle are synthetic evidence targets.",
+            "Generation does not imply video editing and no editing profile is registered.",
+        ),
+        protocol={
+            "adapter": "synthetic_only",
+            "submission_modes": ("text_prompt", "video_url"),
+            "terminal_states": ("queued", "running", "cancelled", "succeeded", "failed", "unknown"),
+            "success_fields": ("video_url", "expires_at"),
+        },
+        capability="generation",
+        operation="video_generate",
+    ),
+    _entry(
+        provider_id="minimax",
+        model_id="minimax-h3-context-ir-candidate",
+        availability="blocked",
+        input_modes=("prompt_context", "video_url", "frame_sequence"),
+        structured_output="documented_or_model_specific",
+        response_text_path="response.output_text_or_content_text",
+        file_readiness={"required": False, "states": (), "submit_before_active": True},
+        limits={
+            "duration_seconds": "not_verified",
+            "size_bytes": "not_verified",
+            "formats": ("video/mp4", "provider_specific"),
+            "frame_sampling": "provider_specific",
+        },
+        pricing={"status": "not_verified", "input_video_usd_per_1m": None, "output_usd_per_1m": None},
+        retention={"status": "not_verified", "region": "not_verified"},
+        source_refs=("minimax_h3_context_ir_2026-09-24",),
+        notes=(
+            "Context-IR is a multimodal prompt/context understanding candidate only.",
+            "Editing remains blocked and no video-generation behavior is inferred from this profile.",
+        ),
+        protocol={
+            "adapter": "synthetic_only",
+            "submission_modes": ("prompt_context", "video_url", "frame_sequence"),
+            "terminal_states": ("completed", "failed", "unknown"),
+        },
+        capability="understanding",
+        operation="video_understand",
+    ),
+    _entry(
+        provider_id="minimax",
+        model_id="minimax-h3-video-generation-candidate",
+        availability="blocked",
+        input_modes=("text_prompt", "video_url"),
+        structured_output="not_verified",
+        response_text_path="response.video_url",
+        file_readiness={"required": False, "states": (), "submit_before_active": True},
+        limits={
+            "duration_seconds": "not_verified",
+            "size_bytes": "not_verified",
+            "formats": ("video/mp4", "provider_specific"),
+            "frame_sampling": "not_applicable",
+        },
+        pricing={"status": "not_verified", "input_video_usd_per_1m": None, "output_usd_per_second": None},
+        retention={"status": "not_verified", "region": "not_verified", "url_ttl": "not_verified"},
+        source_refs=("minimax_h3_video_generation_2026-09-24",),
+        notes=(
+            "H3 video generation candidate only; editing remains blocked/unverified.",
+            "No output URL is treated as durable or downloadable without explicit expiry evidence.",
+        ),
+        protocol={
+            "adapter": "synthetic_only",
+            "submission_modes": ("text_prompt", "video_url"),
+            "terminal_states": ("queued", "running", "cancelled", "succeeded", "failed", "unknown"),
+            "success_fields": ("video_url", "expires_at"),
+        },
+        capability="generation",
+        operation="video_generate",
     ),
     _entry(
         provider_id="openai",
@@ -236,8 +328,8 @@ def capability_catalog():
     return deepcopy(_CATALOG)
 
 
-def catalog_preflight(provider_id, model_id):
-    """Evaluate one user-selected entry without selecting a fallback model."""
+def catalog_preflight(provider_id, model_id, capability=None):
+    """Evaluate one selected model/capability without selecting a fallback."""
     matches = [
         item for item in _CATALOG
         if item["provider_id"] == provider_id and item["model_id"] == model_id
@@ -252,15 +344,23 @@ def catalog_preflight(provider_id, model_id):
             "automatic_fallback": False,
         }
     entry = matches[0]
-    allowed = entry["availability"] == "available"
-    return {
+    capability_matches = capability is None or entry["capability"] == capability
+    allowed = entry["availability"] == "available" and capability_matches
+    result = {
         "provider_id": provider_id,
         "model_id": model_id,
         "allowed": allowed,
         "availability": entry["availability"],
-        "reason": None if allowed else "missing_or_unverified_evidence",
+        "reason": (
+            None if allowed else
+            "capability_mismatch" if not capability_matches else
+            "missing_or_unverified_evidence"
+        ),
         "automatic_fallback": False,
     }
+    if capability is not None:
+        result["capability"] = entry["capability"]
+    return result
 
 
 def default_profiles_unchanged(flow):

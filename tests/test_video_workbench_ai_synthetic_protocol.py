@@ -4,8 +4,11 @@ import pytest
 
 from video_workbench.ai.contracts import AIContractError
 from video_workbench.ai.synthetic_protocol import (
+    SyntheticGenerationSession,
     SyntheticProtocolSession,
+    build_generation_request,
     build_synthetic_request,
+    generation_event,
     synthetic_event,
     validate_video_boundary,
 )
@@ -115,3 +118,68 @@ def test_event_digest_mismatch_never_selects_a_result():
             state="completed", request_digest="sha256:" + "0" * 64,
             suggestion=suggestion(),
         ))
+
+
+def test_qwen_video_url_and_frame_sequence_keep_structured_text_contract():
+    for mode in ("video_url", "frame_sequence"):
+        request = build_synthetic_request(
+            "qwen", "qwen-vl-video-candidate", media=MEDIA,
+            prompt="输出结构化目标描述", input_mode=mode,
+        )
+        assert request["capability"] == "understanding"
+        assert request["input_mode"] == mode
+        assert request["network"] == "disabled"
+
+
+def test_minimax_context_ir_is_understanding_only_and_editing_is_rejected():
+    request = build_synthetic_request(
+        "minimax", "minimax-h3-context-ir-candidate", media=MEDIA,
+        prompt="理解上下文", input_mode="prompt_context",
+    )
+    assert request["capability"] == "understanding"
+    with pytest.raises(AIContractError):
+        build_synthetic_request(
+            "minimax", "minimax-h3-context-ir-candidate", media=MEDIA,
+            prompt="编辑视频", input_mode="prompt_context", capability="editing",
+        )
+
+
+def test_seedance_async_states_url_expiry_and_download_failures_stay_private():
+    request = build_generation_request(
+        "seedance", "seedance-video-generation-candidate", prompt="生成短片",
+    )
+    session = SyntheticGenerationSession("seedance", "seedance-video-generation-candidate", request)
+    assert session.submit()["state"] == "queued"
+    for state in ("running", "cancelled", "failed", "unknown"):
+        reason = "synthetic_" + state if state in {"cancelled", "failed", "unknown"} else None
+        result = session.apply(generation_event(
+            state=state, request_digest=session.request_digest,
+            reason_code=reason,
+        ), now=100)
+        assert result["state"] == state
+        assert result["automatic_retry"] is False
+    succeeded = session.apply(generation_event(
+        state="succeeded", request_digest=session.request_digest,
+        video_url="https://synthetic.invalid/seedance.mp4", expires_at=200,
+    ), now=100)
+    assert succeeded["state"] == "succeeded"
+    assert succeeded["disposition"] == "private_candidate"
+    assert session.download(now=150, outcome="failed")["state"] == "download_failed"
+    assert session.download(now=201)["state"] == "expired"
+
+
+def test_generation_submit_is_single_use_and_expired_success_is_not_success():
+    request = build_generation_request(
+        "minimax", "minimax-h3-video-generation-candidate", prompt="生成视频",
+        media=MEDIA,
+    )
+    session = SyntheticGenerationSession("minimax", "minimax-h3-video-generation-candidate", request)
+    session.submit()
+    with pytest.raises(AIContractError):
+        session.submit()
+    expired = session.apply(generation_event(
+        state="succeeded", request_digest=session.request_digest,
+        video_url="https://synthetic.invalid/minimax.mp4", expires_at=50,
+    ), now=50)
+    assert expired["state"] == "expired"
+    assert expired["automatic_fallback"] is False

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
+import time
 
 from . import records
 from .contracts import AIContractError
@@ -18,10 +19,12 @@ from .understanding import MAX_RESPONSE, parse_suggestion
 MAX_VIDEO_BYTES = 8 * 1024 * 1024
 MAX_VIDEO_SECONDS = 10
 SUPPORTED_PROVIDERS = {
-    "qwen": {"modes": {"native_video_file", "frame_sequence"}},
+    "qwen": {"modes": {"native_video_file", "video_url", "frame_sequence"}},
     "doubao": {"modes": {"file_id", "video_url"}},
+    "minimax": {"modes": {"prompt_context", "video_url", "frame_sequence"}},
 }
 TERMINAL_STATES = {"completed", "failed", "truncated", "unknown"}
+GENERATION_STATES = {"queued", "running", "cancelled", "succeeded", "failed", "unknown"}
 
 
 def _reject(field: str):
@@ -86,6 +89,7 @@ def build_synthetic_request(
     input_mode: str,
     duration_seconds: int | float = 1,
     remote_state: str | None = None,
+    capability: str = "understanding",
 ) -> dict:
     """Build a redacted, deterministic test envelope for one selected model.
 
@@ -93,7 +97,7 @@ def build_synthetic_request(
     for Doubao's ACTIVE-gated file/url simulation; it is not a real remote
     handle or URL.
     """
-    if provider_id not in SUPPORTED_PROVIDERS:
+    if provider_id not in SUPPORTED_PROVIDERS or capability != "understanding":
         _reject("provider_id")
     if type(model_id) is not str or not model_id.strip():
         _reject("model_id")
@@ -106,13 +110,53 @@ def build_synthetic_request(
         if remote_state != "ACTIVE":
             _reject("remote_state")
     return {
-        "protocol": "wsp7.synthetic.video_understand.v1",
+        "protocol": "wsp8.synthetic.video_understand.v1",
+        "capability": capability,
         "provider_id": provider_id,
         "model_id": model_id,
         "input_mode": input_mode,
         "media": boundary,
         "prompt": prompt,
         "remote_state": "ACTIVE" if provider_id == "doubao" else None,
+        "network": "disabled",
+        "retry": False,
+        "fallback": False,
+        "model_switch": False,
+    }
+
+
+def build_generation_request(
+    provider_id: str,
+    model_id: str,
+    *,
+    prompt: str,
+    media: bytes | None = None,
+    input_mode: str = "text_prompt",
+    duration_seconds: int | float = 1,
+) -> dict:
+    """Build a redacted local generation envelope; no URL or media is sent."""
+    allowed = {
+        ("seedance", "seedance-video-generation-candidate"),
+        ("minimax", "minimax-h3-video-generation-candidate"),
+    }
+    if (provider_id, model_id) not in allowed:
+        _reject("generation_capability")
+    if type(prompt) is not str or not prompt.strip() or len(prompt) > 8000:
+        _reject("prompt")
+    if input_mode not in {"text_prompt", "video_url"}:
+        _reject("input_mode")
+    boundary = None
+    if media is not None:
+        boundary = validate_video_boundary(media, duration_seconds=duration_seconds)
+    return {
+        "protocol": "wsp8.synthetic.video_generate.v1",
+        "capability": "generation",
+        "provider_id": provider_id,
+        "model_id": model_id,
+        "input_mode": input_mode,
+        "prompt": prompt,
+        "media": boundary,
+        "audio": "silent_only",
         "network": "disabled",
         "retry": False,
         "fallback": False,
@@ -201,5 +245,93 @@ def synthetic_event(*, state: str, request_digest: str, suggestion: dict | None 
         "state": state,
         "request_digest": request_digest,
         "payload": payload,
+        "reason_code": reason_code,
+    }
+
+
+def normalize_generation_event(event: dict, *, expected_request_digest: str) -> dict:
+    """Validate a local async generation event and never dereference its URL."""
+    required = {"state", "request_digest", "video_url", "expires_at", "reason_code"}
+    if type(event) is not dict or set(event) != required:
+        _reject("generation_event")
+    if event["request_digest"] != expected_request_digest:
+        _reject("generation_request_digest")
+    state = event["state"]
+    if state not in GENERATION_STATES:
+        _reject("generation_state")
+    url, expires_at, reason = event["video_url"], event["expires_at"], event["reason_code"]
+    if url is not None and (type(url) is not str or not url.startswith("https://synthetic.invalid/")):
+        _reject("generation_video_url")
+    if expires_at is not None and (type(expires_at) not in (int, float) or expires_at <= 0):
+        _reject("generation_expiry")
+    if state == "succeeded":
+        if url is None or expires_at is None or reason is not None:
+            _reject("generation_event")
+    elif state in {"queued", "running"}:
+        if url is not None or expires_at is not None or reason is not None:
+            _reject("generation_event")
+    elif state in {"cancelled", "failed", "unknown"}:
+        if url is not None or expires_at is not None or type(reason) is not str or not reason:
+            _reject("generation_event")
+    return {"state": state, "video_url": url, "expires_at": expires_at, "reason_code": reason}
+
+
+@dataclass
+class SyntheticGenerationSession:
+    """Single-submit async generation fixture with private result disposition."""
+
+    provider_id: str
+    model_id: str
+    request: dict
+    submitted: bool = False
+    submit_calls: int = 0
+    poll_calls: int = 0
+    result: dict | None = None
+
+    @property
+    def request_digest(self) -> str:
+        return records.digest(self.request)
+
+    def submit(self) -> dict:
+        self.submit_calls += 1
+        if self.submitted:
+            raise AIContractError("stale_profile", "synthetic_generation_replay")
+        self.submitted = True
+        return {"state": "queued", "request_digest": self.request_digest, "automatic_retry": False}
+
+    def apply(self, event: dict, *, now: float | None = None) -> dict:
+        self.poll_calls += 1
+        normalized = normalize_generation_event(event, expected_request_digest=self.request_digest)
+        now = time.time() if now is None else now
+        if normalized["state"] != "succeeded":
+            self.result = {"state": normalized["state"], "reason_code": normalized["reason_code"]}
+            return {**self.result, "automatic_retry": False, "automatic_fallback": False}
+        if now >= normalized["expires_at"]:
+            self.result = {"state": "expired", "reason_code": "video_url_expired"}
+            return {**self.result, "automatic_retry": False, "automatic_fallback": False}
+        self.result = {
+            "state": "succeeded", "video_url": normalized["video_url"],
+            "expires_at": normalized["expires_at"], "disposition": "private_candidate",
+        }
+        return {**self.result, "automatic_retry": False, "automatic_fallback": False}
+
+    def download(self, *, now: float | None = None, outcome: str = "ok") -> dict:
+        now = time.time() if now is None else now
+        if not self.result or self.result.get("state") != "succeeded":
+            return {"state": "download_unavailable", "automatic_retry": False}
+        if now >= self.result["expires_at"]:
+            return {"state": "expired", "reason_code": "video_url_expired", "automatic_retry": False}
+        if outcome != "ok":
+            return {"state": "download_failed", "reason_code": "synthetic_download_failed", "automatic_retry": False}
+        return {"state": "private_candidate_ready", "disposition": "private_candidate", "automatic_retry": False}
+
+
+def generation_event(*, state: str, request_digest: str, video_url: str | None = None,
+                     expires_at: float | None = None, reason_code: str | None = None) -> dict:
+    return {
+        "state": state,
+        "request_digest": request_digest,
+        "video_url": video_url,
+        "expires_at": expires_at,
         "reason_code": reason_code,
     }

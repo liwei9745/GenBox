@@ -1,5 +1,27 @@
 # Current Project Status
 
+## WSP-8 Provider Capability Conformance / 2026-09-24
+
+- **LOCAL / IMPLEMENTED:** 能力目录现在按 `provider/model/capability` 独立描述。
+  新增 Qwen understanding、Seedance generation、MiniMax-H3 Context-IR
+  understanding 和 H3 generation 候选；没有登记 editing 能力。
+- **PROTOCOL:** Qwen 合成理解覆盖视频 URL、帧序列、结构化文本响应；Seedance
+  与 H3 合成生成覆盖 queued/running/cancelled/succeeded/failed/unknown、
+  成功 URL、URL 过期和下载失败。未知、过期或不匹配都不会成功。
+- **BOUNDARY:** 所有候选保持 `blocked`，因为协议、价格、区域、留存、清理和
+  账户侧停止证据不足。统一输入仍为完整静音 H.264 MP4、≤8 MiB、≤10 秒、
+  `preserve_source=true`；无隐式抽帧、转码、混音、重试、回退或模型切换。
+- **TESTS / VERIFIED:** WSP-8 两个专项文件通过 **24 tests in 1.44s**；结果由
+  作者收集，不是独立审计。本轮 `compileall` 与 `git diff --check` 同样通过。
+- **SECURITY / DELIVERY:** 未读取真实 Key、未发送请求、未启用 Provider、未上传
+  私人素材、未产生费用，原工程和私有候选边界不变。
+- **CHECKPOINT:** 已保存本地提交（仅 WSP-8 源码、测试和文档；未包含
+  `.loopx/` 或四个 `tmp-debug-media*` 目录）。恢复时以当前 HEAD 为准。
+- **EVIDENCE:** 详见 `docs/VIDEO-WORKBENCH-WSP8-CAPABILITY-CONFORMANCE.md`
+  与 `docs/VIDEO-WORKBENCH-WSP8-RECOVERY.md`。
+- **RESUME:** 真实接入前必须为一个明确的 provider/model/capability 补齐独立
+  官方与账户侧证据，并取得新的精确一次性授权；不要重做 WSP-1 至 WSP-7。
+
 ## WSP-7 国产视频模型能力目录与合成协议适配 / 2026-09-24
 
 - **LOCAL / IMPLEMENTED:** 新增模型无关的 Qwen/Doubao 能力目录投影与纯离线

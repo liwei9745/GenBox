@@ -266,6 +266,22 @@ credentials, network calls, production registration or billing. See
 `docs/VIDEO-WORKBENCH-WSP7-CAPABILITY-EVIDENCE.md` and
 `docs/VIDEO-WORKBENCH-WSP7-RECOVERY.md`.
 
+### WSP-8 — Provider Capability Conformance
+
+WSP-8 makes capability selection explicit at the
+`provider/model/capability` level. Qwen is recorded only as an understanding
+candidate with video URL, frame-sequence, structured-output and text-response
+evidence slots. Seedance is recorded only as a generation candidate with
+asynchronous state and expiring-output-URL slots. MiniMax-H3 Context-IR and H3
+video generation are separate profiles; neither implies editing.
+
+The offline conformance adapter keeps every candidate `blocked` until protocol,
+price, region, retention, cleanup and account-stop evidence is complete. It
+tests the shared silent H.264 MP4 boundary, one selected capability at a time,
+single submission, no retry/fallback/model switch, explicit unknown/expired
+handling and private-candidate disposition. It never extracts frames,
+transcodes, mixes audio, sends a request or changes `preserve_source`.
+
 ## WSP-1 Acceptance Evidence
 
 - Targeted responsive and workspace regression: `10 passed in 31.72s`.

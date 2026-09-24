@@ -9,10 +9,10 @@ from video_workbench.ai.understanding_catalog import (
 def test_catalog_contains_requested_layers_without_default_fallback():
     entries = capability_catalog()
     assert {entry["provider_id"] for entry in entries} == {
-        "google", "qwen", "doubao", "openai", "glm", "minimax",
+        "google", "qwen", "doubao", "openai", "glm", "minimax", "seedance",
     }
     assert all(entry["automatic_fallback"] is False for entry in entries)
-    assert all(entry["operation"] == "video_understand" for entry in entries)
+    assert {entry["operation"] for entry in entries} == {"video_understand", "video_generate"}
 
 
 def test_gemini_protocol_is_recorded_but_video_price_is_not_inferred_from_text():
@@ -45,11 +45,24 @@ def test_domestic_entries_expose_synthetic_protocol_without_becoming_callable():
     entries = {item["provider_id"]: item for item in capability_catalog()}
     assert entries["qwen"]["synthetic_only"] is True
     assert entries["qwen"]["synthetic_protocol"]["submission_modes"] == (
-        "native_video_file", "frame_sequence",
+        "native_video_file", "video_url", "frame_sequence",
     )
     assert entries["doubao"]["synthetic_only"] is True
     assert entries["doubao"]["synthetic_protocol"]["required_ready_state"] == "ACTIVE"
     assert entries["qwen"]["availability"] == entries["doubao"]["availability"] == "blocked"
+
+
+def test_wsp8_generation_and_context_profiles_are_separate_and_editing_is_absent():
+    entries = capability_catalog()
+    seedance = next(item for item in entries if item["provider_id"] == "seedance")
+    context = next(item for item in entries if item["model_id"] == "minimax-h3-context-ir-candidate")
+    generation = next(item for item in entries if item["model_id"] == "minimax-h3-video-generation-candidate")
+    assert seedance["capability"] == "generation"
+    assert seedance["operation"] == "video_generate"
+    assert context["capability"] == "understanding"
+    assert generation["capability"] == "generation"
+    assert all(item["capability"] != "editing" for item in entries)
+    assert catalog_preflight("seedance", seedance["model_id"], "editing")["reason"] == "capability_mismatch"
 
 
 def test_preflight_never_switches_model_and_rejects_unavailable_entries():
