@@ -225,6 +225,7 @@
   color: var(--accent, #007aff); border-color: color-mix(in srgb, var(--accent, #007aff) 35%, var(--wb-border));
   background: var(--accent-light, #eef5ff);
 }
+#pageWorkbench .wb-e1-stages .wb-workspace-button[aria-current="step"] strong { color: var(--accent, #007aff); }
 #pageWorkbench .wb-workspace-hint { flex: 1 1 auto; min-width: 120px; color: var(--wb-muted); font-size: 10px; text-align: right; }
 #pageWorkbench .wb-e1-stages { display: none; }
 #pageWorkbench[data-workspace="e1"] .wb-workspace-hint { display: none; }

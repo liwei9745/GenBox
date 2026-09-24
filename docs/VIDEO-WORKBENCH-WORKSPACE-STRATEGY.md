@@ -198,6 +198,16 @@ Implemented locally on 2026-09-24 as an offline guidance layer:
   layout fallback. No DTO, storage path, Provider, dependency, audio behavior
   or `preserve_source` semantics changed.
 
+Stage semantics closeout on 2026-09-24:
+
+- The three reversible stage buttons expose `aria-current="step"` for the
+  active stage and `aria-controls` for the existing source, intent or result
+  region. This keeps keyboard and assistive-technology users oriented without
+  adding another workflow state.
+- The closeout is local presentation/accessibility work only. It does not
+  alter preflight eligibility, consent, submission, task reconciliation,
+  candidate privacy or acceptance rules.
+
 Focused evidence: `tests/test_video_workbench_workspace_browser.py` passed `9`
 tests; `tests/test_video_workbench_ai_browser.py`
 `tests/test_video_workbench_ai_candidate_api.py` passed `34` tests combined;

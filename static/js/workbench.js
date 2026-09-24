@@ -802,7 +802,11 @@
     if (!['source', 'intent', 'review'].includes(name)) return;
     e1Stage = name; root.dataset.e1Stage = name;
     root.querySelectorAll('[data-e1-stage]').forEach(function (node) {
-      if (node.tagName === 'BUTTON') node.setAttribute('aria-pressed', String(node.dataset.e1Stage === name));
+      if (node.tagName === 'BUTTON') {
+        var current = node.dataset.e1Stage === name;
+        node.setAttribute('aria-pressed', String(current));
+        node.setAttribute('aria-current', current ? 'step' : 'false');
+      }
     });
     renderE1Guide();
   }
@@ -1182,9 +1186,9 @@
           </div>
           <span id="wbWorkspaceHint" class="wb-workspace-hint">素材、主预览与 AI 编辑并行</span>
           <div class="wb-e1-stages" role="toolbar" aria-label="渐进工作区任务">
-            <button type="button" class="wb-workspace-button" data-e1-stage="source" aria-pressed="true">准备素材</button>
-            <button type="button" class="wb-workspace-button" data-e1-stage="intent" aria-pressed="false">描述与预检</button>
-            <button type="button" class="wb-workspace-button" data-e1-stage="review" aria-pressed="false">审阅结果</button>
+            <button type="button" class="wb-workspace-button" data-e1-stage="source" aria-pressed="true" aria-current="step" aria-controls="wbAISourceStageTitle">准备素材</button>
+            <button type="button" class="wb-workspace-button" data-e1-stage="intent" aria-pressed="false" aria-current="false" aria-controls="wbAIInstructionStageTitle">描述与预检</button>
+            <button type="button" class="wb-workspace-button" data-e1-stage="review" aria-pressed="false" aria-current="false" aria-controls="wbAIResultStageTitle">审阅结果</button>
           </div>
         </div>
         <div id="wbAuth" class="wb-auth" hidden><span>工作台需要管理员登录。</span><button type="button" id="wbLogin" class="wb-button">登录</button><button type="button" id="wbRetry" class="wb-button">重新连接</button></div>

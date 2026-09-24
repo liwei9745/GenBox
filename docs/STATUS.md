@@ -30,6 +30,19 @@
   commit, re-running the two focused test commands, and leaving live evidence
   for a separately authorized package.
 
+### WSP-5 E1 Stage Semantics Closeout / 2026-09-24
+
+- **LOCAL / IMPLEMENTED:** the three reversible E1 stage controls now expose
+  `aria-current="step"` for the active stage and `aria-controls` for the
+  corresponding existing content region. This is presentation/accessibility
+  metadata only; stage switching remains client-side and zero-POST.
+- **TESTS / VERIFIED:** the affected workspace browser suite passed **9**;
+  `node --check static/js/workbench.js` and `git diff --check` passed. This is
+  an author-run check, not an independent audit.
+- **RESUME:** use `docs/VIDEO-WORKBENCH-WSP5-RECOVERY.md`. Do not rerun the
+  superseded 29-second LoopX Todo validation hook. The full repository
+  regression remains an independent environment gate.
+
 ## WSP-4 D1/A2 Specialist Refinement / 2026-09-24
 
 - **LOCAL / IMPLEMENTED:** D1 now derives a current picture-shot position from

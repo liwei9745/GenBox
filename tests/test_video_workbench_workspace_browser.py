@@ -92,12 +92,21 @@ def test_workspace_presets_switch_without_submitting_or_replacing_state(wb):
     assert page.locator("#wbManualTools").evaluate("node => node.open") is False
     expect(page.locator(".wb-ai-source-stage")).to_be_visible()
     expect(page.locator(".wb-ai-instruction-stage")).not_to_be_visible()
+    expect(page.locator('button[data-e1-stage="source"]')).to_have_attribute(
+        "aria-current", "step"
+    )
     page.locator('button[data-e1-stage="intent"]').click()
     expect(page.locator(".wb-ai-source-stage")).not_to_be_visible()
     expect(page.locator(".wb-ai-instruction-stage")).to_be_visible()
     expect(page.locator(".wb-ai-run-stage")).to_be_visible()
+    expect(page.locator('button[data-e1-stage="intent"]')).to_have_attribute(
+        "aria-current", "step"
+    )
     page.locator('button[data-e1-stage="review"]').click()
     expect(page.locator(".wb-ai-result-stage")).to_be_visible()
+    expect(page.locator('button[data-e1-stage="review"]')).to_have_attribute(
+        "aria-controls", "wbAIResultStageTitle"
+    )
 
     assert page.evaluate(
         "localStorage.getItem('genbox.workbench.v1.workspace')"
