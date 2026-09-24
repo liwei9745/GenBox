@@ -63,7 +63,7 @@ WSP-9 专项：
 python -m pytest -q tests/test_video_workbench_wsp9_capability_selection.py
 ```
 
-结果：**5 passed in 7.89s，exit 0**。
+结果：**5 passed in 8.41s，exit 0**。
 
 受影响回归：
 

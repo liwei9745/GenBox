@@ -14,7 +14,7 @@
   不变，原工程不变。
 - **BOUNDARY:** 完整静音 H.264 MP4、≤8 MiB、≤10 秒、`preserve_source=true`、
   现有音频范围保持不变；无隐式抽帧、转码、混音、Key、Provider、网络或费用。
-- **TESTS / VERIFIED:** WSP-9 专项 **5 passed in 7.89s**；受影响 API/工作区回归
+- **TESTS / VERIFIED:** WSP-9 专项 **5 passed in 8.41s**；受影响 API/工作区回归
   **21 passed in 34.92s**；结果由作者收集，不是独立审计。compileall 与
   `git diff --check` 在本包收口时复核。
 - **EVIDENCE:** 详见 `docs/VIDEO-WORKBENCH-WSP9-CAPABILITY-SELECTION.md` 和
