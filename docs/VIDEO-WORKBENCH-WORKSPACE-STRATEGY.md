@@ -215,7 +215,31 @@ tests; `tests/test_video_workbench_ai_browser.py`
 author-run local checks, not an independent audit. Full-repository regression
 remains pending the established timeline-performance memory gate.
 
-### WSP-6 — Separately Authorized Live Evidence
+### WSP-6 — Offline Preflight And Separately Authorized Live Evidence
+
+WSP-6 first closes the offline evidence gate before any live understanding call.
+The first catalog candidate remains `google/gemini-3.8-flash`; the product
+envelope is a complete silent H.264 MP4, at most 10 seconds and 8 MiB, with no
+implicit trim, transcode, mix or `preserve_source` change. The controlled path
+is fixed-model/fixed-protocol, bounded and no-retry. `ACTIVE` readiness,
+response text parsing, terminal failures, truncation and unknown state must be
+explicit; refresh or disconnect only reconciles existing records.
+
+The recorded Gemini text prices are `$0.75/1M` input and `$3.75/1M` output
+including thinking through the recorded 2026-12-31 validity date. A separate
+Gemini video-input price is still unknown, so the gate rejects a real call and
+never copies text pricing into the video field. The understanding channel keeps
+an independent `$5` application cap; it is not combined with W3-5 or
+video-generation budgets. `verified`, counters and code caps are evidence or
+admission fields, not billing guarantees.
+
+Account-side project/region/tier availability, explicit video pricing and a
+spend cap or equivalent hard-stop remain required before a fresh exact
+authorization can be considered. UA-3 is not implied by analysis acceptance.
+The three existing UA-2 credential/cost-gate, catalog and transport suites
+passed **69 tests in 2.99s** on 2026-09-24. This is author-collected evidence,
+not an independent audit. See `docs/VIDEO-WORKBENCH-WSP6-PREFLIGHT-EVIDENCE.md`
+and `docs/VIDEO-WORKBENCH-WSP6-RECOVERY.md` for the matrix and stop conditions.
 
 Only after offline workspace acceptance may a separately approved provider
 attempt supply real latency, output and failure evidence. Live transport,
@@ -242,11 +266,14 @@ independent UI audit and it does not validate a real model.
 
 ## Resume
 
-WSP-1 through WSP-5 are locally accepted with focused evidence. The latest
-frozen source still needs one full regression after at least `3 GB` physical
-memory is available; do not repeat older frozen-source runs merely to advance a
+WSP-1 through WSP-5 are locally accepted with focused evidence, and WSP-6 is
+offline-only with the live evidence gate still closed. The latest frozen source
+still needs one full regression after at least `3 GB` physical memory is
+available; do not repeat older frozen-source runs merely to advance a
 checkpoint. E1 remains a guided view of the same workflow, not a second
 implementation. It may recommend the next user action, but cannot grant
 consent, submit automatically, fabricate AI availability or hide unknown task
-state. Do not add a Provider, DTO, storage path, dependency, audio behavior or
-live call as part of this UI package.
+state. Before any live understanding attempt, re-check the WSP-6 price,
+account-hard-stop and exact-authorization evidence. Do not add a Provider, DTO,
+storage path, dependency, audio behavior or live call without that separate
+approval.

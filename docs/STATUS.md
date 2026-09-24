@@ -1,5 +1,31 @@
 # Current Project Status
 
+## WSP-6 真实调用前离线预检与证据收口 / 2026-09-24
+
+- **LOCAL / COMPLETE:** WSP-5 E1 已完整通过，WSP-6 仅完成协议、输入边界、
+  费用门禁、账户材料和一次性授权边界的离线收口。详见
+  `docs/VIDEO-WORKBENCH-WSP6-PREFLIGHT-EVIDENCE.md` 与
+  `docs/VIDEO-WORKBENCH-WSP6-RECOVERY.md`。
+- **PROTOCOL:** 首个理解候选仍为 `google/gemini-3.8-flash`。完整静音
+  H.264 MP4、≤10 秒、≤8 MiB、不转码/裁剪/混音；文件协议要求提交前
+  观察到 `ACTIVE`。未知任务、失败或截断只进入可见的待对账状态，不重试、
+  不切换模型、不自动重提。
+- **COST GATE:** 文本输入 `$0.75/1M`、文本输出 `$3.75/1M`（含 thinking，
+  有效期记录至 2026-12-31）已记录；Gemini 视频输入独立价格仍未知，禁止
+  复制文本价格。理解通道独立使用 `$5` 代码上限，不与 W3-5 或视频生成
+  预算共用。`verified` 和应用计数都不是账单保证。
+- **TESTS / VERIFIED:** 三个现有 UA-2 离线专项文件通过 **69 tests in
+  2.99s**。覆盖凭据缺失/单次读取、标记重放与写入失败、脱敏、费用证据
+  缺失/超限、模型目录和有界无重试传输。结果由作者收集，不是独立审计。
+- **BOUNDARY:** 没有读取真实 Key、启用 Provider、发送请求、上传私人素材或
+  产生费用；没有新增 DTO、存储、依赖、音频能力或改变 `preserve_source`。
+  四个 `tmp-debug-media*` 目录保留。
+- **BLOCKER:** 真实调用仍缺独立的视频输入价格类别、账户侧 spend cap/硬停止、
+  当前项目/区域/层级证据和新的精确一次性授权。因此不能申请或执行真实理解
+  调用，UA-3 仍未开始。
+- **RESUME:** 继续时先运行 WSP-6 三文件专项测试和文档检查；不要重跑旧的
+  WSP-5 29 秒 Todo 钩子，不要把离线通过写成线上成功。
+
 ## WSP-5 E1 Progressive Guided Journey / 2026-09-24
 
 - **LOCAL / IMPLEMENTED:** E1 now presents a truthful, reversible next-step
