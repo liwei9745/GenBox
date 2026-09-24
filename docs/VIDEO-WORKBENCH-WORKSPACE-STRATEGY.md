@@ -128,6 +128,23 @@ Bind the existing authenticated original/private-candidate comparison to the
 D2 composition. Add candidate navigation and clear accept/discard affordances
 without adding candidate storage or automatic adoption.
 
+Implemented locally on 2026-09-24 at functional source `1e8a5b6`:
+
+- Candidate navigation is derived from existing task results and is not
+  persisted separately. Previous/next changes perform only existing reads and
+  release old browser Blob URLs.
+- Opening a candidate selects D2 for the current review without overwriting the
+  persisted default workspace. Source-only, candidate-only and side-by-side
+  modes share the same authenticated comparison state.
+- Eligibility copy names the blocking state before accept: unavailable or
+  mismatch, unsaved project, unsaved intent, stale project revision, already
+  accepted or already discarded. Accept/discard confirmation, source-project
+  immutability, private disposition and read-only reconciliation are unchanged.
+- Focused evidence is `24` AI browser tests, `10` candidate API tests and `5`
+  workspace browser tests, all passing. Author static review is not an
+  independent audit. The full repository run remains pending because available
+  memory was below the accepted performance-test floor before invocation.
+
 ### WSP-4 — D1 And A2 Specialist Refinement
 
 Refine D1 only for multi-clip/source-range preparation and A2 only for source,
@@ -167,9 +184,10 @@ independent UI audit and it does not validate a real model.
 
 ## Resume
 
-WSP-1 is locally accepted. WSP-2 now has local presentation acceptance for the
-preview viewport and the A1 prompt/preflight path. Continue with WSP-3 by
-strengthening D2 candidate navigation and explicit accept/discard presentation.
-Treat A2 and D1 as specialist surfaces and E1 as a view of the same workflow,
-not a second implementation. Do not add a Provider, DTO, storage path,
-dependency, audio behavior or live call as part of those UI packages.
+WSP-1 and WSP-2 are locally accepted. WSP-3 implementation and focused
+verification are complete at source `1e8a5b6`; its final repository gate is the
+single pending full regression after at least `3 GB` physical memory is
+available. After that result is recorded, continue with WSP-4 only as a bounded
+D1/A2 specialist refinement. Treat E1 as a view of the same workflow, not a
+second implementation. Do not add a Provider, DTO, storage path, dependency,
+audio behavior or live call as part of those UI packages.

@@ -1,5 +1,58 @@
 # W3-4 Offline UI Evidence
 
+## WSP-3 D2 Candidate Review Addendum — 2026-09-24
+
+Functional source `1e8a5b6415281fc2c5d2bfa8af2f42370ae4b761` extends the
+already accepted offline comparison surface without changing the W3-4 API or
+storage contract:
+
+- current-project task results are the sole candidate directory;
+- D2 shows previous/next navigation and `n / total` position;
+- source-only, candidate-only and side-by-side A/B views use the existing
+  authenticated source and private candidate content reads;
+- switching candidates revokes prior Blob URLs and sends no submission,
+  consent, accept or discard request;
+- the UI states why accept is allowed or blocked, including unsaved project,
+  unsaved manual intent and stale project revision;
+- accept still creates a populated new project while the source project remains
+  byte-for-byte unchanged; discard does not claim physical deletion; and
+- an unknown accept/discard response is reconciled only after an explicit read
+  action and is never automatically resubmitted.
+
+Offline focused evidence:
+
+```text
+C:\Python314\python.exe -m pytest -q tests/test_video_workbench_ai_browser.py
+24 passed in 173.01s
+
+C:\Python314\python.exe -m pytest -q tests/test_video_workbench_ai_candidate_api.py
+10 passed in 27.19s
+
+C:\Python314\python.exe -m pytest -q tests/test_video_workbench_workspace_browser.py
+5 passed in 14.76s
+```
+
+`node --check static/js/workbench.js` and `git diff --check` passed. Existing
+desktop and 390px browser coverage includes authenticated private preview,
+source-project immutability, accept/discard confirmation, lost-response
+reconciliation, no horizontal overflow and Blob URL cleanup. Added coverage
+proves multiple candidates, D2 auto-selection, A/B modes, navigation count,
+read-only switching and explicit eligibility reasons.
+
+The one full-repository regression required after source freeze is still
+pending. It was intentionally not started when pre-run available physical
+memory measured `1.63 GB` and then `1.33 GB`, below the previously accepted
+`3-4 GB` performance-test stability floor. This is an environment gate, not a
+reported test pass or failure. Resume by releasing memory, confirming no pytest
+process exists, and running one durable full regression with log, JUnit XML,
+exit code and runtime metadata. Do not retry merely to hide a failure.
+
+Review method is author static review plus isolated browser/API evidence, not an
+independent audit. The default capability remains unavailable; all candidates
+used here are synthetic and visibly non-live. No real credential, request,
+upload, Provider, fee, retry, model switch, audio expansion or
+`preserve_source` change is included.
+
 ## AI-First Closure Recheck — 2026-09-22
 
 Resumed from local checkpoint `36896c0` without redoing the approved UA-2

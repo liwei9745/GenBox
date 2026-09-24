@@ -1,5 +1,51 @@
 # Current Project Status
 
+## WSP-3 D2 Private Candidate Review / 2026-09-24
+
+- **LOCAL / IMPLEMENTED:** candidate IDs are derived only from the current
+  project's durable task results. D2 now provides previous/next navigation,
+  current position/count and source/candidate/side-by-side review modes without
+  introducing candidate storage, a DTO or a second workflow state.
+- **WORKSPACE / READ BOUNDARY:** opening a private candidate temporarily selects
+  D2 without replacing the user's persisted default workspace. Candidate
+  navigation performs existing metadata, consent/plan and authenticated media
+  reads only. It does not create a consent, submission, accept or discard
+  request and it revokes the previous candidate's Blob URLs before switching.
+- **ELIGIBILITY / MUTATION BOUNDARY:** the review surface explicitly distinguishes
+  eligible, mismatch/unavailable, unsaved project, unsaved hand-authored intent,
+  stale source-project revision, accepted and discarded states. Accept and
+  discard still require explicit confirmation. Accept creates a new project and
+  never auto-opens it; the source project remains unchanged. Discard changes
+  disposition and does not claim physical deletion. Unknown mutation results
+  remain `待对账` and are never automatically resubmitted.
+- **CACHE / SOURCE:** production references use `workbench.css?v=7` and
+  `workbench.js?v=7`. Functional source checkpoint is
+  `1e8a5b6415281fc2c5d2bfa8af2f42370ae4b761`.
+- **TESTS / VERIFIED:** `tests/test_video_workbench_ai_browser.py` passed `24`
+  in `173.01s`; the added multi-candidate A/B/navigation case passed again in
+  isolation; `tests/test_video_workbench_ai_candidate_api.py` passed `10`; and
+  `tests/test_video_workbench_workspace_browser.py` passed `5`. `node --check`
+  and `git diff --check` passed. Existing 390px accept/discard coverage still
+  verifies no horizontal overflow.
+- **FULL REGRESSION / PENDING ENVIRONMENT:** the one allowed full-repository run
+  has not been started. Pre-run inspection found no pytest process but only
+  `1.63 GB`, then `1.33 GB`, available physical memory, below the previously
+  accepted `3-4 GB` stability floor for the timeline performance test. Four
+  obsolete task-owned local prototype servers and their usable stale tabs were
+  closed; the current `8914` lab was preserved. Starting under known pressure
+  would create misleading acceptance evidence.
+- **REVIEW / BOUNDARY:** author static review found no new automatic submit,
+  retry, model switch, adoption or publication path. This is author self-review,
+  not an independent audit. No real Key, Provider activation, model request,
+  upload, fee, DTO, storage, dependency, audio or `preserve_source` behavior
+  changed. The four `tmp-debug-media*` directories remain untouched.
+- **RESUME:** first obtain at least `3 GB` available physical memory without
+  terminating unrelated user processes. Confirm no pytest remains, then run one
+  full regression on functional source `1e8a5b6`, retaining log, JUnit XML,
+  exit code and metadata under a new `artifacts/wsp3-d2-candidate-review-*`
+  directory. Update this section with the actual result; do not retry a failure
+  merely to obtain a pass.
+
 ## Preview-First Workspace Correction / 2026-09-23
 
 - **LOCAL / IMPLEMENTED:** the production workbench media stage now uses the
