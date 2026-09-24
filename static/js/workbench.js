@@ -1104,13 +1104,23 @@
             <div id="wbPreview" class="wb-preview"></div>
             <div id="wbPreviewActions" class="wb-preview-actions"></div>
           </section>
-          <aside class="wb-inspector wb-pane" aria-label="工程与素材属性">
+         <aside class="wb-inspector wb-pane" aria-label="工程与素材属性">
             <div class="wb-section-heading"><h2>属性</h2></div>
             <label class="wb-field-label" for="wbProfile">画布</label><select id="wbProfile"><option value="landscape_1080p_30">横屏 · 1920 × 1080</option><option value="portrait_1080p_30">竖屏 · 1080 × 1920</option></select>
             <div class="wb-profile-info">30 fps <span>·</span> 等比适配</div>
             <div id="wbSelectedDetails" class="wb-details"><p class="wb-muted">未选择素材</p></div>
             <button type="button" id="wbAddAsset" class="wb-button wb-primary wb-add" disabled>加入工程</button>
             <dl class="wb-project-details"><dt>工程 ID</dt><dd id="wbProjectID">未保存</dd><dt>版本</dt><dd id="wbRevision">—</dd></dl>
+            <section id="wbA2Diagnostics" class="wb-a2-diagnostics" aria-label="检查摘要">
+              <div class="wb-section-heading"><h3>检查摘要</h3><span class="wb-tier-badge">只读</span></div>
+              <dl>
+                <dt>素材</dt><dd id="wbA2Source">未选择</dd>
+                <dt>画布</dt><dd id="wbA2Canvas">横屏 · 1920 × 1080 · 30 fps</dd>
+                <dt>工程</dt><dd id="wbA2Project">未保存</dd>
+                <dt>任务</dt><dd id="wbA2TaskSummary">0 项 · 0 项进行中</dd>
+              </dl>
+              <button type="button" id="wbA2ShowTasks" class="wb-button">查看本地任务</button>
+            </section>
           </aside>
         </div>
         </details>
@@ -1120,13 +1130,22 @@
         <details id="wbManualTools" class="wb-support-section">
           <summary><span>手工精修</span><span class="wb-tier-badge">高级</span></summary>
           <div class="wb-support-body">
-        <section class="wb-timeline" aria-label="片段准备">
+         <section class="wb-timeline" aria-label="片段准备">
           <div class="wb-section-heading"><h2>片段准备 <span id="wbTimelineSummary">0 秒</span></h2>
             <div class="wb-timeline-actions">
               <button type="button" id="wbUndo" class="wb-icon-button" title="撤销" aria-label="撤销">↶</button>
               <button type="button" id="wbRedo" class="wb-icon-button" title="重做" aria-label="重做">↷</button>
               <button type="button" id="wbAddClip" class="wb-button" disabled>添加片段</button>
             </div>
+          </div>
+          <div id="wbD1Navigator" class="wb-d1-navigator" aria-label="故事板镜头导航">
+            <button type="button" id="wbD1Previous" class="wb-icon-button" aria-label="上一镜头" title="上一镜头">←</button>
+            <div class="wb-d1-current">
+              <strong id="wbD1Position">暂无画面片段</strong>
+              <span id="wbD1Details" class="wb-muted">添加片段后可逐个检查源区间</span>
+            </div>
+            <button type="button" id="wbD1Next" class="wb-icon-button" aria-label="下一镜头" title="下一镜头">→</button>
+            <button type="button" id="wbD1Adjust" class="wb-button">调整源区间</button>
           </div>
           <div id="wbTracks" class="wb-tracks"></div>
           <div id="wbClipInspector" class="wb-clip-inspector" hidden></div>
@@ -1161,6 +1180,10 @@
     byId('wbUndo').addEventListener('click', function () { restoreHistory(false); });
     byId('wbRedo').addEventListener('click', function () { restoreHistory(true); });
     byId('wbAddClip').addEventListener('click', function () { if (selected) openClipEditor(null, selected.asset_id); });
+    byId('wbD1Previous').addEventListener('click', function () { moveD1Selection(-1); });
+    byId('wbD1Next').addEventListener('click', function () { moveD1Selection(1); });
+    byId('wbD1Adjust').addEventListener('click', function () { if (clipSelection) openClipEditor(clipSelection); });
+    byId('wbA2ShowTasks').addEventListener('click', openTaskDiagnostics);
     byId('wbConflictSaveAs').addEventListener('click', function () { saveProject(true); });
     byId('wbReload').addEventListener('click', function () {
       if (project && window.confirm('放弃未保存草稿，重新载入服务器版本？')) loadProject(project.project_id);
@@ -1230,6 +1253,27 @@
     renderExportState();
     renderAddState();
     renderTimeline();
+    renderA2Diagnostics();
+  }
+
+  function renderA2Diagnostics() {
+    if (!byId('wbA2Diagnostics')) return;
+    var canvas = byId('wbProfile').value === 'portrait_1080p_30' ? '竖屏 · 1080 × 1920 · 30 fps' : '横屏 · 1920 × 1080 · 30 fps';
+    var source = selected ? (LABELS[selected.kind] + ' · ' + selected.asset_id) : '未选择';
+    var projectState = conflict ? '保存冲突 · 草稿保留' : project ?
+      ('已保存 · r' + project.revision + (dirty ? ' · 有未保存更改' : '')) :
+      (dirty ? '未保存 · 有未保存更改' : '未保存');
+    var activeJobs = Array.from(jobs.values()).filter(function (entry) { return !TERMINAL.has(entry.job.state); }).length;
+    byId('wbA2Source').textContent = source;
+    byId('wbA2Canvas').textContent = canvas;
+    byId('wbA2Project').textContent = projectState;
+    byId('wbA2TaskSummary').textContent = jobs.size + ' 项 · ' + activeJobs + ' 项进行中';
+  }
+
+  function openTaskDiagnostics() {
+    var center = byId('wbTaskCenter');
+    center.open = true;
+    center.scrollIntoView({ block: 'start' });
   }
   function cleanExportProject() { return project && !dirty && !saving && !editing && !conflict; }
   function renderExportState() {
@@ -1597,6 +1641,7 @@
       byId('wbManualTools').open = true; manualToolsAutoOpened = true;
     }
     byId('wbTimelineSummary').textContent = seconds(end) + ' 秒 · v' + schemaVersion();
+    renderD1Navigator();
     container.replaceChildren();
     tracks.forEach(function (track, trackIndex) {
       var row = element('div', 'wb-track'), label = element('h3', '', trackIndex ? '独立音频' : '画面');
@@ -1605,9 +1650,7 @@
       if (!track.clips.length) list.append(element('span', 'wb-muted', '无片段'));
       track.clips.forEach(function (clip, index) {
         var ref = refs.find(function (ref) { return ref.asset_id === clip.asset_id; });
-        var choose = button('', function () {
-          clipSelection = clip.clip_id; renderTimeline(); selectAsset(clip.asset_id, false, clip.clip_id); switchPanel('preview');
-        }, 'wb-clip');
+        var choose = button('', function () { selectTimelineClip(clip.clip_id); }, 'wb-clip');
         choose.dataset.clipId = clip.clip_id; choose.disabled = saving || editing;
         choose.setAttribute('aria-pressed', String(clipSelection === clip.clip_id));
         choose.append(element('strong', '', (index + 1) + ' · ' + LABELS[ref && ref.kind]),
@@ -1649,6 +1692,36 @@
     remove.id = 'wbRemoveClip'; remove.title = '移除片段'; remove.setAttribute('aria-label', '移除片段'); remove.disabled = saving || editing;
     inspector.append(remove);
     if (clip.audio) inspector.append(element('span', 'wb-muted', clip.audio.muted ? '静音' : '音量 ' + clip.audio.gain_milli + ' / 1000'));
+  }
+  function selectTimelineClip(id) {
+    var found = findClip(id);
+    if (!found) return;
+    clipSelection = found.clip.clip_id;
+    renderTimeline();
+    selectAsset(found.clip.asset_id, false, found.clip.clip_id);
+    switchPanel('preview');
+  }
+  function renderD1Navigator() {
+    var picture = tracks[0] && tracks[0].clips || [];
+    var index = picture.findIndex(function (clip) { return clip.clip_id === clipSelection; });
+    var clip = index >= 0 ? picture[index] : null;
+    var ref = clip && refs.find(function (item) { return item.asset_id === clip.asset_id; });
+    byId('wbD1Position').textContent = clip ? '镜头 ' + (index + 1) + ' / ' + picture.length :
+      picture.length ? '请选择镜头 · 共 ' + picture.length + ' 个' : '暂无画面片段';
+    byId('wbD1Details').textContent = clip ?
+      ((LABELS[ref && ref.kind] || '素材') + ' · 源 ' + seconds(clip.source_in_us) + '–' + seconds(clip.source_out_us) +
+       ' 秒 · 时间线 ' + seconds(clip.timeline_start_us) + '–' + seconds(clip.timeline_start_us + clip.duration_us) + ' 秒') :
+      '添加片段后可逐个检查源区间';
+    byId('wbD1Previous').disabled = saving || editing || index <= 0;
+    byId('wbD1Next').disabled = saving || editing || index < 0 || index >= picture.length - 1;
+    byId('wbD1Adjust').disabled = saving || editing || !clip || unavailable.has(clip.asset_id);
+  }
+  function moveD1Selection(direction) {
+    var picture = tracks[0] && tracks[0].clips || [];
+    var index = picture.findIndex(function (clip) { return clip.clip_id === clipSelection; });
+    var target = index + direction;
+    if (index < 0 || target < 0 || target >= picture.length) return;
+    selectTimelineClip(picture[target].clip_id);
   }
   async function openClipEditor(id, assetID, duplicate) {
     if (saving || editing) return;
@@ -1906,7 +1979,7 @@
   }
   function renderDetails() {
     var details = byId('wbSelectedDetails'); details.replaceChildren();
-    if (!selected) { details.append(element('p', 'wb-muted', '未选择素材')); return; }
+    if (!selected) { details.append(element('p', 'wb-muted', '未选择素材')); renderA2Diagnostics(); return; }
     var metadata = selected.metadata, dl = element('dl', 'wb-metadata');
     var entries = [['类型', LABELS[selected.kind]], ['格式', metadata.format.toUpperCase()], ['大小', size(selected.byte_length)]];
     if (metadata.width) entries.push(['尺寸', metadata.width + ' × ' + metadata.height]);
@@ -1915,6 +1988,7 @@
     entries.push(['来源', selected.origin === 'library' ? 'GenBox 图库' : selected.origin === 'derived' ? '本地导出' : '外部导入']);
     entries.forEach(function (entry) { dl.append(element('dt', '', entry[0]), element('dd', '', entry[1])); });
     details.append(dl);
+    renderA2Diagnostics();
   }
   function importFiles(files) {
     if (importing || !files.length) return;
@@ -1984,6 +2058,7 @@
   function renderJobs() {
     var list = byId('wbJobList'); list.replaceChildren();
     byId('wbJobCount').textContent = String(jobs.size);
+    renderA2Diagnostics();
     if (!taskCenterAutoOpened && jobs.size) { byId('wbTaskCenter').open = true; taskCenterAutoOpened = true; }
     if (!jobs.size) { list.append(element('p', 'wb-muted', '暂无任务')); return; }
     Array.from(jobs.values()).reverse().forEach(function (entry) {

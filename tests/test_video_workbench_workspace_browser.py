@@ -4,7 +4,8 @@ import re
 
 from playwright.sync_api import expect
 
-from test_video_workbench_browser import api, import_files, wb
+from test_video_workbench_browser import api, import_files, save, wb
+from test_video_workbench_timeline_browser import add_clip, imported, select_clip
 
 
 def test_workbench_themes_switch_persist_and_do_not_submit(wb):
@@ -198,4 +199,69 @@ def test_preview_first_stage_uses_available_height_and_empty_actions(wb):
     page.locator("#wbPreview button[aria-label='从图库选择']").click()
     expect(page.locator("dialog.wb-dialog")).to_be_visible()
     expect(page.locator("#wbDialogTitle")).to_have_text("GenBox 图库")
+    assert not errors
+
+
+def test_d1_navigates_existing_picture_clips_without_mutation(wb):
+    page, _, _, errors = wb
+    video = imported(wb, "cfr-h264.mp4")["video"]
+    add_clip(page, video, start="0.1", end="0.8")
+    select_clip(page)
+    page.locator("#wbDuplicateClip").click()
+    page.locator("#wbClipApply").click()
+    expect(page.locator(".wb-track").first.locator(".wb-clip")).to_have_count(2)
+
+    page.locator('button[data-workspace="d1"]').click()
+    page.locator(".wb-track").first.locator(".wb-clip").first.click()
+    expect(page.locator("#wbD1Position")).to_have_text("镜头 1 / 2")
+    expect(page.locator("#wbD1Details")).to_contain_text("源 0.1–0.8 秒")
+    expect(page.locator("#wbD1Previous")).to_be_disabled()
+    expect(page.locator("#wbD1Next")).to_be_enabled()
+
+    stored_before = page.evaluate("JSON.stringify(localStorage)")
+    posts = []
+    page.on("request", lambda request: posts.append(request.url)
+            if request.method == "POST" and "/api/video-workbench" in request.url
+            else None)
+    page.locator("#wbD1Next").click()
+    expect(page.locator("#wbD1Position")).to_have_text("镜头 2 / 2")
+    expect(page.locator("#wbPreviewKind")).to_contain_text("源片段")
+    expect(page.locator("#wbD1Next")).to_be_disabled()
+    page.locator("#wbD1Adjust").click()
+    expect(page.locator("#wbClipIn")).to_have_value("0.1")
+    expect(page.locator("#wbClipOut")).to_have_value("0.8")
+
+    assert posts == []
+    assert page.evaluate("JSON.stringify(localStorage)") == stored_before
+    assert not errors
+
+
+def test_a2_reports_existing_state_and_opens_existing_task_center(wb):
+    page, _, _, errors = wb
+    video = imported(wb, "cfr-h264.mp4")["video"]
+    add_clip(page, video, start="0", end="1")
+    page.locator('button[data-workspace="a2"]').click()
+    page.locator('button[data-panel="details"]').click()
+
+    expect(page.locator("#wbA2Source")).to_contain_text(video["asset_id"])
+    expect(page.locator("#wbA2Canvas")).to_have_text("横屏 · 1920 × 1080 · 30 fps")
+    expect(page.locator("#wbA2Project")).to_have_text("未保存 · 有未保存更改")
+    expect(page.locator("#wbA2TaskSummary")).to_contain_text("1 项")
+
+    save(page, "A2 diagnostics")
+    expect(page.locator("#wbA2Project")).to_contain_text("已保存 · r")
+    page.locator("#wbProjectTitle").fill("A2 diagnostics changed")
+    expect(page.locator("#wbA2Project")).to_contain_text("有未保存更改")
+
+    page.locator("#wbTaskCenter").evaluate("node => { node.open = false; }")
+    posts = []
+    page.on("request", lambda request: posts.append(request.url)
+            if request.method == "POST" and "/api/video-workbench" in request.url
+            else None)
+    page.locator("#wbA2ShowTasks").click()
+    assert page.locator("#wbTaskCenter").evaluate("node => node.open") is True
+    assert posts == []
+
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors

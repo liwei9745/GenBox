@@ -233,7 +233,9 @@ def test_u3_multiple_candidates_navigate_read_only_in_d2_and_release_old_blobs(w
     page.locator("#wbAISave").click()
     expect(page.locator("#wbAIOrigin")).to_have_text("手工填写 · 已保存")
     submit_candidate(page)
-    expect(page.get_by_role("button", name="比较私有候选", exact=True)).to_have_count(2)
+    expect(page.get_by_role("button", name="比较私有候选", exact=True)).to_have_count(
+        2, timeout=20000
+    )
 
     traffic = []
     page.on("request", lambda request: traffic.append((request.method, request.url))

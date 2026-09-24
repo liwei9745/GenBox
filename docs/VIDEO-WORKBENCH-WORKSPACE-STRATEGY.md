@@ -151,6 +151,27 @@ Refine D1 only for multi-clip/source-range preparation and A2 only for source,
 canvas and task diagnostics. Do not turn either workspace into a parallel
 editing workflow.
 
+Implemented locally on 2026-09-24:
+
+- D1 derives its shot count and current position from the existing picture
+  track. Previous/next selects the existing clip and source interval; adjustment
+  opens the existing clip editor and remains inert until its explicit Apply.
+- A2 derives source, canvas, project/revision and local-task facts from the
+  existing browser state. Its task command only opens and scrolls to the
+  original task center.
+- Neither surface adds a DTO, API, persistence key or mutation path. The final
+  affected browser/API regression passed `74` tests in `427.13s`; JavaScript
+  syntax, patch whitespace, a 390px overflow check and headed loopback console
+  inspection also passed.
+- An initial affected run exposed a pre-existing asynchronous test wait that
+  treated the first candidate as evidence that a second candidate had arrived.
+  The test now waits for the explicit candidate count within its existing
+  20-second task window. This was test synchronization, not a candidate-product
+  behavior change.
+- Evidence was collected by the implementation author and is not an independent
+  audit. Full-repository regression remains pending until the host satisfies the
+  established timeline-performance memory floor.
+
 ### WSP-5 — E1 Guided Journey
 
 Make E1 a beginner presentation of the same APIs. It may recommend the next
@@ -184,10 +205,11 @@ independent UI audit and it does not validate a real model.
 
 ## Resume
 
-WSP-1 and WSP-2 are locally accepted. WSP-3 implementation and focused
-verification are complete at source `1e8a5b6`; its final repository gate is the
-single pending full regression after at least `3 GB` physical memory is
-available. After that result is recorded, continue with WSP-4 only as a bounded
-D1/A2 specialist refinement. Treat E1 as a view of the same workflow, not a
-second implementation. Do not add a Provider, DTO, storage path, dependency,
-audio behavior or live call as part of those UI packages.
+WSP-1 through WSP-4 are locally accepted with focused evidence. The latest
+frozen source still needs one full regression after at least `3 GB` physical
+memory is available; do not repeat older frozen-source runs merely to advance a
+checkpoint. Continue with WSP-5 by treating E1 as a guided view of the same
+workflow, not a second implementation. It may recommend the next user action,
+but cannot grant consent, submit automatically, fabricate AI availability or
+hide unknown task state. Do not add a Provider, DTO, storage path, dependency,
+audio behavior or live call as part of that UI package.

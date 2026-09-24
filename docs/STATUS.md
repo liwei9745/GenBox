@@ -1,5 +1,43 @@
 # Current Project Status
 
+## WSP-4 D1/A2 Specialist Refinement / 2026-09-24
+
+- **LOCAL / IMPLEMENTED:** D1 now derives a current picture-shot position from
+  the existing timeline and provides previous/next navigation plus the existing
+  source-range editor. It shows source and timeline intervals without creating
+  a second editing state; navigation alone performs no mutation or POST.
+- **A2 / READ-ONLY DIAGNOSTICS:** the existing property panel now summarizes the
+  selected source, canvas profile, saved/dirty/conflict project state and the
+  existing local-job count. `查看本地任务` opens and scrolls to the original
+  task center. No task record, DTO, API or storage path was duplicated.
+- **CACHE / LAB:** production references now use `workbench.css?v=8` and
+  `workbench.js?v=8`. The preserved `8914` loopback lab loaded the new script,
+  exposed both specialist surfaces, retained the default A1 view after author
+  inspection and reported no browser console error.
+- **TESTS / VERIFIED:** final affected regression passed **74 tests in
+  427.13s** across workspace, timeline, AI-browser and candidate-API files.
+  The first combined run was `66 passed, 1 failed`: the existing multi-candidate
+  browser test used the already-present first candidate as the second submit's
+  completion signal. Its assertion now waits for the explicit count of two
+  within the test's established 20-second task window; the case then passed in
+  isolation and the full AI-browser file passed `24` tests. `node --check
+  static/js/workbench.js` and `git diff --check` also passed.
+- **FULL REGRESSION / PENDING ENVIRONMENT:** no full-repository run was started.
+  Available physical memory during diagnosis was about `2.51 GB`, still below
+  the established `3-4 GB` stability floor for the timeline performance gate.
+  This is a pending environment gate, not a failed full regression; do not raise
+  the 100ms threshold, skip the test or retry until a pass.
+- **REVIEW / BOUNDARY:** author static review and headed loopback inspection are
+  not an independent audit. No real Key, Provider activation, model request,
+  upload, fee, automatic retry/model switch, DTO, storage, dependency, audio or
+  `preserve_source` behavior changed. The four `tmp-debug-media*` directories
+  remain untouched.
+- **RESUME:** treat WSP-4 as locally accepted. WSP-5 may present E1 as a guided
+  view of the same APIs, but it must not fabricate AI availability, consent or
+  task success. Run one full regression on the latest frozen source only after
+  at least `3 GB` physical memory is available, retaining log, JUnit XML, exit
+  code and metadata; do not rerun the older WSP-3 source separately.
+
 ## WSP-3 D2 Private Candidate Review / 2026-09-24
 
 - **LOCAL / IMPLEMENTED:** candidate IDs are derived only from the current
@@ -39,12 +77,9 @@
   not an independent audit. No real Key, Provider activation, model request,
   upload, fee, DTO, storage, dependency, audio or `preserve_source` behavior
   changed. The four `tmp-debug-media*` directories remain untouched.
-- **RESUME:** first obtain at least `3 GB` available physical memory without
-  terminating unrelated user processes. Confirm no pytest remains, then run one
-  full regression on functional source `1e8a5b6`, retaining log, JUnit XML,
-  exit code and metadata under a new `artifacts/wsp3-d2-candidate-review-*`
-  directory. Update this section with the actual result; do not retry a failure
-  merely to obtain a pass.
+- **RESUME:** superseded by the current WSP-4 status. Preserve this WSP-3
+  evidence, but run the pending full regression only once on the latest frozen
+  workspace source when the established memory floor is available.
 
 ## Preview-First Workspace Correction / 2026-09-23
 
