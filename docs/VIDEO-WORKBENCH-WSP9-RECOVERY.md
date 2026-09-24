@@ -3,7 +3,7 @@
 唯一工作树：
 `E:\AI\GenBox-worktrees\p4planux\GenBox-wb1-20260918`
 
-本包本地检查点：`dc04637`。`.loopx/` 与四个 `tmp-debug-media*` 目录属于本地
+本包本地检查点：`84836f4`。`.loopx/` 与四个 `tmp-debug-media*` 目录属于本地
 运行状态，未纳入提交。
 
 1. 核对 `git rev-parse HEAD`、`git status --short`，保留 `.loopx/` 和四个
