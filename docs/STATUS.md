@@ -1,5 +1,29 @@
 # Current Project Status
 
+## WSP-7 国产视频模型能力目录与合成协议适配 / 2026-09-24
+
+- **LOCAL / IMPLEMENTED:** 新增模型无关的 Qwen/Doubao 能力目录投影与纯离线
+  `SyntheticProtocolSession`。目录继续复用现有 profile/capability 形状；
+  Qwen、Doubao、Gemini、OpenAI 保持 `blocked`，GLM/MiniMax 保持
+  `unverified`，没有默认 Provider 或生产注册。
+- **PROTOCOL:** 合成适配只验证完整静音 H.264 MP4、≤8 MiB、≤10 秒、完整源区间
+  和 `preserve_source=true`。Doubao 模式提交前必须是 `ACTIVE`；失败、截断、
+  未知状态可见且不转为成功。请求摘要绑定、单次提交、无重试、无回退、无模型切换。
+- **TESTS / VERIFIED:** `tests/test_video_workbench_understanding_catalog.py`
+  与 `tests/test_video_workbench_ai_synthetic_protocol.py` 通过 **19 tests in
+  1.07s**（2026-09-24 本地专项收据；耗时随主机变化）。结果由作者收集，
+  不是独立审计。
+- **BOUNDARY:** 未读取真实 Key、未发送请求、未启用 Provider、未上传私人素材、
+  未产生费用；没有新增 DTO、存储、依赖、音频能力或改变 `preserve_source`。
+- **EVIDENCE:** 详见 `docs/VIDEO-WORKBENCH-WSP7-CAPABILITY-EVIDENCE.md` 与
+  `docs/VIDEO-WORKBENCH-WSP7-RECOVERY.md`。
+- **CHECKPOINT:** 本地提交 `22f5e64`（仅源码、测试和文档；未包含 `.loopx/`
+  或四个 `tmp-debug-media*` 目录）。
+- **BLOCKER:** 真实国产模型调用仍缺官方协议、价格、留存、区域、账户停止证据和
+  新的一次性授权。合成协议通过不等于线上能力已交付。
+- **RESUME:** 先运行 WSP-7 两个专项测试，再复核 WSP-6 费用/授权门禁；不要读取
+  Key、启用 Provider、联网或把 `synthetic_only` 写成可用。
+
 ## WSP-6 真实调用前离线预检与证据收口 / 2026-09-24
 
 - **LOCAL / COMPLETE:** WSP-5 E1 已完整通过，WSP-6 仅完成协议、输入边界、

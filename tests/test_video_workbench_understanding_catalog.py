@@ -41,6 +41,17 @@ def test_qwen_and_doubao_require_separate_evidence_and_glm_minimax_stay_unverifi
     assert entries["minimax"]["availability"] == "unverified"
 
 
+def test_domestic_entries_expose_synthetic_protocol_without_becoming_callable():
+    entries = {item["provider_id"]: item for item in capability_catalog()}
+    assert entries["qwen"]["synthetic_only"] is True
+    assert entries["qwen"]["synthetic_protocol"]["submission_modes"] == (
+        "native_video_file", "frame_sequence",
+    )
+    assert entries["doubao"]["synthetic_only"] is True
+    assert entries["doubao"]["synthetic_protocol"]["required_ready_state"] == "ACTIVE"
+    assert entries["qwen"]["availability"] == entries["doubao"]["availability"] == "blocked"
+
+
 def test_preflight_never_switches_model_and_rejects_unavailable_entries():
     result = catalog_preflight("google", "gemini-3.8-flash")
     assert result == {
@@ -61,4 +72,3 @@ def test_catalog_copy_cannot_mutate_static_evidence():
     entries[0]["pricing"]["input_video_usd_per_1m"] = 1.0
     fresh = capability_catalog()
     assert next(item for item in fresh if item["provider_id"] == "google")["pricing"]["input_video_usd_per_1m"] is None
-

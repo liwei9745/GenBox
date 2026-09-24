@@ -246,6 +246,26 @@ attempt supply real latency, output and failure evidence. Live transport,
 credential access, fees and Provider enablement remain outside the workspace
 shell package.
 
+### WSP-7 — Domestic Model Capability Catalogue And Synthetic Protocol
+
+WSP-7 adds the first provider-neutral catalogue entries for Qwen and Doubao
+without making either provider callable. Their records reuse the existing
+profile/capability vocabulary and preserve explicit `blocked` availability until
+protocol, price, retention, region and account-stop evidence are complete.
+
+The offline adapter accepts only local synthetic envelopes. It validates the
+shared complete silent H.264 MP4 boundary (≤8 MiB, ≤10 seconds, full source
+interval, unchanged `preserve_source`), requires `ACTIVE` for the Doubao-shaped
+file/url mode, binds events to a request digest and permits exactly one local
+submission. `failed`, `truncated` and `unknown` are visible terminal outcomes;
+there is no retry, fallback, polling loop or model switch. Completed text is
+passed through the existing suggestion parser rather than a parallel DTO.
+
+WSP-7 does not implement frame extraction for OpenAI, vendor uploads, real
+credentials, network calls, production registration or billing. See
+`docs/VIDEO-WORKBENCH-WSP7-CAPABILITY-EVIDENCE.md` and
+`docs/VIDEO-WORKBENCH-WSP7-RECOVERY.md`.
+
 ## WSP-1 Acceptance Evidence
 
 - Targeted responsive and workspace regression: `10 passed in 31.72s`.

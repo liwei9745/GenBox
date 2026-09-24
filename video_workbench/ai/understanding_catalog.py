@@ -10,7 +10,7 @@ from copy import deepcopy
 import hashlib
 
 
-CATALOG_REVISION = 1
+CATALOG_REVISION = 2
 
 # These are GenBox input guards, not claims about any vendor's maximums.
 LOCAL_INPUT_BOUNDARY = {
@@ -38,6 +38,7 @@ def _entry(
     retention,
     source_refs,
     notes,
+    protocol,
 ):
     profile_id = "cap_" + hashlib.sha256(
         f"catalog:{provider_id}:{model_id}".encode("utf-8")
@@ -69,6 +70,9 @@ def _entry(
             "source_refs": tuple(source_refs),
         },
         "notes": tuple(notes),
+        # This is an evidence-shaped adapter description, not a wire DTO.
+        "synthetic_protocol": dict(protocol),
+        "synthetic_only": protocol.get("adapter") == "synthetic_only",
     }
 
 
@@ -105,6 +109,11 @@ _CATALOG = (
             "Native video protocol is documented, but video-input pricing and retention evidence are missing.",
             "Omni and Veo are separate generation/editing providers, not this understanding entry.",
         ),
+        protocol={
+            "adapter": "not_callable",
+            "input_state": "ACTIVE_required_when_file_mode_is_used",
+            "terminal_states": ("completed", "failed", "truncated", "unknown"),
+        },
     ),
     _entry(
         provider_id="qwen",
@@ -127,6 +136,12 @@ _CATALOG = (
             "Candidate layer only; official evidence is insufficient to authorize a callable profile.",
             "No Qwen client, upload path or frame extraction is introduced here.",
         ),
+        protocol={
+            "adapter": "synthetic_only",
+            "submission_modes": ("native_video_file", "frame_sequence"),
+            "terminal_states": ("completed", "failed", "truncated", "unknown"),
+            "response_text_path": "synthetic.payload.target_description",
+        },
     ),
     _entry(
         provider_id="doubao",
@@ -149,6 +164,13 @@ _CATALOG = (
             "file_id/video_url and ACTIVE are retained as verification targets, not as proven GenBox protocol.",
             "No automatic polling, fallback or provider registration is allowed.",
         ),
+        protocol={
+            "adapter": "synthetic_only",
+            "submission_modes": ("file_id", "video_url"),
+            "required_ready_state": "ACTIVE",
+            "terminal_states": ("completed", "failed", "truncated", "unknown"),
+            "response_text_path": "synthetic.payload.target_description",
+        },
     ),
     _entry(
         provider_id="openai",
@@ -171,6 +193,10 @@ _CATALOG = (
             "OpenAI is listed only as a frame-sequence candidate; native video-file understanding is not claimed.",
             "Any extraction, sampling and upload contract requires a separate approved proposal.",
         ),
+        protocol={
+            "adapter": "not_implemented",
+            "terminal_states": ("unknown",),
+        },
     ),
     _entry(
         provider_id="glm",
@@ -185,6 +211,7 @@ _CATALOG = (
         retention={"status": "unknown", "region": "unknown"},
         source_refs=("glm_video_official_evidence_missing_2026-09-22",),
         notes=("Kept outside the callable catalog until official protocol, price and retention evidence exists.",),
+        protocol={"adapter": "not_implemented", "terminal_states": ("unknown",)},
     ),
     _entry(
         provider_id="minimax",
@@ -199,6 +226,7 @@ _CATALOG = (
         retention={"status": "unknown", "region": "unknown"},
         source_refs=("minimax_video_official_evidence_missing_2026-09-22",),
         notes=("Kept outside the callable catalog until official protocol, price and retention evidence exists.",),
+        protocol={"adapter": "not_implemented", "terminal_states": ("unknown",)},
     ),
 )
 
