@@ -63,6 +63,14 @@
 #pageWorkbench .wb-ai-path { display: flex; align-items: center; gap: 0; padding: 0 16px 10px; color: var(--wb-muted); font-size: 10px; font-weight: 650; }
 #pageWorkbench .wb-ai-path span { display: inline-flex; align-items: center; white-space: nowrap; }
 #pageWorkbench .wb-ai-path span + span::before { content: '\203a'; margin: 0 8px; color: color-mix(in srgb, var(--wb-muted) 55%, transparent); font-size: 15px; font-weight: 400; }
+#pageWorkbench .wb-e1-guide { display: none; align-items: center; justify-content: space-between; gap: 14px; margin: 0 16px 10px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--accent, #007aff) 24%, var(--wb-border)); border-radius: 10px; background: color-mix(in srgb, var(--accent-light, #eef5ff) 62%, var(--wb-surface)); }
+#pageWorkbench[data-workspace="e1"] .wb-e1-guide { display: flex; }
+#pageWorkbench .wb-e1-guide[hidden] { display: none !important; }
+#pageWorkbench .wb-e1-guide-copy { min-width: 0; }
+#pageWorkbench .wb-e1-guide-eyebrow { display: block; margin-bottom: 2px; color: var(--wb-muted); font-size: 10px; font-weight: 700; letter-spacing: .04em; }
+#pageWorkbench .wb-e1-guide h3 { margin: 0; color: var(--wb-text, var(--text-primary, #24282d)); font-size: 13px; font-weight: 700; }
+#pageWorkbench .wb-e1-guide p { margin: 3px 0 0; color: var(--wb-muted); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+#pageWorkbench .wb-e1-guide .wb-button { flex: 0 0 auto; }
 #pageWorkbench .wb-stage-heading > span { display: grid; place-items: center; width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; background: var(--bg-inset, #eef1f4); color: var(--text-primary, #24282d); font-size: 10px; font-weight: 700; }
 #pageWorkbench .wb-ai-stage { padding: 13px 16px 14px; border-top: 1px solid var(--wb-border); }
 #pageWorkbench .wb-stage-heading { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-bottom: 10px; }
@@ -472,6 +480,8 @@
   #pageWorkbench .wb-workspace-bar { align-items: stretch; flex-direction: column; gap: 5px; padding: 6px 8px; }
   #pageWorkbench .wb-workspace-presets, #pageWorkbench .wb-e1-stages { width: 100%; overflow-x: auto; }
   #pageWorkbench .wb-workspace-button { flex: 1 0 auto; min-height: 34px; }
+  #pageWorkbench .wb-e1-guide { align-items: stretch; flex-direction: column; margin: 0 8px 8px; }
+  #pageWorkbench .wb-e1-guide .wb-button { width: 100%; }
   #pageWorkbench[data-workspace] .wb-workspace { grid-template-columns: minmax(0, 1fr); height: 310px; min-height: 280px; }
   #pageWorkbench[data-workspace="a1"] .wb-assets,
   #pageWorkbench[data-workspace="a1"] .wb-preview-pane,

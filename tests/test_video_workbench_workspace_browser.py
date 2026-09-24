@@ -106,6 +106,41 @@ def test_workspace_presets_switch_without_submitting_or_replacing_state(wb):
     assert not errors
 
 
+def test_e1_guidance_explains_unsaved_project_and_keeps_action_non_mutating(wb):
+    page, _, _, errors = wb
+    posts = []
+    page.on(
+        "request",
+        lambda request: posts.append(request.url)
+        if request.method == "POST" and "/api/video-workbench" in request.url
+        else None,
+    )
+    page.locator('button[data-workspace="e1"]').click()
+    expect(page.locator("#wbE1Guide")).to_be_visible()
+    expect(page.locator("#wbE1GuideTitle")).to_have_text("保存工程后再开始")
+    page.locator("#wbE1GuideAction").click()
+    expect(page.locator("#wbSave")).to_be_focused()
+    assert posts == []
+    assert not errors
+
+
+def test_e1_guidance_moves_from_source_to_saved_intent_and_review_empty_state(wb):
+    page, _, url, errors = wb
+    media = imported(wb, "cfr-h264.mp4")
+    add_clip(page, media["video"], end="0.5")
+    identity = save(page, "E1 guidance project")
+    document = api(page, url, "/projects/" + identity)
+    clip = document["tracks"][0]["clips"][0]
+    page.locator(f'button[data-workspace="e1"]').click()
+    page.locator("#wbAIClip").select_option(clip["clip_id"])
+    expect(page.locator("#wbE1GuideTitle")).to_have_text("下一步：描述你想怎么改")
+    page.locator('button[data-e1-stage="intent"]').click()
+    expect(page.locator("#wbE1GuideTitle")).to_have_text("先保存手工意图")
+    page.locator('button[data-e1-stage="review"]').click()
+    expect(page.locator("#wbE1GuideTitle")).to_have_text("暂无任务记录")
+    assert not errors
+
+
 def test_workspace_splitters_are_keyboard_adjustable_resettable_and_responsive(wb):
     page, _, _, errors = wb
     vertical = page.locator("#wbPrimarySplitter")

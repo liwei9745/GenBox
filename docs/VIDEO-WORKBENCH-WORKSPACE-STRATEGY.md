@@ -178,6 +178,33 @@ Make E1 a beginner presentation of the same APIs. It may recommend the next
 step, but it cannot fabricate AI availability, grant consent, submit on behalf
 of the user or hide an unknown task state.
 
+Implemented locally on 2026-09-24 as an offline guidance layer:
+
+- E1 now shows one plain-language next action derived from the existing saved
+  project, selected video clip, hand-authored instruction, capability profile,
+  task and candidate state. Unsaved projects, missing clips, unavailable
+  profiles, stale/unknown task states and empty review records are named
+  explicitly.
+- Guidance actions only focus an existing control, switch the existing E1
+  stage, open the existing media surface, refresh existing task records, or
+  invoke an already-rendered read-only review/comparison action. The layer
+  never calls a new endpoint and never clicks consent, confirmation, accept,
+  discard or submit on the user's behalf.
+- Analysis acceptance remains separate from edit authorization. Private
+  candidate comparison remains separate from acceptance; the original project
+  is not changed by the guidance layer. Unknown task states remain visible and
+  recommend reconciliation rather than resubmission.
+- The guidance region collapses away outside E1 and uses the existing narrow
+  layout fallback. No DTO, storage path, Provider, dependency, audio behavior
+  or `preserve_source` semantics changed.
+
+Focused evidence: `tests/test_video_workbench_workspace_browser.py` passed `9`
+tests; `tests/test_video_workbench_ai_browser.py`
+`tests/test_video_workbench_ai_candidate_api.py` passed `34` tests combined;
+`node --check static/js/workbench.js` and `git diff --check` passed. These are
+author-run local checks, not an independent audit. Full-repository regression
+remains pending the established timeline-performance memory gate.
+
 ### WSP-6 — Separately Authorized Live Evidence
 
 Only after offline workspace acceptance may a separately approved provider
@@ -205,11 +232,11 @@ independent UI audit and it does not validate a real model.
 
 ## Resume
 
-WSP-1 through WSP-4 are locally accepted with focused evidence. The latest
+WSP-1 through WSP-5 are locally accepted with focused evidence. The latest
 frozen source still needs one full regression after at least `3 GB` physical
 memory is available; do not repeat older frozen-source runs merely to advance a
-checkpoint. Continue with WSP-5 by treating E1 as a guided view of the same
-workflow, not a second implementation. It may recommend the next user action,
-but cannot grant consent, submit automatically, fabricate AI availability or
-hide unknown task state. Do not add a Provider, DTO, storage path, dependency,
-audio behavior or live call as part of that UI package.
+checkpoint. E1 remains a guided view of the same workflow, not a second
+implementation. It may recommend the next user action, but cannot grant
+consent, submit automatically, fabricate AI availability or hide unknown task
+state. Do not add a Provider, DTO, storage path, dependency, audio behavior or
+live call as part of this UI package.

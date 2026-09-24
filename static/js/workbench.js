@@ -176,6 +176,7 @@
     } else if (ready) { state = 'ready'; stateText = '上下文一致，可以执行离线能力预检'; }
     byId('wbAIDraftState').dataset.state = state;
     byId('wbAIDraftState').textContent = stateText;
+    renderE1Guide();
   }
   function aiSync() {
     if (!byId('wbAIClip')) return;
@@ -439,6 +440,7 @@
       if (task.result && task.result.kind === 'candidate') row.append(button('比较私有候选', function () { aiCompare(task.result.candidate_id); }));
       host.append(row);
     });
+    renderE1Guide();
   }
   function aiSyncCandidates() {
     var seen = new Set(), candidates = [];
@@ -639,6 +641,10 @@
     host.innerHTML = `
       <div class="wb-ai-heading"><div><span class="wb-tier-badge">核心</span><h2>AI 视频编辑</h2></div><span id="wbAIAvailability" role="status">AI 理解/编辑不可用</span></div>
       <nav class="wb-ai-path" aria-label="AI 视频编辑流程"><span>片段</span><span>意图</span><span>预检</span><span>候选</span></nav>
+      <section id="wbE1Guide" class="wb-e1-guide" aria-labelledby="wbE1GuideTitle" hidden>
+        <div class="wb-e1-guide-copy"><span id="wbE1GuideEyebrow" class="wb-e1-guide-eyebrow">准备素材</span><h3 id="wbE1GuideTitle">保存工程后再开始</h3><p id="wbE1GuideText"></p></div>
+        <button type="button" id="wbE1GuideAction" class="wb-button">查看下一步</button>
+      </section>
       <section class="wb-ai-stage wb-ai-source-stage" aria-labelledby="wbAISourceStageTitle">
         <div class="wb-stage-heading"><span>1</span><h3 id="wbAISourceStageTitle">选择片段</h3></div>
         <div class="wb-ai-source"><label>视频片段<select id="wbAIClip"></select></label>
@@ -798,6 +804,110 @@
     root.querySelectorAll('[data-e1-stage]').forEach(function (node) {
       if (node.tagName === 'BUTTON') node.setAttribute('aria-pressed', String(node.dataset.e1Stage === name));
     });
+    renderE1Guide();
+  }
+
+  function e1Focus(id) {
+    var node = byId(id);
+    if (!node) return;
+    node.scrollIntoView({ block: 'nearest' });
+    node.focus({ preventScroll: true });
+  }
+  function e1TaskButton(match) {
+    var host = byId('wbAITasks');
+    if (!host) return null;
+    return Array.from(host.querySelectorAll('button')).find(function (node) {
+      return match.test(node.textContent || '');
+    }) || null;
+  }
+  function e1GuidanceState() {
+    var clean = cleanExportProject(), clip = aiClip(), profile = byId('wbAIProfile') && aiProfile();
+    var latest = ai.tasks[0], unknown = ai.tasks.find(function (task) {
+      return ['upload_unknown', 'submission_unknown'].includes(task.state);
+    });
+    if (!project || !clean) return {
+      eyebrow: '先准备工程', title: '保存工程后再开始',
+      text: '当前工程尚未保存。先保存工程，E1 才能绑定素材、意图和后续任务。',
+      action: '查看保存按钮', run: function () { e1Focus('wbSave'); }
+    };
+    if (!clip) return {
+      eyebrow: '准备素材', title: '选择一个视频片段',
+      text: '从素材与预览中选择视频，或导入本地素材；这里只会准备已有工程状态。',
+      action: '查看素材与预览', run: function () { if (byId('wbAIShowMedia')) byId('wbAIShowMedia').click(); }
+    };
+    if (e1Stage === 'source') return {
+      eyebrow: '准备素材 · 已就绪', title: '下一步：描述你想怎么改',
+      text: '片段已选定。切到“描述与预检”，填写自由指令、目标描述和保留清单。',
+      action: '进入描述与预检', run: function () { setE1Stage('intent'); }
+    };
+    if (e1Stage === 'intent') {
+      if (ai.dirty || !ai.instruction) return {
+        eyebrow: '描述与预检', title: '先保存手工意图',
+        text: '手工描述只代表你的编辑意图，不是 AI 理解结果；保存后才能进行能力预检。',
+        action: '定位自由指令', run: function () { e1Focus('wbAIInstruction'); }
+      };
+      if (!ai.profiles.length || ai.mode === 'unavailable') return {
+        eyebrow: '描述与预检 · 已保存', title: 'AI 理解/编辑当前不可用',
+        text: '手工意图已安全保存，但默认能力目录为空，不能预检或提交真实模型任务。',
+        action: '查看能力状态', run: function () { e1Focus('wbAIAvailability'); }
+      };
+      if (!profile) return {
+        eyebrow: '描述与预检', title: '选择一次能力预检',
+        text: '请选择已发现的理解或编辑能力。选择能力只更新本地表单，不会自动提交任务。',
+        action: '定位能力选择', run: function () { e1Focus('wbAIProfile'); }
+      };
+      if (ai.plan) return {
+        eyebrow: '预检已完成', title: '阅读结果并明确确认',
+        text: '预检通过后仍需你明确确认；分析接受不等于编辑授权，系统不会代替你提交。',
+        action: '查看预检结果', run: function () { e1Focus('wbAIReview'); }
+      };
+      return {
+        eyebrow: '描述与预检', title: '运行能力预检',
+        text: '上下文一致后可以进行一次预检。预检本身不发送真实模型请求，也不会产生费用。',
+        action: '定位能力预检', run: function () { e1Focus('wbAIPreflight'); }
+      };
+    }
+    if (unknown) return {
+      eyebrow: '审阅结果 · 待对账', title: '任务状态未知，先对账',
+      text: '上一次提交状态不确定。刷新只读取已有记录，不会自动重提或切换模型。',
+      action: '对账任务记录', run: function () { if (byId('wbAIRefreshTasks')) byId('wbAIRefreshTasks').click(); }
+    };
+    if (!ai.tasks.length) return {
+      eyebrow: '审阅结果', title: '暂无任务记录',
+      text: '完成明确确认后，任务和私有候选会出现在这里；当前不会自动提交任何任务。',
+      action: '对账任务记录', run: function () { if (byId('wbAIRefreshTasks')) byId('wbAIRefreshTasks').click(); }
+    };
+    var candidateButton = e1TaskButton(/比较私有候选/);
+    if (candidateButton) return {
+      eyebrow: '审阅结果 · 私有候选', title: '比较原片与私有候选',
+      text: '候选仍在私有区。你可以先比较，再单独决定接受或放弃；原工程不会被直接改写。',
+      action: '打开候选比较', run: function () { candidateButton.click(); }
+    };
+    var analysisButton = e1TaskButton(/审阅.*分析/);
+    if (analysisButton) return {
+      eyebrow: '审阅结果 · 分析建议', title: '先审阅分析建议',
+      text: '分析结果需要人工核对。接受理解建议后仍要单独完成编辑预检和确认。',
+      action: '审阅分析建议', run: function () { analysisButton.click(); }
+    };
+    return {
+      eyebrow: '审阅结果', title: latest && latest.state ? '任务：' + (AI_STATES[latest.state] || latest.state) : '等待任务结果',
+      text: '这里只对账已有任务状态。未知状态不会被隐藏，也不会自动重新提交。',
+      action: '对账任务记录', run: function () { if (byId('wbAIRefreshTasks')) byId('wbAIRefreshTasks').click(); }
+    };
+  }
+  function renderE1Guide() {
+    var host = byId('wbE1Guide');
+    if (!host) return;
+    host.hidden = workspaceMode !== 'e1';
+    if (host.hidden) return;
+    var state = e1GuidanceState();
+    byId('wbE1GuideEyebrow').textContent = state.eyebrow;
+    byId('wbE1GuideTitle').textContent = state.title;
+    byId('wbE1GuideText').textContent = state.text;
+    var action = byId('wbE1GuideAction');
+    action.textContent = state.action;
+    action.disabled = !state.run;
+    action.onclick = state.run;
   }
   function applyWorkspace(name, persist) {
     if (!WORKSPACE_MODES.has(name)) name = 'a1';

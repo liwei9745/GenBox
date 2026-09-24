@@ -1,5 +1,35 @@
 # Current Project Status
 
+## WSP-5 E1 Progressive Guided Journey / 2026-09-24
+
+- **LOCAL / IMPLEMENTED:** E1 now presents a truthful, reversible next-step
+  guide over the existing source, intent, preflight, task and candidate flow.
+  It explains when the project must be saved, when a video clip is missing,
+  when hand-authored intent needs saving, when default AI profiles are empty,
+  and when task or candidate review is the next action.
+- **BOUNDARY:** guidance uses existing controls and reads only existing
+  browser state. Its actions focus a control, switch an E1 stage, open the
+  media surface, refresh existing task records, or open an already-rendered
+  read-only review/comparison action. It does not create a new endpoint,
+  automatically consent, confirm, submit, accept, discard, retry or switch
+  models. Unknown task states remain visible and recommend reconciliation.
+- **TESTS / VERIFIED:** `tests/test_video_workbench_workspace_browser.py`
+  passed **9** tests. `tests/test_video_workbench_ai_browser.py`
+  `tests/test_video_workbench_ai_candidate_api.py` passed **34** tests
+  combined. `node --check static/js/workbench.js` and `git diff --check`
+  passed. These are author-run local checks, not an independent audit.
+- **FULL REGRESSION:** not run in this package. The established timeline
+  performance gate still requires a host with at least about `3 GB` available
+  physical memory; no threshold was changed and no test was skipped.
+- **SECURITY / DELIVERY:** no real Key, Provider activation, model request,
+  private upload, fee or publish action was used. Existing DTO, storage,
+  dependency, audio and `preserve_source` behavior is unchanged. The four
+  `tmp-debug-media*` directories remain untouched.
+- **CHECKPOINT:** after validation, create a local-only checkpoint commit for
+  the E1 guidance slice. Do not push or publish. Resume by inspecting that
+  commit, re-running the two focused test commands, and leaving live evidence
+  for a separately authorized package.
+
 ## WSP-4 D1/A2 Specialist Refinement / 2026-09-24
 
 - **LOCAL / IMPLEMENTED:** D1 now derives a current picture-shot position from
