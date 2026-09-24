@@ -19,7 +19,7 @@
   `git diff --check` 在本包收口时复核。
 - **EVIDENCE:** 详见 `docs/VIDEO-WORKBENCH-WSP9-CAPABILITY-SELECTION.md` 和
   `docs/VIDEO-WORKBENCH-WSP9-RECOVERY.md`。
-- **CHECKPOINT:** 当前本地提交 `84836f4`（仅 WSP-9 源码、测试和文档；未包含
+- **CHECKPOINT:** 当前本地提交 `52e5390`（仅 WSP-9 源码、测试和文档；未包含
   `.loopx/` 或四个 `tmp-debug-media*` 目录）。
 - **RESUME:** 真实接入前仍需针对一个明确模型补齐官方协议、价格、区域、留存、
   清理和账户停止证据，并取得新的精确一次性授权；不重做 WSP-1 至 WSP-8。
