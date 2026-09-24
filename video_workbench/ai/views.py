@@ -8,6 +8,7 @@ from . import records as r
 from . import validation as v
 from .admission import execution_mode
 from .lifecycle import _port
+from .understanding_catalog import CATALOG_REVISION, capability_catalog, catalog_preflight
 from ..media import MediaIngestError
 from ..media.ingest import _fail
 
@@ -110,6 +111,68 @@ class AIViews:
                     "controlled_live" if any(p["evidence_level"] != "fixture" for p in profiles)
                     else "offline_fixture" if profiles else "unavailable"
                 ),
+            }
+
+    @_port
+    def capability_catalog(self, owner):
+        """Expose the offline WSP-8 catalog without registering executors."""
+        with self._read(owner):
+            return {
+                "catalog_revision": CATALOG_REVISION,
+                "capabilities": capability_catalog(),
+                "execution_mode": "offline_catalog",
+                "automatic_fallback": False,
+                "automatic_retry": False,
+                "automatic_model_switch": False,
+            }
+
+    @_port
+    def capability_preflight(self, owner, provider_id, model_id, capability):
+        """Preflight exactly one catalog entry; this never creates a plan."""
+        v.text(provider_id, "provider_id", 128)
+        v.text(model_id, "model_id", 256)
+        v.choice(capability, {"understanding", "generation", "editing"}, "capability")
+        with self._read(owner):
+            entries = capability_catalog()
+            entry = next((item for item in entries
+                          if item["provider_id"] == provider_id
+                          and item["model_id"] == model_id), None)
+            result = catalog_preflight(provider_id, model_id, capability)
+            if entry is None:
+                return {
+                    **result,
+                    "catalog_revision": CATALOG_REVISION,
+                    "profile": None,
+                    "result_disposition": "private_candidate",
+                    "mutation": "none",
+                    "automatic_retry": False,
+                    "automatic_model_switch": False,
+                }
+            return {
+                **result,
+                "catalog_revision": CATALOG_REVISION,
+                "profile": {
+                    "provider_id": entry["provider_id"],
+                    "model_id": entry["model_id"],
+                    "capability": entry["capability"],
+                    "operation": entry["operation"],
+                    "availability": entry["availability"],
+                    "readiness": entry["readiness"],
+                    "input_modes": entry["input_modes"],
+                    "structured_output": entry["structured_output"],
+                    "response_text_path": entry["response_text_path"],
+                    "file_readiness": entry["file_readiness"],
+                    "limits": entry["limits"],
+                    "pricing": entry["pricing"],
+                    "retention": entry["retention"],
+                    "local_input_boundary": entry["local_input_boundary"],
+                    "synthetic_only": entry["synthetic_only"],
+                    "notes": entry["notes"],
+                },
+                "result_disposition": "private_candidate",
+                "mutation": "none",
+                "automatic_retry": False,
+                "automatic_model_switch": False,
             }
 
     @_port

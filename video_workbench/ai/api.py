@@ -50,6 +50,16 @@ def register_read_routes(router, resolve_service, json_body, no_query, candidate
         await empty(request)
         return await respond("profiles")
 
+    @router.get("/ai/capability-catalog")
+    async def capability_catalog(request: Request):
+        await empty(request)
+        return await respond("capability_catalog")
+
+    @router.post("/ai/capability-preflight")
+    async def capability_preflight(request: Request):
+        value = await body(request, "provider_id model_id capability", 4096)
+        return await respond("capability_preflight", **value)
+
     @router.post("/ai/projects/{project_id}/instructions")
     async def save_instruction(project_id: str, request: Request):
         value = await body(request, "expected_head_revision fields", 128 * 1024)

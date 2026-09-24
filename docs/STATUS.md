@@ -1,5 +1,29 @@
 # Current Project Status
 
+## WSP-9 Model-Agnostic Capability Selection / 2026-09-24
+
+- **LOCAL / IMPLEMENTED:** 工作台接入 WSP-8 `provider/model/capability` 目录，
+  目录候选与现有 offline fixture profile 分开显示；Qwen 仅 understanding，
+  Seedance 仅 generation，MiniMax-H3 Context-IR 与 H3 generation 分开，未登记
+  editing。
+- **PREFLIGHT:** 新增只读 catalog 投影和单模型 capability preflight。用户选择
+  后只预检当前模型；blocked、unknown、expired、submission_unknown 不会成功，
+  不创建任务、不走 consent/submission、不自动切换或重试。
+- **PRIVATE CANDIDATE:** 目录结果固定声明 `private_candidate`，但当前所有 WSP-8
+  候选仍 blocked，不会伪造候选；已有离线 fixture 的原有 task/candidate 链路保持
+  不变，原工程不变。
+- **BOUNDARY:** 完整静音 H.264 MP4、≤8 MiB、≤10 秒、`preserve_source=true`、
+  现有音频范围保持不变；无隐式抽帧、转码、混音、Key、Provider、网络或费用。
+- **TESTS / VERIFIED:** WSP-9 专项 **5 passed in 7.89s**；受影响 API/工作区回归
+  **21 passed in 34.92s**；结果由作者收集，不是独立审计。compileall 与
+  `git diff --check` 在本包收口时复核。
+- **EVIDENCE:** 详见 `docs/VIDEO-WORKBENCH-WSP9-CAPABILITY-SELECTION.md` 和
+  `docs/VIDEO-WORKBENCH-WSP9-RECOVERY.md`。
+- **CHECKPOINT:** 本地提交 `dc04637`（仅 WSP-9 源码、测试和文档；未包含
+  `.loopx/` 或四个 `tmp-debug-media*` 目录）。
+- **RESUME:** 真实接入前仍需针对一个明确模型补齐官方协议、价格、区域、留存、
+  清理和账户停止证据，并取得新的精确一次性授权；不重做 WSP-1 至 WSP-8。
+
 ## WSP-8 Provider Capability Conformance / 2026-09-24
 
 - **LOCAL / IMPLEMENTED:** 能力目录现在按 `provider/model/capability` 独立描述。

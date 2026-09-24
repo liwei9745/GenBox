@@ -102,6 +102,7 @@
 #pageWorkbench .wb-ai-actions { margin-top: 10px; }
 #pageWorkbench .wb-ai-actions label { flex: 0 1 280px; }
 #pageWorkbench .wb-ai-actions select { width: auto; max-width: 280px; }
+#pageWorkbench .wb-ai-capability-summary { margin-top: 8px; padding: 8px 10px; color: var(--wb-muted); background: color-mix(in srgb, var(--bg-inset, #f4f5f7) 68%, var(--wb-surface)); border: 1px solid var(--wb-border); border-radius: 5px; font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
 #pageWorkbench .wb-ai-intent-actions { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--wb-border); }
 #pageWorkbench .wb-ai-intent-actions > #wbAISave { width: 100%; }
 #pageWorkbench .wb-ai-history-tools { color: var(--wb-muted); font-size: 11px; }

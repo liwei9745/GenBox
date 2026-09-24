@@ -282,6 +282,22 @@ single submission, no retry/fallback/model switch, explicit unknown/expired
 handling and private-candidate disposition. It never extracts frames,
 transcodes, mixes audio, sends a request or changes `preserve_source`.
 
+### WSP-9 — Model-Agnostic Capability Selection
+
+WSP-9 projects the WSP-8 catalog into the existing workbench without turning
+catalog entries into registered executors. The model selector distinguishes
+`catalog:<profile_id>` choices from injected offline fixture profiles, shows the
+selected provider/model/capability and its independent evidence state, and sends
+only a read-only single-model preflight request to the catalog projection.
+
+Blocked catalog entries remain selectable for inspection but cannot enter the
+consent/submission path. Unknown, expired and submission-unknown outcomes never
+become success. The private-candidate disposition is retained as the only allowed
+result boundary; actual candidate creation continues to require the existing
+offline fixture or separately authorized provider path. No fallback, retry,
+implicit frame extraction/transcoding, audio expansion or `preserve_source`
+change is introduced.
+
 ## WSP-1 Acceptance Evidence
 
 - Targeted responsive and workspace regression: `10 passed in 31.72s`.

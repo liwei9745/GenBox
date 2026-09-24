@@ -41,7 +41,8 @@
   var exportPlanning = false, exportSubmitting = false;
   var latestProject = readIDs('project', /^prj_[0-9a-f]{32}$/)[0] || '';
   var ai = { projectID: '', clipID: '', instruction: null, dirty: false, busy: false,
-    epoch: 0, history: [], profiles: [], mode: 'unavailable', loading: false,
+    epoch: 0, history: [], profiles: [], catalog: [], catalogPreflight: null,
+    mode: 'unavailable', loading: false,
     tasks: [], taskTimer: null, taskRead: 0, plan: null, context: '',
     candidates: [], candidateID: '', candidateIndex: -1, compareMode: 'both',
     stalePlan: false, compareEpoch: 0, compareAbort: null, compareURLs: [], readAbort: null, instructionRead: 0 };
@@ -83,7 +84,9 @@
       if (markStale !== false) ai.stalePlan = true;
       ai.plan = null;
     }
+    ai.catalogPreflight = null;
     if (byId('wbAIReview')) byId('wbAIReview').replaceChildren();
+    if (byId('wbAICapabilitySummary')) byId('wbAICapabilitySummary').replaceChildren();
     aiClearComparison();
   }
   function aiEdited() {
@@ -148,15 +151,20 @@
     byId('wbAISource').textContent = clip ? clip.asset_id + ' · 源 ' + seconds(clip.source_in_us) + '–' + seconds(clip.source_out_us) + ' 秒' : '尚未选择视频片段';
     byId('wbAIOrigin').textContent = ai.dirty ? '手工填写 · 未保存' :
       ai.instruction ? (ai.instruction.target_origin === 'manual' ? '手工填写 · 已保存' : '已审阅分析结果') : '手工填写';
-    byId('wbAIAvailability').textContent = ai.mode === 'offline_fixture' ?
-      '隔离模拟测试 · 非真实 AI' : ai.mode === 'controlled_live' ?
+    var choice = aiSelectionChoice(), profile = choice && choice.kind === 'profile' ? choice.profile : null;
+    var catalog = choice && choice.kind === 'catalog' ? choice.entry : null;
+    byId('wbAIAvailability').textContent = catalog ?
+      '能力目录候选 · ' + catalog.availability + ' · ' + catalog.capability :
+      ai.mode === 'offline_fixture' ? '隔离模拟测试 · 非真实 AI' : ai.mode === 'controlled_live' ?
       '受控分析准入 · 真实调用仍需单独授权' : 'AI 理解/编辑不可用';
+    aiRenderCapabilitySummary(choice);
     byId('wbAISave').disabled = !clean || !clip || ai.busy || ai.loading;
     byId('wbAIRestore').disabled = !project || ai.busy || ai.loading;
     byId('wbAIRange').disabled = !clip || saving || editing || ai.busy;
     byId('wbAIPrepare').disabled = !selected || selected.kind !== 'video' || saving || editing || ai.busy;
-    var profile = aiProfile(), ready = clean && !!clip && !!ai.instruction && !ai.dirty && !ai.busy && !ai.loading;
-    byId('wbAIPreflight').disabled = !ready || !profile || ai.mode !== 'offline_fixture';
+    var ready = clean && !!clip && !!ai.instruction && !ai.dirty && !ai.busy && !ai.loading;
+    byId('wbAIPreflight').disabled = !ready || (!profile && !catalog) ||
+      (profile && ai.mode !== 'offline_fixture');
     byId('wbAIProfile').disabled = ai.busy;
     byId('wbAIParameters').disabled = ai.busy;
     byId('wbAIForm').disabled = ai.busy || ai.loading;
@@ -168,9 +176,10 @@
     else if (!clip) { state = 'blocked'; stateText = '请选择视频片段'; }
     else if (ai.dirty) { state = 'draft'; stateText = '手工意图有未保存修改'; }
     else if (!ai.instruction) { state = 'idle'; stateText = '保存手工意图后可预检'; }
-    else if (!ai.profiles.length || ai.mode === 'unavailable') {
+    else if (!choice && (!ai.profiles.length || ai.mode === 'unavailable')) {
       state = 'unavailable'; stateText = '当前没有可用 AI 能力；手工意图已安全保存';
-    } else if (!profile) { state = 'idle'; stateText = '选择理解或编辑能力后可预检'; }
+    } else if (!profile && !catalog) { state = 'idle'; stateText = '选择模型与独立能力后可预检'; }
+    else if (catalog) { state = 'ready'; stateText = '已选择目录候选，可以执行该模型的离线预检'; }
     else if (ai.mode !== 'offline_fixture') {
       state = 'unavailable'; stateText = '受控能力未获本次浏览器提交许可';
     } else if (ready) { state = 'ready'; stateText = '上下文一致，可以执行离线能力预检'; }
@@ -259,20 +268,59 @@
   }
   async function aiDiscover() {
     try {
-      var value = await aiRead('/ai/profiles');
+      var results = await Promise.all([aiRead('/ai/profiles'), aiRead('/ai/capability-catalog')]);
       if (!active) return;
+      var value = results[0], catalog = results[1];
       ai.profiles = value.profiles; ai.mode = value.execution_mode;
+      ai.catalog = catalog.capabilities || [];
       var select = byId('wbAIProfile'), previous = select.value;
-      select.replaceChildren(new Option(ai.profiles.length ? '选择分析或编辑能力' : 'AI 理解/编辑不可用', ''));
+      select.replaceChildren(new Option(
+        ai.profiles.length || ai.catalog.length ? '选择模型与能力' : 'AI 理解/编辑不可用', ''));
       ai.profiles.forEach(function (profile) {
         select.add(new Option((profile.operation === 'video_understand' ? '理解' : '编辑') + ' · ' + profile.model_id +
           (profile.evidence_level === 'fixture' ? ' · 隔离模拟' : ' · 受控分析'), profile.profile_id));
       });
-      select.value = ai.profiles.some(function (item) { return item.profile_id === previous; }) ? previous : '';
+      ai.catalog.forEach(function (entry) {
+        var label = (entry.capability === 'understanding' ? '理解' :
+          entry.capability === 'generation' ? '生成' : '编辑') + ' · ' +
+          entry.provider_id + '/' + entry.model_id + ' · ' + entry.availability;
+        select.add(new Option(label, 'catalog:' + entry.profile_id));
+      });
+      select.value = ai.profiles.some(function (item) { return item.profile_id === previous; }) ||
+        ai.catalog.some(function (item) { return 'catalog:' + item.profile_id === previous; }) ? previous : '';
       aiParameters(false); aiRender();
-    } catch (_) { ai.profiles = []; ai.mode = 'unavailable'; aiRender(); }
+    } catch (_) { ai.profiles = []; ai.catalog = []; ai.mode = 'unavailable'; aiRender(); }
   }
   function aiProfile() { return ai.profiles.find(function (item) { return item.profile_id === byId('wbAIProfile').value; }); }
+  function aiCatalogEntry() {
+    var value = byId('wbAIProfile').value || '';
+    if (!value.startsWith('catalog:')) return null;
+    var id = value.slice('catalog:'.length);
+    return ai.catalog.find(function (item) { return item.profile_id === id; }) || null;
+  }
+  function aiSelectionChoice() {
+    var profile = aiProfile(), entry = aiCatalogEntry();
+    return profile ? { kind: 'profile', profile: profile } : entry ? { kind: 'catalog', entry: entry } : null;
+  }
+  function aiCapabilityLabel(capability) {
+    return capability === 'understanding' ? '理解' : capability === 'generation' ? '生成' : '编辑';
+  }
+  function aiRenderCapabilitySummary(choice) {
+    var host = byId('wbAICapabilitySummary');
+    if (!host) return;
+    host.replaceChildren();
+    if (!choice) {
+      host.textContent = '选择一个模型后，这里会显示它自己的能力、输入边界和证据状态。';
+      return;
+    }
+    var item = choice.kind === 'catalog' ? choice.entry : choice.profile;
+    var text = choice.kind === 'catalog' ?
+      item.provider_id + '/' + item.model_id + ' · ' + aiCapabilityLabel(item.capability) +
+      ' · ' + item.availability + ' · 仅离线目录预检' :
+      item.provider_id + '/' + item.model_id + ' · ' +
+      (item.operation === 'video_understand' ? '理解' : '编辑') + ' · 已注入执行档案';
+    host.textContent = text;
+  }
   function aiParameters(invalidate) {
     if (invalidate !== false) aiInvalidate();
     var container = byId('wbAIParameters'), profile = aiProfile(); container.replaceChildren();
@@ -336,10 +384,56 @@
     }
     host.append(element('dt', '', label), element('dd', '', format(value)));
   }
+  function aiShowCatalogPreflight(result, signature) {
+    var host = byId('wbAIReview'); host.replaceChildren();
+    var detail = element('dl', 'wb-ai-review');
+    var profile = result.profile;
+    aiDetail(detail, '预检类型', '模型无关能力目录 · 离线预检');
+    aiDetail(detail, '模型', result.provider_id + '/' + result.model_id);
+    aiDetail(detail, '能力', profile ? aiCapabilityLabel(profile.capability) : result.capability);
+    aiDetail(detail, '状态', result.allowed ? '证据满足' : '阻断 · ' + result.reason);
+    aiDetail(detail, '可用性', profile ? profile.availability + ' · ' + profile.readiness : result.availability);
+    if (profile) {
+      aiDetail(detail, '输入模式', profile.input_modes);
+      aiDetail(detail, '响应路径', profile.response_text_path);
+      aiDetail(detail, '输入边界', profile.local_input_boundary);
+      aiDetail(detail, '留存/价格', { retention: profile.retention, pricing: profile.pricing });
+      aiDetail(detail, '合成协议', profile.synthetic_only ? '仅离线合成，不访问网络' : '未声明');
+      aiDetail(detail, '结果去向', '仅 private_candidate；不修改原工程');
+    }
+    aiDetail(detail, '自动行为', '不重试 · 不回退 · 不切换模型 · 不隐式抽帧/转码');
+    host.append(detail);
+    if (result.allowed) {
+      var note = element('p', 'wb-ai-preflight-state',
+        '目录证据满足；仍需现有受控执行档案才能提交，当前不会自动创建任务。');
+      host.append(note);
+    } else {
+      var blocked = element('p', 'wb-ai-preflight-state',
+        '当前模型不能进入执行或候选流程；请补齐该 provider/model/capability 的独立证据。');
+      host.append(blocked);
+    }
+    ai.catalogPreflight = { result: result, signature: signature };
+  }
   async function aiPreflight() {
     if (byId('wbAIPreflight').disabled) return;
-    var profile = aiProfile(), operation = profile.operation === 'video_understand' ? 'analysis' : 'edit';
+    var choice = aiSelectionChoice(), profile = choice && choice.kind === 'profile' ? choice.profile : null;
     var signature = aiSignature(), epoch = ++ai.epoch;
+    if (choice && choice.kind === 'catalog') {
+      ai.busy = true; aiRender();
+      try {
+        var catalogResult = await json('/ai/capability-preflight', { method: 'POST', json: {
+          provider_id: choice.entry.provider_id, model_id: choice.entry.model_id,
+          capability: choice.entry.capability,
+        } });
+        if (!active || epoch !== ai.epoch || signature !== aiSignature()) return;
+        aiShowCatalogPreflight(catalogResult, signature);
+        aiNotice('目录预检完成；未创建任务、未发送请求。');
+      } catch (error) { aiNotice(message(error)); }
+      finally { ai.busy = false; aiRender(); }
+      return;
+    }
+    if (!profile) return;
+    var operation = profile.operation === 'video_understand' ? 'analysis' : 'edit';
     var payload = { instruction_ref: { instruction_id: ai.instruction.instruction_id, revision: ai.instruction.revision },
       profile_id: profile.profile_id, parameter_values: aiParameterValues(), selection: aiSelection() };
     if (operation === 'edit') payload.audio_policy = 'silent';
@@ -670,7 +764,8 @@
       </section>
       <section class="wb-ai-stage wb-ai-run-stage" aria-labelledby="wbAIRunStageTitle">
         <div class="wb-stage-heading"><span>3</span><h3 id="wbAIRunStageTitle">预检与确认</h3></div>
-        <div class="wb-ai-actions wb-ai-preflight-controls"><label>能力<select id="wbAIProfile"><option value="">AI 理解/编辑不可用</option></select></label><button type="button" id="wbAIPreflight" class="wb-button wb-primary" disabled>能力预检</button></div>
+        <div class="wb-ai-actions wb-ai-preflight-controls"><label>模型与能力<select id="wbAIProfile"><option value="">AI 理解/编辑不可用</option></select></label><button type="button" id="wbAIPreflight" class="wb-button wb-primary" disabled>能力预检</button></div>
+        <div id="wbAICapabilitySummary" class="wb-ai-capability-summary" role="status">选择一个模型后，这里会显示它自己的能力、输入边界和证据状态。</div>
         <details id="wbAIAdvanced" class="wb-ai-advanced" hidden><summary>高级参数</summary><fieldset id="wbAIParameters" class="wb-ai-parameters"></fieldset></details>
         <p id="wbAIDraftState" class="wb-ai-preflight-state" data-state="blocked" role="status"></p><p id="wbAINotice" role="status"></p><div id="wbAIReview"></div>
       </section>
