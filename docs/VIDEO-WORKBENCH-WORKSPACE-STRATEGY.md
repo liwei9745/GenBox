@@ -298,6 +298,25 @@ offline fixture or separately authorized provider path. No fallback, retry,
 implicit frame extraction/transcoding, audio expansion or `preserve_source`
 change is introduced.
 
+### WSP-10 — Capability-Type Result Routing And Private Review Closure
+
+WSP-10 adds the result-disposition layer above the WSP-7/WSP-8 catalogue. Each
+selected `provider/model/capability` freezes into a `decision_id` that binds the
+provider, model, capability, catalogue revision and resolved private result lane.
+Understanding success routes to the private understanding-suggestion area (the
+existing analysis/accept boundary); generation success routes to
+`private_candidate` (the existing candidate/accept/discard boundary); `editing`
+stays `blocked_unverified` because no editing capability is registered.
+
+The offline routing projection is pure and read-only. It never accepts a
+candidate, replaces source media or modifies the original project, and reports
+`unknown`, `expired` and `submission_unknown` as explicit non-success reasons.
+Changing the provider, model, capability or key parameters invalidates the
+frozen preflight, so a stale `decision_id` is rejected instead of routed. No new
+DTO, storage path, Provider, dependency, audio behaviour or live call is
+introduced; catalog entries remain `blocked`.
+
+
 ## WSP-1 Acceptance Evidence
 
 - Targeted responsive and workspace regression: `10 passed in 31.72s`.
@@ -319,7 +338,11 @@ independent UI audit and it does not validate a real model.
 ## Resume
 
 WSP-1 through WSP-5 are locally accepted with focused evidence, and WSP-6 is
-offline-only with the live evidence gate still closed. The latest frozen source
+offline-only with the live evidence gate still closed. WSP-7 through WSP-10 are
+offline-only capability layers: the provider/model/capability catalogue, its
+synthetic protocol, model-agnostic selection/preflight and capability-type result
+routing. Every catalogued candidate remains `blocked`, and no result lane grants
+execution authority. The latest frozen source
 still needs one full regression after at least `3 GB` physical memory is
 available; do not repeat older frozen-source runs merely to advance a
 checkpoint. E1 remains a guided view of the same workflow, not a second

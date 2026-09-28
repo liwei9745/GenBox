@@ -41,7 +41,7 @@
   var exportPlanning = false, exportSubmitting = false;
   var latestProject = readIDs('project', /^prj_[0-9a-f]{32}$/)[0] || '';
   var ai = { projectID: '', clipID: '', instruction: null, dirty: false, busy: false,
-    epoch: 0, history: [], profiles: [], catalog: [], catalogPreflight: null,
+    epoch: 0, history: [], profiles: [], catalog: [], catalogRouting: null, catalogPreflight: null,
     mode: 'unavailable', loading: false,
     tasks: [], taskTimer: null, taskRead: 0, plan: null, context: '',
     candidates: [], candidateID: '', candidateIndex: -1, compareMode: 'both',
@@ -273,6 +273,7 @@
       var value = results[0], catalog = results[1];
       ai.profiles = value.profiles; ai.mode = value.execution_mode;
       ai.catalog = catalog.capabilities || [];
+      ai.catalogRouting = catalog.result_routing || null;
       var select = byId('wbAIProfile'), previous = select.value;
       select.replaceChildren(new Option(
         ai.profiles.length || ai.catalog.length ? '选择模型与能力' : 'AI 理解/编辑不可用', ''));
@@ -289,7 +290,7 @@
       select.value = ai.profiles.some(function (item) { return item.profile_id === previous; }) ||
         ai.catalog.some(function (item) { return 'catalog:' + item.profile_id === previous; }) ? previous : '';
       aiParameters(false); aiRender();
-    } catch (_) { ai.profiles = []; ai.catalog = []; ai.mode = 'unavailable'; aiRender(); }
+    } catch (_) { ai.profiles = []; ai.catalog = []; ai.catalogRouting = null; ai.mode = 'unavailable'; aiRender(); }
   }
   function aiProfile() { return ai.profiles.find(function (item) { return item.profile_id === byId('wbAIProfile').value; }); }
   function aiCatalogEntry() {
@@ -305,6 +306,20 @@
   function aiCapabilityLabel(capability) {
     return capability === 'understanding' ? '理解' : capability === 'generation' ? '生成' : '编辑';
   }
+  function aiResultLane(capability) {
+    var lanes = ai.catalogRouting && ai.catalogRouting.lanes;
+    if (lanes && lanes[capability]) return lanes[capability];
+    return capability === 'understanding' ? 'private_understanding_suggestion' :
+      capability === 'generation' ? 'private_candidate' : 'blocked_unverified';
+  }
+  function aiResultLaneLabel(lane) {
+    return lane === 'private_understanding_suggestion' ? '私有理解建议区' :
+      lane === 'private_candidate' ? '私有候选区' : '阻断 · 未验证';
+  }
+  function aiResultLaneText(capability) {
+    var lane = aiResultLane(capability);
+    return aiResultLaneLabel(lane) + '（' + lane + '）';
+  }
   function aiRenderCapabilitySummary(choice) {
     var host = byId('wbAICapabilitySummary');
     if (!host) return;
@@ -314,12 +329,14 @@
       return;
     }
     var item = choice.kind === 'catalog' ? choice.entry : choice.profile;
-    var text = choice.kind === 'catalog' ?
-      item.provider_id + '/' + item.model_id + ' · ' + aiCapabilityLabel(item.capability) +
-      ' · ' + item.availability + ' · 仅离线目录预检' :
-      item.provider_id + '/' + item.model_id + ' · ' +
-      (item.operation === 'video_understand' ? '理解' : '编辑') + ' · 已注入执行档案';
-    host.textContent = text;
+    if (choice.kind !== 'catalog') {
+      host.textContent = item.provider_id + '/' + item.model_id + ' · ' +
+        (item.operation === 'video_understand' ? '理解' : '编辑') + ' · 已注入执行档案';
+      return;
+    }
+    host.textContent = item.provider_id + '/' + item.model_id + ' · ' +
+      aiCapabilityLabel(item.capability) + ' · ' + item.availability +
+      ' · 仅离线目录预检 · 结果去向：' + aiResultLaneText(item.capability);
   }
   function aiParameters(invalidate) {
     if (invalidate !== false) aiInvalidate();
@@ -401,6 +418,10 @@
       aiDetail(detail, '合成协议', profile.synthetic_only ? '仅离线合成，不访问网络' : '未声明');
       aiDetail(detail, '结果去向', '仅 private_candidate；不修改原工程');
     }
+    var lane = result.result_lane || (profile ? aiResultLane(profile.capability) : null);
+    if (lane) aiDetail(detail, '结果路由', aiResultLaneLabel(lane) + '（' + lane + '）');
+    if (result.reuse_api) aiDetail(detail, '复用接口', result.reuse_api + ' · 需人工明确审阅');
+    if (result.decision_id) aiDetail(detail, '冻结决定', result.decision_id.slice(0, 18) + '…');
     aiDetail(detail, '自动行为', '不重试 · 不回退 · 不切换模型 · 不隐式抽帧/转码');
     host.append(detail);
     if (result.allowed) {
@@ -412,7 +433,7 @@
         '当前模型不能进入执行或候选流程；请补齐该 provider/model/capability 的独立证据。');
       host.append(blocked);
     }
-    ai.catalogPreflight = { result: result, signature: signature };
+    ai.catalogPreflight = { result: result, signature: signature, decision: result.decision || null };
   }
   async function aiPreflight() {
     if (byId('wbAIPreflight').disabled) return;

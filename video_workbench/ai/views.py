@@ -8,7 +8,11 @@ from . import records as r
 from . import validation as v
 from .admission import execution_mode
 from .lifecycle import _port
-from .understanding_catalog import CATALOG_REVISION, capability_catalog, catalog_preflight
+from .synthetic_protocol import ROUTABLE_STATES, route_capability_result
+from .understanding_catalog import (
+    CATALOG_REVISION, LANE_REUSE_API, RESULT_LANES, capability_catalog,
+    capability_decision, catalog_preflight,
+)
 from ..media import MediaIngestError
 from ..media.ingest import _fail
 
@@ -124,6 +128,15 @@ class AIViews:
                 "automatic_fallback": False,
                 "automatic_retry": False,
                 "automatic_model_switch": False,
+                "result_routing": {
+                    "schema": "wsp10.result_routing.v1",
+                    "lanes": dict(RESULT_LANES),
+                    "reuse_api": dict(LANE_REUSE_API),
+                    "automatic_accept": False,
+                    "automatic_retry": False,
+                    "replaces_source": False,
+                    "modifies_original_project": False,
+                },
             }
 
     @_port
@@ -138,11 +151,16 @@ class AIViews:
                           if item["provider_id"] == provider_id
                           and item["model_id"] == model_id), None)
             result = catalog_preflight(provider_id, model_id, capability)
+            decision = capability_decision(provider_id, model_id, capability)
             if entry is None:
                 return {
                     **result,
                     "catalog_revision": CATALOG_REVISION,
                     "profile": None,
+                    "decision": decision,
+                    "decision_id": decision["decision_id"],
+                    "result_lane": decision["result_lane"],
+                    "reuse_api": decision["reuse_api"],
                     "result_disposition": "private_candidate",
                     "mutation": "none",
                     "automatic_retry": False,
@@ -169,11 +187,41 @@ class AIViews:
                     "synthetic_only": entry["synthetic_only"],
                     "notes": entry["notes"],
                 },
+                "decision": decision,
+                "decision_id": decision["decision_id"],
+                "result_lane": decision["result_lane"],
+                "reuse_api": decision["reuse_api"],
                 "result_disposition": "private_candidate",
                 "mutation": "none",
                 "automatic_retry": False,
                 "automatic_model_switch": False,
             }
+
+    @_port
+    def capability_result_route(self, owner, provider_id, model_id, capability, state,
+                                has_suggestion, has_video_url, expired, decision_id):
+        """Route one offline outcome against a frozen capability decision.
+
+        Read-only projection: it never creates a task, candidate or analysis and
+        never accepts, replaces source media or modifies the original project.
+        """
+        v.text(provider_id, "provider_id", 128)
+        v.text(model_id, "model_id", 256)
+        v.choice(capability, {"understanding", "generation", "editing"}, "capability")
+        v.choice(state, ROUTABLE_STATES, "state")
+        for name, value in (("has_suggestion", has_suggestion),
+                            ("has_video_url", has_video_url), ("expired", expired)):
+            if type(value) is not bool:
+                v.invalid(name)
+        if type(decision_id) is not str or not decision_id.startswith("sha256:"):
+            v.invalid("decision_id")
+        with self._read(owner):
+            decision = capability_decision(provider_id, model_id, capability)
+            return route_capability_result(
+                decision, state=state, has_suggestion=has_suggestion,
+                has_video_url=has_video_url, expired=expired, decision_id=decision_id,
+            )
+
 
     @_port
     def save_instruction(self, owner, project_id, expected_head_revision, fields):

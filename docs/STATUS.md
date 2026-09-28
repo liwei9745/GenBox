@@ -1,5 +1,35 @@
 # Current Project Status
 
+## WSP-10 能力类型结果路由与私有审阅闭环 / 2026-09-28
+
+- **LOCAL / IMPLEMENTED:** 在 WSP-8/WSP-9 目录之上新增只读结果去向层。选定的
+  `provider/model/capability` 冻结为 `decision_id`，绑定 provider、model、
+  capability、目录修订与结果去向。
+- **ROUTING:** `understanding` 成功结果进入私有理解建议区（复用 `analysis`
+  审阅与 `accept`）；`generation` 成功结果进入 `private_candidate`（复用
+  `candidate` 比较与 accept/discard）；`editing` 始终 `blocked_unverified`，
+  未登记任何 editing 能力。
+- **NON-SUCCESS:** `unknown`、`expired`、`submission_unknown` 一律不是成功，
+  分别返回显式原因；路由固定声明不自动接受、不替换素材、不修改原工程、不重试、
+  不回退、不切换模型。
+- **FREEZE:** 选择、模型、能力或关键参数变化会清除旧目录预检（`aiInvalidate`），
+  旧 `decision_id` 变成 `stale_decision` 而不再路由为成功。
+- **ROUTES:** 新增只读 `POST /api/video-workbench/ai/capability-result-route`；
+  `capability-catalog` 增加 `result_routing`；`capability-preflight` 增加
+  `decision`/`result_lane`/`reuse_api`。不新增 DTO、存储、依赖或 Provider。
+- **BOUNDARY:** 完整静音 H.264 MP4、≤8 MiB、≤10 秒、`preserve_source=true`、
+  现有音频范围保持不变；无隐式抽帧、转码、混音、Key、Provider、网络或费用。
+- **TESTS / VERIFIED:** WSP-10 专项 **9 passed in 6.96s**；受影响回归
+  **41 passed in 9.10s**；工作区浏览器 `9 passed in 30.26s`；
+  `node --check`、`compileall`、`git diff --check` 通过。结果由作者收集，
+  不是独立审计。
+- **EVIDENCE:** 详见 `docs/VIDEO-WORKBENCH-WSP10-CAPABILITY-ROUTING.md` 与
+  `docs/VIDEO-WORKBENCH-WSP10-RECOVERY.md`。
+- **CHECKPOINT:** 本包本地提交见 `docs/VIDEO-WORKBENCH-WSP10-RECOVERY.md`
+  （仅源码、测试和文档；未包含 `.loopx/` 或 `tmp-debug-media*` 目录）。
+- **RESUME:** 真实接入前仍需针对一个明确模型补齐官方协议、价格、区域、留存、
+  清理和账户停止证据，并取得新的精确一次性授权；不重做 WSP-1 至 WSP-9。
+
 ## WSP-9 Model-Agnostic Capability Selection / 2026-09-24
 
 - **LOCAL / IMPLEMENTED:** 工作台接入 WSP-8 `provider/model/capability` 目录，

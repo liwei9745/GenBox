@@ -26,6 +26,100 @@ SUPPORTED_PROVIDERS = {
 TERMINAL_STATES = {"completed", "failed", "truncated", "unknown"}
 GENERATION_STATES = {"queued", "running", "cancelled", "succeeded", "failed", "unknown"}
 
+# WSP-10: states accepted by the offline result-routing projection.  The set is
+# intentionally wider than the synthetic protocol because real tasks can also
+# report upload/submission unknown or interrupted.
+ROUTABLE_STATES = frozenset({
+    "queued", "running", "uploading", "submitted", "submitting", "polling",
+    "downloading", "completed", "succeeded", "failed", "cancelled", "truncated",
+    "unknown", "expired", "submission_unknown", "upload_unknown", "interrupted",
+})
+# These states can never be treated as a successful result, regardless of the
+# selected capability or of any payload the caller claims to carry.
+NON_SUCCESS_STATES = frozenset({
+    "failed", "cancelled", "truncated", "unknown", "expired",
+    "submission_unknown", "upload_unknown", "interrupted",
+})
+RESULT_ROUTING_SCHEMA = "wsp10.result_routing.v1"
+
+
+def _non_success_reason(state: str) -> str:
+    if state == "expired":
+        return "expired_not_success"
+    if state == "submission_unknown":
+        return "submission_unknown_not_success"
+    if state == "unknown":
+        return "unknown_not_success"
+    return "non_success_state"
+
+
+def route_capability_result(
+    decision: dict,
+    *,
+    state: str,
+    has_suggestion: bool = False,
+    has_video_url: bool = False,
+    expired: bool = False,
+    decision_id: str | None = None,
+) -> dict:
+    """Route one offline outcome to its frozen private lane.
+
+    The function is a pure projection: it never accepts a candidate, replaces a
+    source, modifies the original project, retries or falls back.  ``unknown``,
+    ``expired`` and ``submission_unknown`` are always reported as non-success.
+    """
+    if type(decision) is not dict or "decision_id" not in decision:
+        raise AIContractError("invalid_input", "decision")
+    if state not in ROUTABLE_STATES:
+        _reject("state")
+    lane = decision["result_lane"]
+    base = {
+        "schema": RESULT_ROUTING_SCHEMA,
+        "provider_id": decision["provider_id"],
+        "model_id": decision["model_id"],
+        "capability": decision["capability"],
+        "decision_id": decision["decision_id"],
+        "lane": lane,
+        "reuse_api": decision["reuse_api"],
+        "state": state,
+        "requires_explicit_review": True,
+        "automatic_accept": False,
+        "automatic_retry": False,
+        "automatic_fallback": False,
+        "automatic_model_switch": False,
+        "replaces_source": False,
+        "modifies_original_project": False,
+    }
+    if decision_id is not None and decision_id != decision["decision_id"]:
+        return {**base, "success": False, "disposition": None, "reason": "stale_decision"}
+    if lane == "blocked_unverified":
+        return {**base, "success": False, "disposition": None,
+                "reason": "capability_blocked_unverified"}
+    if state in NON_SUCCESS_STATES:
+        return {**base, "success": False, "disposition": None,
+                "reason": _non_success_reason(state)}
+    if lane == "private_understanding_suggestion":
+        success = state == "completed" and has_suggestion
+        return {
+            **base, "success": success,
+            "disposition": "private" if success else None,
+            "reason": None if success else (
+                "missing_suggestion" if state == "completed" else "non_success_state"
+            ),
+        }
+    if lane == "private_candidate":
+        success = state == "succeeded" and has_video_url and not expired
+        return {
+            **base, "success": success,
+            "disposition": "private" if success else None,
+            "reason": None if success else (
+                "expired_url" if expired else
+                "missing_video_url" if state == "succeeded" else "non_success_state"
+            ),
+        }
+    return {**base, "success": False, "disposition": None, "reason": "unknown_lane"}
+
+
 
 def _reject(field: str):
     raise AIContractError("invalid_input", field)

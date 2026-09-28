@@ -60,6 +60,16 @@ def register_read_routes(router, resolve_service, json_body, no_query, candidate
         value = await body(request, "provider_id model_id capability", 4096)
         return await respond("capability_preflight", **value)
 
+    @router.post("/ai/capability-result-route")
+    async def capability_result_route(request: Request):
+        value = await body(
+            request,
+            "provider_id model_id capability state has_suggestion has_video_url "
+            "expired decision_id",
+            4096,
+        )
+        return await respond("capability_result_route", **value)
+
     @router.post("/ai/projects/{project_id}/instructions")
     async def save_instruction(project_id: str, request: Request):
         value = await body(request, "expected_head_revision fields", 128 * 1024)

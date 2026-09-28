@@ -8,9 +8,45 @@ of the production ``profiles`` mapping.
 
 from copy import deepcopy
 import hashlib
+import json
 
 
 CATALOG_REVISION = 3
+
+# WSP-10 capability-type result routing.  A capability has exactly one allowed
+# private result lane; ``editing`` stays blocked/unverified because no editing
+# profile is registered.  This is a routing declaration, not an executor.
+RESULT_LANES = {
+    "understanding": "private_understanding_suggestion",
+    "generation": "private_candidate",
+    "editing": "blocked_unverified",
+}
+LANE_REUSE_API = {
+    "private_understanding_suggestion": "analysis",
+    "private_candidate": "candidate",
+    "blocked_unverified": None,
+}
+DECISION_SCHEMA = "wsp10.capability_decision.v1"
+DECISION_FIELDS = (
+    "schema catalog_revision provider_id model_id capability entry_capability "
+    "capability_matches profile_id operation availability allowed reason result_lane reuse_api"
+)
+
+
+def result_lane(capability):
+    """Return the frozen private lane for one capability type."""
+    return RESULT_LANES.get(capability, "blocked_unverified")
+
+
+def _canonical(value):
+    return json.dumps(
+        value, ensure_ascii=False, allow_nan=False, sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+
+
+def _digest(value):
+    return "sha256:" + hashlib.sha256(_canonical(value)).hexdigest()
 
 # These are GenBox input guards, not claims about any vendor's maximums.
 LOCAL_INPUT_BOUNDARY = {
@@ -361,6 +397,42 @@ def catalog_preflight(provider_id, model_id, capability=None):
     if capability is not None:
         result["capability"] = entry["capability"]
     return result
+
+
+def capability_decision(provider_id, model_id, capability):
+    """Freeze one selected provider/model/capability into a stable decision.
+
+    The returned ``decision_id`` binds the selected provider, model, capability,
+    catalog revision and the resolved private result lane.  Any change to the
+    selection or to the catalog revision produces a different id, which is what
+    lets a later result be rejected as stale instead of being routed.
+    """
+    preflight = catalog_preflight(provider_id, model_id, capability)
+    entries = [
+        item for item in _CATALOG
+        if item["provider_id"] == provider_id and item["model_id"] == model_id
+    ]
+    entry = entries[0] if len(entries) == 1 else None
+    entry_capability = entry["capability"] if entry else None
+    matches = entry is not None and entry_capability == capability
+    lane = result_lane(capability) if matches else "blocked_unverified"
+    binding = {
+        "schema": DECISION_SCHEMA,
+        "catalog_revision": CATALOG_REVISION,
+        "provider_id": provider_id,
+        "model_id": model_id,
+        "capability": capability,
+        "entry_capability": entry_capability,
+        "capability_matches": matches,
+        "profile_id": entry["profile_id"] if entry else None,
+        "operation": entry["operation"] if entry else None,
+        "availability": entry["availability"] if entry else "blocked",
+        "allowed": preflight["allowed"],
+        "reason": preflight["reason"],
+        "result_lane": lane,
+        "reuse_api": LANE_REUSE_API[lane],
+    }
+    return {**binding, "decision_id": _digest(binding)}
 
 
 def default_profiles_unchanged(flow):
