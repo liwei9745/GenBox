@@ -25,8 +25,8 @@
   不是独立审计。
 - **EVIDENCE:** 详见 `docs/VIDEO-WORKBENCH-WSP10-CAPABILITY-ROUTING.md` 与
   `docs/VIDEO-WORKBENCH-WSP10-RECOVERY.md`。
-- **CHECKPOINT:** 本包本地提交见 `docs/VIDEO-WORKBENCH-WSP10-RECOVERY.md`
-  （仅源码、测试和文档；未包含 `.loopx/` 或 `tmp-debug-media*` 目录）。
+- **CHECKPOINT:** 本地提交 `3029c4b`（仅 WSP-10 源码、测试和文档；未包含
+  `.loopx/` 或 `tmp-debug-media*` 目录）。
 - **RESUME:** 真实接入前仍需针对一个明确模型补齐官方协议、价格、区域、留存、
   清理和账户停止证据，并取得新的精确一次性授权；不重做 WSP-1 至 WSP-9。
 

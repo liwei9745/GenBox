@@ -42,4 +42,6 @@ LoopX 控制面注册表所在的主目标工作树：
 
 本包只提供离线结果路由与私有审阅去向；作者自查不是独立审计。
 
-CHECKPOINT: 以本包收口提交为准（`git log --oneline -1 -- docs/VIDEO-WORKBENCH-WSP10-RECOVERY.md`）。
+CHECKPOINT: 源码/测试/文档提交 `3029c4b`（`feat: add WSP-10 capability result routing`；
+仅 WSP-10 源码、测试和文档，未包含 `.loopx/` 或 `tmp-debug-media*` 目录）。恢复时
+以当前 HEAD 为准，并运行第 2 步专项测试。
