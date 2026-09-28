@@ -1,5 +1,29 @@
 # Current Project Status
 
+## WSP-13 受控真实调用 bootstrap（离线）/ 2026-09-28
+
+- **LOCAL / IMPLEMENTED:** 新增 `video_workbench/ai/live_bootstrap.py`，在隔离
+  运行时内构造唯一受控理解 profile 与 queued 合成任务，复用 WSP-12
+  `AuthorizedUnderstandingCall` 执行一次调用。应用不导入该模块；真实调用仍未执行。
+- **REGISTRY SCOPE:** 生产 `validation.EVIDENCE_REFS` 为空。bootstrap 通过
+  `controlled_evidence_registry` 仅在显式作用域内承认 `u.PROTOCOL_REF`，退出后
+  恢复原值，运行中的应用不会获得默认 profile。
+- **STAGING:** `stage_synthetic_task` 只接受隔离的绝对目录与 ≤8 MiB、≤10 秒的
+  静音 H.264 MP4 合成字节；受控分析根固定到隔离 media 根；导入→建项目→保存
+  指令→plan/consent/submit，得到 queued 任务。
+- **EVIDENCE:** 费用与账户证据仍由操作者在 `LiveCallAuthorization` 提供；bootstrap
+  不伪造或不推断外部事实，也不替代 WSP-11 §7 清单。
+- **BOUNDARY:** 无 Key 读取、Provider、网络、费用；unknown 不重试、失败不改原
+  工程、`cleanup=not_needed`；无 DTO/存储变更；未推送发布。
+- **TESTS / VERIFIED:** WSP-13 专项 **8 passed in 6.43s**；受影响回归
+  **351 passed in 136.30s**；`compileall`、`node --check static/js/workbench.js`、
+  `git diff --check` 通过。结果由作者收集，不是独立审计。
+- **EVIDENCE DOCS:** 详见 `docs/VIDEO-WORKBENCH-WSP13-LIVE-BOOTSTRAP.md`（含一次性
+  真实调用 Runbook）与 `docs/VIDEO-WORKBENCH-WSP13-RECOVERY.md`。
+- **CHECKPOINT:** 本地提交 `<WSP-13 validation commit>`。
+- **RESUME:** 执行真实调用前仍需用户逐项提供 WSP-11 §7 证据并注入一次
+  `GENBOX_UA2_UNDERSTANDING_KEY`；不重做 WSP-1 至 WSP-12。
+
 ## WSP-12 一次性授权真实理解调用执行包（离线）/ 2026-09-28
 
 - **LOCAL / IMPLEMENTED:** 新增 `video_workbench/ai/live_understanding.py`，把

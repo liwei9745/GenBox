@@ -360,6 +360,25 @@ supply the WSP-11 evidence checklist and inject
 `docs/VIDEO-WORKBENCH-WSP12-AUTHORIZED-CALL.md` and
 `docs/VIDEO-WORKBENCH-WSP12-RECOVERY.md`.
 
+### WSP-13 — Controlled Live-Call Bootstrap
+
+WSP-13 closes the runtime gap between the WSP-12 entry point and a real
+operator process. Production builds a default `AIWorkflow` with an empty
+evidence registry and no controlled root, so the controlled understanding path
+had no callable task. The bootstrap derives the single controlled understanding
+profile from the frozen `u.ADAPTER`/`u.MODEL`/`u.REVISION` protocol, admits the
+protocol evidence reference only inside an explicit
+`controlled_evidence_registry` scope (restored on exit), pins the controlled
+analysis root to the isolated runtime, and stages one queued task from synthetic
+media within the silent H.264 MP4 boundary.
+
+The module is an operator tool the app never imports. It reads no credential and
+sends no request; the staged attempt still requires the WSP-12 authorization and
+an injected `GENBOX_UA2_UNDERSTANDING_KEY`. Cost and account evidence remain the
+operator's responsibility; the bootstrap neither fabricates nor infers external
+facts. See `docs/VIDEO-WORKBENCH-WSP13-LIVE-BOOTSTRAP.md` (one-shot runbook) and
+`docs/VIDEO-WORKBENCH-WSP13-RECOVERY.md`.
+
 ## WSP-1 Acceptance Evidence
 
 - Targeted responsive and workspace regression: `10 passed in 31.72s`.
@@ -388,8 +407,11 @@ routing. WSP-11 adds the final offline preflight and evidence closure for the
 first understanding candidate, including an explicit waiting-for-approval
 checklist. WSP-12 adds the one-shot authorized live-call execution package that
 composes the existing credential, cost-gate, transport and journal boundaries
-into one gated entry point. Every catalogued candidate remains `blocked`, and no
-result lane grants execution authority. The latest frozen source
+into one gated entry point. WSP-13 adds the controlled bootstrap that builds the
+isolated controlled runtime and stages one queued synthetic task so that entry
+point is reachable from a real operator process. Every catalogued candidate
+remains `blocked`, and no result lane grants execution authority. The latest
+frozen source
 still needs one full regression after at least `3 GB` physical memory is
 available; do not repeat older frozen-source runs merely to advance a
 checkpoint. E1 remains a guided view of the same workflow, not a second
