@@ -1,5 +1,35 @@
 # Current Project Status
 
+## WSP-12 一次性授权真实理解调用执行包（离线）/ 2026-09-28
+
+- **LOCAL / IMPLEMENTED:** 新增 `video_workbench/ai/live_understanding.py`，把
+  既有 credential、cost gate、transport 与一次性 journal 组合成单一安全入口
+  `AuthorizedUnderstandingCall`；默认无凭据、无 Provider、无路由，未被工作台/
+  views/api 引用。真实理解调用仍未执行。
+- **SEQUENCE:** 先费用证据 + 一次性 journal（`arm`），再单次读取
+  `GENBOX_UA2_UNDERSTANDING_KEY`、构造一次传输、绑定任务、执行一次
+  `AIRunner.run`，最后写 `received`/`failed` 并关闭 journal。
+- **GATE:** 缺少 `real_request_approved`、完整价格/最坏费用/账户硬停止证据或
+  通道专属有限计费风险确认时直接拒绝，且**凭据不会被读取**；应用估算低于已
+  核验最坏费用或超过独立 `$5` 上限时拒绝。
+- **SINGLE-USE / REPLAY:** 一个实例只允许一次 `execute`；已存在的 `attempt_id`
+  标记在任何外部调用前拒绝；`unknown`/`failed` 记 `submission_unknown`，不重试、
+  不回退、不切换模型。
+- **ROLLBACK / CLEANUP:** 内联静态路径无远端输入，`cleanup=not_needed`；失败调用
+  不改原工程、不产生 candidate；本地 journal 标记保留作为重放屏障。
+- **RESULT:** 成功进入现有私有理解建议审核边界，不自动接受、不替换素材、不改原
+  工程、不启动 UA-3。
+- **BOUNDARY:** 完整静音 H.264 MP4、≤8 MiB、≤10 秒、`preserve_source=true`；
+  无 Key 读取、Provider、网络、费用、自动重试、模型切换、视频编辑或 DTO/存储变更。
+- **TESTS / VERIFIED:** WSP-12 专项 **7 passed in 6.61s**；受影响回归
+  **240 passed in 95.16s**；`compileall`、`node --check static/js/workbench.js`、
+  `git diff --check` 通过。结果由作者收集，不是独立审计。
+- **EVIDENCE:** 详见 `docs/VIDEO-WORKBENCH-WSP12-AUTHORIZED-CALL.md`（含回滚/
+  清理边界）与 `docs/VIDEO-WORKBENCH-WSP12-RECOVERY.md`。
+- **CHECKPOINT:** 本地提交 `<WSP-12 validation commit>`。
+- **RESUME:** 执行真实调用前仍需用户逐项提供 WSP-11 §7 证据并注入一次
+  `GENBOX_UA2_UNDERSTANDING_KEY`；不重做 WSP-1 至 WSP-11。
+
 ## WSP-11 真实理解调用前最终预检与证据收口 / 2026-09-28
 
 - **LOCAL / COMPLETE:** 在 WSP-7 至 WSP-10 之上，对首个理解候选做一次最终离线

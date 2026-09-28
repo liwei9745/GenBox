@@ -338,6 +338,28 @@ request, upload, fee, retry, model switch, video edit or `preserve_source`
 change is introduced. See `docs/VIDEO-WORKBENCH-WSP11-LIVE-PREFLIGHT.md` and
 `docs/VIDEO-WORKBENCH-WSP11-RECOVERY.md`.
 
+### WSP-12 — One-shot Authorized Live-Call Execution Package
+
+WSP-12 composes the existing UA-2 credential reader, cost gate, bounded
+transport and one-shot journal into a single explicit entry point,
+`video_workbench/ai/live_understanding.py`. The entry point refuses to read a
+credential until the cost evidence, worst-case bound, independent `$5` cap and
+either an account hard stop or a channel-specific bounded-risk acknowledgement
+all pass, and it creates a durable replay marker before any external call can
+exist. One instance performs at most one attempt; `completed` is the only
+success, while unknown, interrupted and failed outcomes are journaled as
+`submission_unknown` and never retried, fallen back or model-switched.
+
+The package is offline wiring only: it registers no provider, exposes no HTTP
+route and is referenced only by its own tests, which use synthetic credentials
+and a fake HTTP client. The inline static path has no owned remote input, so
+rollback/cleanup is `not_needed`, and a failed call neither mutates the original
+project nor creates a candidate. A real call still requires the operator to
+supply the WSP-11 evidence checklist and inject
+`GENBOX_UA2_UNDERSTANDING_KEY`. See
+`docs/VIDEO-WORKBENCH-WSP12-AUTHORIZED-CALL.md` and
+`docs/VIDEO-WORKBENCH-WSP12-RECOVERY.md`.
+
 ## WSP-1 Acceptance Evidence
 
 - Targeted responsive and workspace regression: `10 passed in 31.72s`.
@@ -364,8 +386,10 @@ offline-only capability layers: the provider/model/capability catalogue, its
 synthetic protocol, model-agnostic selection/preflight and capability-type result
 routing. WSP-11 adds the final offline preflight and evidence closure for the
 first understanding candidate, including an explicit waiting-for-approval
-checklist. Every catalogued candidate remains `blocked`, and no result lane
-grants execution authority. The latest frozen source
+checklist. WSP-12 adds the one-shot authorized live-call execution package that
+composes the existing credential, cost-gate, transport and journal boundaries
+into one gated entry point. Every catalogued candidate remains `blocked`, and no
+result lane grants execution authority. The latest frozen source
 still needs one full regression after at least `3 GB` physical memory is
 available; do not repeat older frozen-source runs merely to advance a
 checkpoint. E1 remains a guided view of the same workflow, not a second
