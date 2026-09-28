@@ -138,8 +138,8 @@ C:\Python314\python.exe -m pytest -q \
 和任何视频编辑调用均未交付。执行包只保证“给定完整证据与 Key 时，执行一次有界
 调用且不重试、不放大”；它不替代官方与账户侧证据，也不把未知价格变成已知。
 
-CHECKPOINT: `<WSP-12 validation commit>`（仅 WSP-12 源码、测试、文档与状态更新；
-未包含 `.loopx/` 或 `tmp-debug-media*` 目录）。
+CHECKPOINT: `a5da77f`（`feat: add WSP-12 authorized call package`；仅 WSP-12
+源码、测试、文档与状态更新；未包含 `.loopx/` 或 `tmp-debug-media*` 目录）。
 
 恢复时先复核本文档、`docs/STATUS.md` 和
 `docs/VIDEO-WORKBENCH-WSP12-RECOVERY.md`，再运行第 9 节专项测试。

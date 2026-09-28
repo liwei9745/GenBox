@@ -26,7 +26,7 @@
   `git diff --check` 通过。结果由作者收集，不是独立审计。
 - **EVIDENCE:** 详见 `docs/VIDEO-WORKBENCH-WSP12-AUTHORIZED-CALL.md`（含回滚/
   清理边界）与 `docs/VIDEO-WORKBENCH-WSP12-RECOVERY.md`。
-- **CHECKPOINT:** 本地提交 `<WSP-12 validation commit>`。
+- **CHECKPOINT:** 本地提交 `a5da77f`。
 - **RESUME:** 执行真实调用前仍需用户逐项提供 WSP-11 §7 证据并注入一次
   `GENBOX_UA2_UNDERSTANDING_KEY`；不重做 WSP-1 至 WSP-11。
 

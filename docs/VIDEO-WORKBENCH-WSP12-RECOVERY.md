@@ -51,6 +51,6 @@ LoopX 控制面注册表所在的主目标工作树：
 不读取私人 Key，不上传私人素材，不创建平行 DTO/存储/Provider。执行包不替代
 WSP-11 §7 的真实调用清单；在用户逐项提供并批准前保持未批准状态。
 
-CHECKPOINT: `<WSP-12 validation commit>`（`feat: add WSP-12 authorized call package`；
-仅 WSP-12 源码、测试、文档与状态更新，未包含 `.loopx/` 或 `tmp-debug-media*`
-目录）。恢复时以当前 HEAD 为准，并运行第 3 步专项测试。
+CHECKPOINT: `a5da77f`（`feat: add WSP-12 authorized call package`；仅 WSP-12
+源码、测试、文档与状态更新，未包含 `.loopx/` 或 `tmp-debug-media*` 目录）。恢复
+时以当前 HEAD 为准，并运行第 3 步专项测试。
