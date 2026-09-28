@@ -27,7 +27,7 @@
   `git diff --check` 通过。结果由作者收集，不是独立审计。
 - **EVIDENCE:** 详见 `docs/VIDEO-WORKBENCH-WSP11-LIVE-PREFLIGHT.md`（含等待用户
   批准的真实调用清单）与 `docs/VIDEO-WORKBENCH-WSP11-RECOVERY.md`。
-- **CHECKPOINT:** 本地提交 `<WSP-11 validation commit>`。
+- **CHECKPOINT:** 本地提交 `985092d`。
 - **RESUME:** 真实调用前需用户逐项提供官方协议、价格、区域、留存、清理和账户
   停止证据并批准一次精确调用；不要读取真实 Key、启用 Provider、联网或把离线
   通过写成线上成功；不重做 WSP-1 至 WSP-10。

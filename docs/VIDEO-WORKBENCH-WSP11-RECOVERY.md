@@ -52,6 +52,6 @@ LoopX 控制面注册表所在的主目标工作树：
 不 push，不读取私人 Key，不上传私人素材，不创建平行 DTO/存储/Provider。
 真实调用清单（见证据文档第 7 节）在用户明确批准前保持未批准状态。
 
-CHECKPOINT: `<WSP-11 validation commit>`（`feat: add WSP-11 live preflight evidence`；
-仅 WSP-11 测试、文档与状态更新，未包含 `.loopx/` 或 `tmp-debug-media*`
-目录）。恢复时以当前 HEAD 为准，并运行第 3 步专项测试。
+CHECKPOINT: `985092d`（`feat: add WSP-11 live preflight evidence`；仅 WSP-11
+测试、文档与状态更新，未包含 `.loopx/` 或 `tmp-debug-media*` 目录）。恢复时
+以当前 HEAD 为准，并运行第 3 步专项测试。

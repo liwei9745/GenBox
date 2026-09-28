@@ -189,8 +189,8 @@ C:\Python314\python.exe -m pytest -q \
 生成质量和任何视频编辑调用均未交付。目录结果路由不是真实调用授权，合成
 测试通过不等于线上兼容。
 
-CHECKPOINT: `<WSP-11 validation commit>`（仅 WSP-11 测试、文档与状态更新；
-未包含 `.loopx/` 或 `tmp-debug-media*` 目录）。
+CHECKPOINT: `985092d`（`feat: add WSP-11 live preflight evidence`；仅 WSP-11
+测试、文档与状态更新；未包含 `.loopx/` 或 `tmp-debug-media*` 目录）。
 
 恢复时先复核本文档、`docs/STATUS.md` 和
 `docs/VIDEO-WORKBENCH-WSP11-RECOVERY.md`，再运行第 8 节专项测试；不要读取
