@@ -49,6 +49,6 @@ LoopX 控制面注册表所在的主目标工作树：
 不读取私人 Key，不上传私人素材，不创建平行 DTO/存储/Provider。bootstrap 不替代
 WSP-11 §7 的真实调用清单。
 
-CHECKPOINT: `<WSP-13 validation commit>`（`feat: add WSP-13 live bootstrap`；
-仅 WSP-13 源码、测试、文档与状态更新，未包含 `.loopx/` 或 `tmp-debug-media*`
-目录）。恢复时以当前 HEAD 为准，并运行第 3 步专项测试。
+CHECKPOINT: `430c71f`（`feat: add WSP-13 live bootstrap`；仅 WSP-13 源码、测试、
+文档与状态更新，未包含 `.loopx/` 或 `tmp-debug-media*` 目录）。恢复时以当前 HEAD
+为准，并运行第 3 步专项测试。

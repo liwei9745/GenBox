@@ -130,8 +130,8 @@ staging 失败、隔离运行时/受控根/queued 任务、单次成功调用与
 构造并且只发一次”。真实凭据读取后的传输、真实账单核验、生产 Provider 启用与
 真实理解质量均未交付。bootstrap 不替代官方与账户侧证据，也不把未知价格变成已知。
 
-CHECKPOINT: `<WSP-13 validation commit>`（仅 WSP-13 源码、测试、文档与状态更新；
-未包含 `.loopx/` 或 `tmp-debug-media*` 目录）。
+CHECKPOINT: `430c71f`（`feat: add WSP-13 live bootstrap`；仅 WSP-13 源码、测试、
+文档与状态更新；未包含 `.loopx/` 或 `tmp-debug-media*` 目录）。
 
 恢复时先复核本文档、`docs/STATUS.md` 和
 `docs/VIDEO-WORKBENCH-WSP13-RECOVERY.md`，再运行第 6 节专项测试。

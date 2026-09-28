@@ -20,7 +20,7 @@
   `git diff --check` 通过。结果由作者收集，不是独立审计。
 - **EVIDENCE DOCS:** 详见 `docs/VIDEO-WORKBENCH-WSP13-LIVE-BOOTSTRAP.md`（含一次性
   真实调用 Runbook）与 `docs/VIDEO-WORKBENCH-WSP13-RECOVERY.md`。
-- **CHECKPOINT:** 本地提交 `<WSP-13 validation commit>`。
+- **CHECKPOINT:** 本地提交 `430c71f`。
 - **RESUME:** 执行真实调用前仍需用户逐项提供 WSP-11 §7 证据并注入一次
   `GENBOX_UA2_UNDERSTANDING_KEY`；不重做 WSP-1 至 WSP-12。
 
