@@ -316,6 +316,27 @@ frozen preflight, so a stale `decision_id` is rejected instead of routed. No new
 DTO, storage path, Provider, dependency, audio behaviour or live call is
 introduced; catalog entries remain `blocked`.
 
+### WSP-11 — Final Offline Preflight And Evidence Closure
+
+WSP-11 re-checks the first understanding candidate end to end before any live
+call and closes the evidence package. The candidate stays
+`google/gemini-3.8-flash` on the fixed `v1beta/interactions` endpoint with the
+inline static `video/mp4` request shape and the single
+`steps[].model_output.content[].text` response path. Only
+`200 + completed + matching model + one text` is success; non-200 responses,
+failures, truncation, unknown states, timeouts and oversize responses are never
+success and are never retried.
+
+The offline pin also fixes the product envelope (complete silent H.264 MP4,
+≤8 MiB, ≤10 seconds, full source interval, unchanged `preserve_source`), the
+synthetic fixture hash, the unknown Gemini video-input price category (never
+replaced by the text price), the independent `$5` understanding cap and the
+account-side hard-stop requirement. It produces an explicit waiting-for-approval
+checklist; the live gate stays closed until the user supplies the missing
+official, account and one-time authorization evidence. No Key, Provider,
+request, upload, fee, retry, model switch, video edit or `preserve_source`
+change is introduced. See `docs/VIDEO-WORKBENCH-WSP11-LIVE-PREFLIGHT.md` and
+`docs/VIDEO-WORKBENCH-WSP11-RECOVERY.md`.
 
 ## WSP-1 Acceptance Evidence
 
@@ -341,14 +362,16 @@ WSP-1 through WSP-5 are locally accepted with focused evidence, and WSP-6 is
 offline-only with the live evidence gate still closed. WSP-7 through WSP-10 are
 offline-only capability layers: the provider/model/capability catalogue, its
 synthetic protocol, model-agnostic selection/preflight and capability-type result
-routing. Every catalogued candidate remains `blocked`, and no result lane grants
-execution authority. The latest frozen source
+routing. WSP-11 adds the final offline preflight and evidence closure for the
+first understanding candidate, including an explicit waiting-for-approval
+checklist. Every catalogued candidate remains `blocked`, and no result lane
+grants execution authority. The latest frozen source
 still needs one full regression after at least `3 GB` physical memory is
 available; do not repeat older frozen-source runs merely to advance a
 checkpoint. E1 remains a guided view of the same workflow, not a second
 implementation. It may recommend the next user action, but cannot grant
 consent, submit automatically, fabricate AI availability or hide unknown task
-state. Before any live understanding attempt, re-check the WSP-6 price,
+state. Before any live understanding attempt, re-check the WSP-6/WSP-11 price,
 account-hard-stop and exact-authorization evidence. Do not add a Provider, DTO,
 storage path, dependency, audio behavior or live call without that separate
 approval.

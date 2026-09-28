@@ -1,5 +1,37 @@
 # Current Project Status
 
+## WSP-11 真实理解调用前最终预检与证据收口 / 2026-09-28
+
+- **LOCAL / COMPLETE:** 在 WSP-7 至 WSP-10 之上，对首个理解候选做一次最终离线
+  预检并收口证据；新增 `tests/test_video_workbench_wsp11_live_preflight.py`
+  固定模型/端点/输入/响应、状态处理、费用门禁、素材哈希与请求参数。真实理解
+  调用仍未被批准，门禁保持关闭。
+- **INTERFACE:** 首个理解候选 `google/gemini-3.8-flash`，端点
+  `POST https://generativelanguage.googleapis.com/v1beta/interactions`；当前路径
+  为内联静态 `video/mp4`，`background/stream/store=false`，响应
+  `steps[].model_output.content[].text` 且恰好一个输出。
+- **STATES:** 只有 `200 + completed + 模型匹配 + 单一文本` 是成功；非 200、
+  失败、截断、未知、超时、超限一律不是成功且不重试；结果路由把
+  `unknown`/`expired`/`submission_unknown` 等视为非成功，旧 `decision_id`
+  返回 `stale_decision`。
+- **COST GATE:** Gemini 文本输入 `$0.75/1M`、输出 `$3.75/1M`（含 thinking，
+  记录至 2026-12-31）；视频输入价格未知，禁止复制文本价格；理解通道独立
+  `$5.00` 上限；账户侧硬停止或等价证据缺失时不发放许可。
+- **MATERIAL:** 合成素材 `tests/fixtures/video_workbench/cfr-h264.mp4`，198310
+  字节，SHA-256 `511D06B5...935593F`，2.0s，640x360，静音 mp4/h264；请求绑定
+  完整源区间哈希与固定参数。
+- **BOUNDARY:** 完整静音 H.264 MP4、≤8 MiB、≤10 秒、`preserve_source=true`；
+  无 Key、Provider、网络、费用、自动重试、模型切换、视频编辑或 DTO/存储变更。
+- **TESTS / VERIFIED:** WSP-11 专项 **35 passed in 3.32s**；受影响回归
+  **183 passed in 17.17s**；`compileall`、`node --check static/js/workbench.js`、
+  `git diff --check` 通过。结果由作者收集，不是独立审计。
+- **EVIDENCE:** 详见 `docs/VIDEO-WORKBENCH-WSP11-LIVE-PREFLIGHT.md`（含等待用户
+  批准的真实调用清单）与 `docs/VIDEO-WORKBENCH-WSP11-RECOVERY.md`。
+- **CHECKPOINT:** 本地提交 `<WSP-11 validation commit>`。
+- **RESUME:** 真实调用前需用户逐项提供官方协议、价格、区域、留存、清理和账户
+  停止证据并批准一次精确调用；不要读取真实 Key、启用 Provider、联网或把离线
+  通过写成线上成功；不重做 WSP-1 至 WSP-10。
+
 ## WSP-10 能力类型结果路由与私有审阅闭环 / 2026-09-28
 
 - **LOCAL / IMPLEMENTED:** 在 WSP-8/WSP-9 目录之上新增只读结果去向层。选定的
