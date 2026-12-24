@@ -322,6 +322,7 @@ def test_obsolete_http_bootstrap_routes_are_absent_and_not_auth_exempt():
 def test_http_server_seam_passes_safe_dev_and_prod_hosts_to_uvicorn(monkeypatch):
     runner = getattr(main, "run_http_server", None)
     calls = []
+    monkeypatch.setenv("GENBOX_TRUST_NETWORKS", "10.0.0.0/8")
 
     def fake_uvicorn_run(*args, **kwargs):
         calls.append((args, kwargs))
@@ -335,9 +336,11 @@ def test_http_server_seam_passes_safe_dev_and_prod_hosts_to_uvicorn(monkeypatch)
     runner("prod", 8891, host="127.0.0.2")
 
     assert len(calls) == 4
+    # Dev keeps loopback by default; a non-loopback host is allowed once
+    # GENBOX_TRUST_NETWORKS is configured, and prod keeps its own defaults.
     assert [kwargs["host"] for _, kwargs in calls] == [
         "127.0.0.1",
-        "127.0.0.1",
+        "0.0.0.0",
         "0.0.0.0",
         "127.0.0.2",
     ]
@@ -1167,6 +1170,15 @@ def test_frontend_never_persists_admin_key_in_browser_storage():
                 assert "Number(localStorage.getItem(PRECISION_INSPECTOR_WIDTH_STORAGE_KEY))" in inspector_reader
                 assert "Number.isFinite(saved) && saved > 0" in inspector_reader
                 continue
+            if key_expression in {
+                "STORAGE+'workspace'",
+                "STORAGE+'theme'",
+                "STORAGE+'workspaceSizes'",
+            }:
+                # Non-sensitive workbench UI preferences; no IDs, prompts,
+                # credentials, jobs, or project content.
+                assert script.name == "workbench.js" and store == "localStorage"
+                continue
             if key_expression == "STORAGE+key":
                 assert script.name == "workbench.js" and store == "localStorage"
                 assert "var STORAGE = 'genbox.workbench.v1.';" in source
@@ -1199,3 +1211,22 @@ def test_frontend_never_persists_admin_key_in_browser_storage():
         ]
         for pattern in unapproved_persistent_storage:
             assert not re.search(pattern, without_legacy_purge), (script, pattern)
+
+
+def test_get_base_dir_honors_data_dir_override(monkeypatch, tmp_path):
+    """The desktop shell points the writable data root at the user profile."""
+    target = tmp_path / "genbox-data"
+    monkeypatch.setenv("GENBOX_DATA_DIR", str(target))
+
+    resolved = config.get_base_dir()
+
+    assert resolved == target
+    assert resolved.is_dir()
+
+
+def test_get_base_dir_ignores_blank_data_dir_override(monkeypatch):
+    """A blank override must not move storage into the current directory."""
+    monkeypatch.setenv("GENBOX_DATA_DIR", "   ")
+    monkeypatch.setattr(config.sys, "frozen", False, raising=False)
+
+    assert config.get_base_dir() == Path(config.__file__).parent

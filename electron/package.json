@@ -1,0 +1,81 @@
+{
+  "name": "genbox-desktop",
+  "productName": "GenBox",
+  "version": "2.6.12",
+  "private": true,
+  "description": "GenBox desktop shell - bundled Python backend, ffmpeg and the OpenTake host",
+  "author": "GenBox",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/liwei9745/GenBox.git"
+  },
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis zip"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.genbox.desktop",
+    "productName": "GenBox",
+    "copyright": "Copyright © GenBox contributors",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "splash.html",
+      "assets/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../dist/GenBox.exe",
+        "to": "backend/GenBox.exe"
+      },
+      {
+        "from": "../vendor/opentake/opentake.exe",
+        "to": "opentake/opentake.exe"
+      },
+      {
+        "from": "../vendor/ffmpeg",
+        "to": "ffmpeg"
+      },
+      {
+        "from": "../vendor/webview2",
+        "to": "webview2"
+      },
+      {
+        "from": "../LICENSE",
+        "to": "licenses/GenBox-LICENSE.txt"
+      },
+      {
+        "from": "../THIRD_PARTY_NOTICES.md",
+        "to": "licenses/THIRD_PARTY_NOTICES.md"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "GenBox-${version}-win-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "GenBox",
+      "deleteAppDataOnUninstall": false,
+      "include": "installer.nsh"
+    }
+  }
+}

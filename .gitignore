@@ -1,8 +1,8 @@
-# ──────────────────────────────────────────────────────────────
+﻿# 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
 # Image Gen Studio - .gitignore
-# ──────────────────────────────────────────────────────────────
+# 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
 
-# ══ 密钥 & 敏感配置（禁止入库！）══
+# 鈺愨晲 瀵嗛挜 & 鏁忔劅閰嶇疆锛堢姝㈠叆搴擄紒锛夆晲鈺?
 .env
 .env.local
 .env.production
@@ -14,7 +14,7 @@ storage/gallery/.md5_index.json
 storage/sync_thumbnails/
 storage/extensions.json
 
-# ══ 运行时数据（用户生成，禁止入库）══
+# 鈺愨晲 杩愯鏃舵暟鎹紙鐢ㄦ埛鐢熸垚锛岀姝㈠叆搴擄級鈺愨晲
 storage/
 storage/gallery/
 storage/videos/
@@ -24,7 +24,7 @@ storage/video_history.jsonl
 storage/logs.jsonl
 storage/memory/
 
-# ══ Python ══
+# 鈺愨晲 Python 鈺愨晲
 __pycache__/
 *.py[cod]
 *.pyc
@@ -32,37 +32,37 @@ __pycache__/
 venv/
 env/
 
-# ══ IDE ══
+# 鈺愨晲 IDE 鈺愨晲
 .vscode/
 .idea/
 *.swp
 *.swo
 
-# ══ OS ══
+# 鈺愨晲 OS 鈺愨晲
 .DS_Store
 Thumbs.db
 
-# ══ 日志 ══
+# 鈺愨晲 鏃ュ織 鈺愨晲
 *.log
 *.err
 logs/
 
-# ══ 临时文件 ══
+# 鈺愨晲 涓存椂鏂囦欢 鈺愨晲
 *.tmp
 *.temp
 /.pytest-tmp-cutout-*.png
 artifacts/
 .release/
 .snapshots/
-# 实验分支配置
+# 瀹為獙鍒嗘敮閰嶇疆
 config/
 
-# ══ PyInstaller 构建产物 ══
+# 鈺愨晲 PyInstaller 鏋勫缓浜х墿 鈺愨晲
 build/
 dist/
 *.spec
 
-# ══ AI 开发工具（不需要入库）══
+# 鈺愨晲 AI 寮€鍙戝伐鍏凤紙涓嶉渶瑕佸叆搴擄級鈺愨晲
 .hermes/
 .opencode/
 .codex/
@@ -76,10 +76,19 @@ FUNCTIONALITY.md
 opencode-prompt.md
 strix_runs/
 
-# ══ 本地规划、记忆与生成报告 ══
+# 鈺愨晲 鏈湴瑙勫垝銆佽蹇嗕笌鐢熸垚鎶ュ憡 鈺愨晲
 .planning/tmp/
 .planning/ui-reviews/
 memory/
 wiki-knowledge/
 screenshots/output/
 screenshots/screenshots/
+
+# ══ 项目内临时工作区（开发/验证，定期清理）══
+/.tmp/
+
+# ══ 桌面版（Electron）构建产物与随包二进制 ══
+electron/node_modules/
+electron/dist/
+electron/resources-dev/
+/vendor/

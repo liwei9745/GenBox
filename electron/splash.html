@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>GenBox</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: radial-gradient(120% 120% at 20% 0%, #1b2440 0%, #0b0f19 55%, #070a12 100%);
+    color: #e8edf7;
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .wrap {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+  }
+  .mark {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #6f8cff 0%, #a06bff 55%, #ff7ac0 100%);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 12px 30px rgba(110, 140, 255, .35);
+  }
+  .mark svg { width: 26px; height: 26px; }
+  h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: .5px;
+  }
+  p {
+    margin: 0;
+    font-size: 12px;
+    color: #8b97ad;
+  }
+  .bar {
+    width: 180px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .08);
+    overflow: hidden;
+  }
+  .bar span {
+    display: block;
+    width: 40%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #6f8cff, #ff7ac0);
+    animation: slide 1.15s ease-in-out infinite;
+  }
+  @keyframes slide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(350%); }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="mark">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M9 6.5v11l8.5-5.5L9 6.5z" fill="#fff" />
+      </svg>
+    </div>
+    <h1>GenBox 正在启动</h1>
+    <div class="bar"><span></span></div>
+    <p>首次启动需要解包运行环境，请稍候</p>
+  </div>
+</body>
+</html>

@@ -31,7 +31,16 @@ PROCESS_ENV_GENBOX_PORT = (
 # PyInstaller 路径兼容
 # ──────────────────────────────────────────────────────────────
 def get_base_dir() -> Path:
-    """获取基础目录（兼容 PyInstaller 打包）"""
+    """获取基础目录（兼容 PyInstaller 打包）
+
+    GENBOX_DATA_DIR 优先：桌面外壳（Electron）把可写数据目录指向用户配置目录，
+    避免安装到 Program Files 后无法写入 storage/.env，也避免升级覆盖用户数据。
+    """
+    data_dir = os.environ.get("GENBOX_DATA_DIR", "").strip()
+    if data_dir:
+        path = Path(data_dir).expanduser()
+        path.mkdir(parents=True, exist_ok=True)
+        return path
     if getattr(sys, 'frozen', False):
         # PyInstaller 打包后，配置文件放在可执行文件同目录
         return Path(sys.executable).parent
@@ -654,6 +663,9 @@ def normalize_precision_model_override(value: object) -> Dict[str, Any]:
 
 def resolve_image_protocol(provider: ProviderConfig) -> str:
     """Match established text-to-image detection without importing providers."""
+    endpoint_type = str(getattr(provider, "endpoint_type", "auto") or "auto").strip().lower()
+    if endpoint_type == "flow2api":
+        return "flow2api"
     url = str(getattr(provider, "base_url", "") or "").lower()
     if "googleapis" in url or "gemini.google.com" in url:
         return "gemini"

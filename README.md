@@ -150,6 +150,26 @@ python -m venv .venv
 
 </details>
 
+<details>
+<summary><strong>打包桌面安装包（Electron 外壳，全依赖内联）</strong></summary>
+
+`scripts/package-desktop.ps1` 会把 Python 后端、ffmpeg、OpenTake 剪辑宿主和 Electron 外壳打成一个 Windows 安装包加一个免安装绿色版；终端用户不需要安装 Python、Node 或 ffmpeg。
+
+```powershell
+# 打包机需要：Python（requirements-build.txt）、Rust 工具链、Node.js、一份 Windows 版 ffmpeg
+python -m pip install -r requirements-build.txt
+pwsh -File scripts/package-desktop.ps1 -FfmpegSource C:\ffmpeg\bin
+```
+
+产物在 `electron/dist/`：
+
+- `GenBox-<version>-win-x64.exe`：NSIS 安装包，按用户安装；检测到缺少 WebView2 时会静默补装
+- `GenBox-<version>-win-x64.zip`：绿色版，解压后双击 `GenBox.exe`
+
+桌面外壳会自动挑选空闲端口启动内置后端，运行时数据（`storage/`、`.env`、日志）保存在 `%APPDATA%\GenBox`，升级与卸载都不会删除。
+
+</details>
+
 ## GenBox 与 chatgpt2api
 
 可以把 chatgpt2api 理解为远程创作站，把 GenBox 理解为自己的创作控制台和作品仓库：前者提供兼容 API、账号与远程图片能力，后者负责多模型创作、媒体整理、历史回看、服务部署与连接管理。
